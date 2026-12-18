@@ -1,6 +1,6 @@
 var SEC={
- Habits:{c:'#E3EDFE',a:'#3A7BF0',d:'#1F55C7',h:'rgba(58,123,240,.2)',i:'<path d="M3 12h4l2-5 3 10 2-5h5"/><path d="M12 21C5 16 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 16 12 21z"/>'},
- 'To-do':{c:'#DDF6EC',a:'#19B37A',d:'#0B7A52',h:'rgba(25,179,122,.2)',i:'<path d="M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8"/>'},
+ Habits:{c:'#DDF6EC',a:'#19B37A',d:'#0B7A52',h:'rgba(25,179,122,.2)',i:'<path d="M3 12h4l2-5 3 10 2-5h5"/><path d="M12 21C5 16 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 16 12 21z"/>'},
+ 'To-do':{c:'#E3EDFE',a:'#3A7BF0',d:'#1F55C7',h:'rgba(58,123,240,.2)',i:'<path d="M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8"/>'},
  Events:{c:'#FEF0DC',a:'#F59A23',d:'#9A5206',h:'rgba(245,154,35,.24)',i:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'},
  Medicine:{c:'#FCE3EE',a:'#EC4E86',d:'#B8235E',h:'rgba(236,78,134,.2)',i:'<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 8.5l5 7"/>'},
  Groceries:{c:'#D9F5F8',a:'#14B8C8',d:'#0A6F7B',h:'rgba(20,184,200,.2)',i:'<path d="M3 10h18l-2 9H5z"/><path d="M8 10l3-6M16 10l-3-6"/>'},
@@ -18,8 +18,8 @@ function rows(k,isT){
   if(!isT)return '';
   if(k==='Habits')return HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel),done=s.done||s.sk;return '<div class="row"><button class="ck'+(done?' on':'')+'" data-a="ht" data-i="'+h.id+'" aria-label="Toggle '+esc(h.name)+'">'+(done?'✓':'')+'</button><span>'+esc(h.name)+'</span></div>'}).join('');
   if(k==='To-do')return HS.lists[k].filter(function(x){return !x.date||x.date<=dk(sel)}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+x.id+'" aria-label="Toggle '+esc(x.name)+'">'+(x.done?'✓':'')+'</button><span>'+esc(x.name)+'</span></div>'}).join('');
-  if(k==='Medicine')return HS.lists[k].filter(function(x){return x.status!=='archived'&&x.status!=='inactive'}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="Medicine|'+x.id+'" aria-label="Toggle '+esc(x.name)+'">'+(x.done?'✓':'')+'</button><span>'+esc(x.name)+'</span></div>'}).join('');
-  return D[k].map(function(x){if(k==='Events')return '<div class="row"><span>'+esc(x[0])+'</span><em>'+tm(x[1])+'</em></div>';return '<div class="row"><span>'+esc(x[0])+'</span></div>'}).join('')
+  if(k==='Medicine')return HS.lists[k].filter(function(x){return x.status!=='archived'&&x.status!=='inactive'}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="Medicine|'+x.id+'" aria-label="Toggle '+esc(x.name)+'">'+(x.done?'✓':'')+'</button><span>'+esc(x.name)+'</span>'+((x.dose||x.frequency)?'<small class="med-dose">'+esc([x.dose,x.frequency].filter(Boolean).join(' · '))+'</small>':'')+'</div>'}).join('');
+  return D[k].map(function(x){if(k==='Events')return '<div class="row"><svg class="event-clock" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>'+esc(x[0])+'</span><em>'+tm(x[1])+'</em></div>';return '<div class="row"><span>'+esc(x[0])+'</span></div>'}).join('')
 }
 function count(k,isT){
   if(!isT)return '0/0';var L=D[k],n=0,nowH=new Date().getHours()+new Date().getMinutes()/60;
@@ -34,9 +34,9 @@ function card(k,isT){
   return '<section class="card" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+count(k,isT)+'</b></button>'+body+'</section>'}
 function wide(k,isT){
   var s=SEC[k],n=D[k].length,inner;
-  if(k==='Groceries'){var items=HS.lists[k].filter(function(x){return !x.done});n=items.length;inner='<div class="chips">'+items.map(function(x){return '<button class="chip" data-a="gt" data-i="Groceries|'+x.id+'">'+esc(x.name)+'</button>'}).join('')+'</div>'}
-  else inner='<div class="nl">'+D[k].map(function(x){return '<div class="row"><span>'+esc(x)+'</span></div>'}).join('')+'</div>';
-  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+n+'</b></button>'+inner+'</section>'
+  if(k==='Groceries'){var items=HS.lists[k].filter(function(x){return !x.done});n=items.length;inner='<div class="chips home-tail" id="l-Groceries">'+items.map(function(x){return '<button class="chip" data-a="gt" data-i="Groceries|'+x.id+'">'+esc(x.name)+'</button>'}).join('')+'</div>'}
+  else inner='<div class="nl home-tail" id="l-Notes">'+D[k].map(function(x){return '<div class="row"><span>'+esc(x)+'</span></div>'}).join('')+'</div>';
+  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+n+'</b></button>'+inner+'<div class="ft wide-ft"><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div></section>'
 }
 function progress(isT){
   if(!isT)return [0,0];var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
@@ -57,10 +57,10 @@ function settingsAct(a){if(a==='export')exportBackup();else if(a==='persist'){if
 
 function render(){
   var a=document.getElementById('app');a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='wiz'?wz():LK.indexOf(view)>-1?gv(view):placeholder(view);
-  document.querySelectorAll('.list').forEach(function(l){upd(l)});
+  document.querySelectorAll('.list, .home-tail').forEach(function(l){upd(l)});
   document.title=view==='home'?'Daywell':'Daywell · '+view}
 function upd(l){var b=l.parentNode.querySelector('.ar');if(!b)return;var over=l.scrollHeight>l.clientHeight+2;b.style.visibility=over?'visible':'hidden';b.classList.toggle('up',l.scrollTop+l.clientHeight>=l.scrollHeight-2)}
-document.addEventListener('scroll',function(e){if(e.target.classList&&e.target.classList.contains('list'))upd(e.target)},true);
+document.addEventListener('scroll',function(e){if(e.target.classList&&(e.target.classList.contains('list')||e.target.classList.contains('home-tail')))upd(e.target)},true);
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){view=h.dataset.go;render();window.scrollTo(0,0)}}return}
   var d=t.dataset;
@@ -155,7 +155,7 @@ function hv(){
   var dl=HS.habits.filter(function(h){return due(h,sel)}),dn=dl.filter(function(h){var s=st(h,sel);return s.done||s.sk}).length;
   var opt=function(a,v){return a.map(function(x){return '<option value="'+x[0]+'"'+(v===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')};
   var fp=hfo?'<div class="fp"><select id="fc" aria-label="Category">'+opt([['','All categories']].concat(HS.cats.map(function(c){return [c,c]})),hf.c)+'</select><select id="ft" aria-label="Schedule type">'+opt([['','All schedules'],['daily','Every day'],['weekdays','Specific weekdays'],['weekly','Times per week'],['monthly','Monthly'],['interval','Custom interval']],hf.t)+'</select><select id="fs" aria-label="Status">'+opt([['active','Active'],['paused','Paused'],['archived','Archived']],hf.s)+'</select></div>':'';
-  return '<div class="hh"><div><h1>Habits</h1><p class="tag">Build consistency, one day at a time.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button><span class="hcap">'+(same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+' · '+dn+'/'+dl.length+'</span></div></div>'+dpanel()+
+  return '<div class="hh"><div><h1>Habits</h1><p class="tag">Build consistency, one day at a time.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button><div class="hcap"><span>'+(same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+' · '+dn+'/'+dl.length+'</span><div class="bar" aria-hidden="true"><i style="width:'+(dl.length?100*dn/dl.length:0)+'%"></i></div></div></div></div>'+dpanel()+
   '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
 /* --- actions --- */
 function fh(i){return HS.habits.filter(function(h){return h.id===i})[0]}
@@ -178,6 +178,7 @@ function act(a,i,s){
 /* --- wizard --- */
 function newDraft(){return{name:'',cat:'',type:'',days:[],target:3,restrict:false,mMode:'',mDate:0,mWeek:0,mWd:null,every:2,unit:'weeks',iDays:[],iDate:'',slots:[],time:'',start:'',end:'',reminder:'',status:'active'}}
 var TC={daily:['#4f8a5e','#E5F3E8'],weekdays:['#b8793f','#FBEBDD'],weekly:['#4a64a0','#DCEBFA'],monthly:['#b45f80','#F8E6ED'],interval:['#3f8387','#DDF0F0']},SC={morning:'#e0a030',afternoon:'#e07a3a',evening:'#c4607a',night:'#5a63b8'};
+var TNUM={daily:1,weekdays:2,weekly:3,monthly:4,interval:5};
 var TN={daily:'Every day',weekdays:'Specific weekdays',weekly:'Times per week',monthly:'Monthly',interval:'Custom interval'};
 var PH={daily:'e.g. Meditate',weekdays:"e.g. Clean Cindy's litter",weekly:'e.g. Go to the gym',monthly:"e.g. Clean Cindy's water fountain",interval:'e.g. Replace water filter'};
 function chb(a,i,txt,on,extra){return '<button class="'+(on?'on':'')+'" data-a="'+a+'" data-i="'+i+'" aria-pressed="'+(on?'true':'false')+'">'+(extra||'')+txt+'</button>'}
@@ -186,8 +187,7 @@ function w1(){var h=dr,o=[['daily','1. Every day','Daily · Optional time: Morni
   '<div class="wc"><h3>Frequency</h3><p class="hp">Choose how often you want to do this habit.</p>'+o.map(function(x){return '<button class="fo'+(h.type===x[0]?' on':'')+'" data-a="ftype" data-i="'+x[0]+'" aria-pressed="'+(h.type===x[0])+'"><i class="rd"></i><div><b>'+x[1]+'</b>'+(x[0]==='weekdays'?'<div class="dc">'+'MTWTFSS'.split('').map(function(c){return '<i>'+c+'</i>'}).join('')+'</div>':'')+'<span>'+x[2]+'</span></div></button>'}).join('')+'</div>'+
   (wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><button class="bk" data-a="cancel">‹ Back</button><button class="pr" data-a="next">Continue →</button></div>'}
 function dayChips(arr,a,names,single){return '<div class="ch">'+WO.map(function(n,ix){return chb(a,n,names?WDS[n]:'MTWTFSS'.charAt(ix),single?arr===n:arr.indexOf(n)>-1)}).join('')+'</div>'}
-function w2(){var h=dr,t=h.type,b='<div class="wc"><h3>Habit name</h3><input id="wn" placeholder="'+esc(PH[t])+'" maxlength="60" value="'+esc(h.name)+'">';
-  if(t==='weekdays')b+='<h3>Which days?</h3>'+dayChips(h.days,'day');
+function w2(){var h=dr,t=h.type,b='<div class="wc"><p class="selected-schedule">Selected schedule: '+TNUM[t]+'. '+TN[t]+'</p><h3>Habit name</h3><input id="wn" placeholder="'+esc(PH[t])+'" maxlength="60" value="'+esc(h.name)+'">';
   if(t==='weekly')b+='<h3>Weekly target</h3><div class="sp"><button data-a="tm" aria-label="Fewer">−</button><b>'+h.target+'</b><span class="hp" style="margin:0">times per week</span><button data-a="tp" aria-label="More">+</button></div><h3>Which days?</h3><button class="rr'+(h.restrict?'':' on')+'" data-a="rs" data-i="0"><i></i>Any days of the week</button><button class="rr'+(h.restrict?' on':'')+'" data-a="rs" data-i="1"><i></i>Restrict to selected weekdays</button>'+(h.restrict?dayChips(h.days,'day'):'');
   if(t==='monthly'){b+='<h3>Monthly schedule</h3><p class="hp">Choose a date or a week of the month.</p><button class="rr'+(h.mMode==='date'?' on':'')+'" data-a="mm" data-i="date"><i></i>Specific date</button><button class="rr'+(h.mMode==='week'?' on':'')+'" data-a="mm" data-i="week"><i></i>A week of the month</button>';
     if(h.mMode==='date'){var op='<option value="0">Select day</option>';for(var x=1;x<=31;x++)op+='<option value="'+x+'"'+(h.mDate===x?' selected':'')+'>'+x+'</option>';b+='<h3>Day of the month</h3><select id="wmd" aria-label="Day of month">'+op+'</select><p class="hp" style="margin-top:6px">In shorter months it falls on the last day.</p>'}
@@ -196,6 +196,7 @@ function w2(){var h=dr,t=h.type,b='<div class="wc"><h3>Habit name</h3><input id=
     if(h.unit==='weeks')b+='<h3>Optional weekday</h3>'+dayChips(h.iDays,'iday',true);
     if(h.unit==='months')b+='<h3>Optional date</h3><input id="wd" type="date" value="'+esc(h.iDate)+'" aria-label="Date">'}
   b+='<h3>Preferred time (optional)</h3><div class="ch t">'+SLK.map(function(k){return chb('ps',k,SLN[k],h.slots.indexOf(k)>-1,'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:'+SC[k]+'">'+IC[k]+'</svg>')}).join('')+'</div>'+(t==='daily'?'<p class="hp" style="margin-top:6px">Pick several to repeat the habit, for example Morning, Afternoon and Evening.</p>':'')+'<h3 style="font-size:15px;color:var(--mut);font-weight:400">Or set a specific time</h3><input id="wt" type="time" aria-label="Specific time" value="'+esc(h.time)+'">'+
+  (t==='weekdays'?'<h3>Which days?</h3>'+dayChips(h.days,'day'):'')+
   '<h3>Duration</h3><div class="g2 duration-fields"><div><label for="ws">Start date</label><input id="ws" type="date" value="'+esc(h.start)+'"></div><div><label for="we">End date</label><input id="we" type="date" value="'+esc(h.end)+'"></div></div><p class="hp" style="margin-top:6px">Leave the end date empty for Never. An empty start date means today.</p>'+
   '<div class="rh"><h3 style="margin:16px 0 8px">Reminder</h3><span class="hp" style="margin:0">Optional</span></div><select id="wr" aria-label="Reminder">'+[['','No reminder set'],['At the time','At the time'],['10 minutes before','10 minutes before'],['1 hour before','1 hour before'],['The day before','The day before']].map(function(o){return '<option value="'+o[0]+'"'+(h.reminder===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select><p class="hp" style="margin-top:6px">This only records your preference. iPhone alerts need the Reminders app.</p></div>'+
   (wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><button class="bk" data-a="back">‹ Back</button><button class="pr" data-a="next">Continue</button></div>';return b}
