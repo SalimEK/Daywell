@@ -224,3 +224,38 @@ body{margin:0}
 }
 @media(min-width:600px){#app{max-width:520px}}
 
+
+
+/* Claude visual reference port — applied to the production app without replacing its data model or workflows */
+#app{max-width:430px}
+.top{padding-top:13px}
+.tiles{gap:10px}
+.tile{min-height:218px;border-radius:19px}
+.tile .rows{max-height:146px}
+.item-row{min-height:32px}
+.groceries,.notes{min-height:116px}
+.habit-date-panel{margin-top:10px}
+.habit-date-panel .week{margin-top:8px}
+.section-head{align-items:center}
+.section-head h2{font-size:27px;letter-spacing:-.5px}
+.section-head h3{font-size:16px}
+.today-progress{border:1px solid #d5e3f7;background:#eaf2ff;color:#3d68b6;border-radius:16px;padding:7px 11px;font-size:12px;font-weight:800;white-space:nowrap}
+.habit-tools{margin:12px 0}
+.habit-card{border:1px solid #d9e5f5;border-radius:15px;background:#fff;box-shadow:0 4px 12px #426a9c16;margin:8px 0;padding:12px}
+.habit-card.is-done{background:#f8fbff}
+.habit-copy>b{font-size:15px;color:#30415f}
+.habit-copy .meta{font-size:11px}
+.habit-category{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:10px;background:#edf3ff;color:#4c70b5;font-size:10px}
+.habit-footer{margin:16px 0 22px}
+.add-habit{width:100%;min-height:46px;border-radius:14px}
+.wizard-wrap{padding-bottom:24px}
+.wizard-progress{padding:12px 14px;border:1px solid #d6e3f6;border-radius:16px;background:#fff;box-shadow:0 4px 12px #426a9c14}
+.frequency-option{border-radius:14px}
+.wizard-section,.wizard-wrap>.field{border:1px solid #dbe6f5;border-radius:16px;background:#fff;padding:13px;margin:10px 0}
+.wizard-actions{padding-top:12px}
+@media(max-width:390px){
+ #app{padding-left:12px;padding-right:12px}
+ .tile{min-height:212px;padding:9px 8px 7px}
+ .tile .rows{max-height:144px}
+ .habit-date-panel .day{min-height:47px}
+}
