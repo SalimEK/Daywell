@@ -317,3 +317,34 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .wp .rv b{min-width:0;overflow-wrap:anywhere}
 .wp .wf button{padding:10px 13px;font-size:14px}
 @media(max-width:350px){#app{padding-left:10px;padding-right:10px}.fit .grid .hd h2{font-size:12px}.fit .grid .hd svg{width:13px;height:13px}.fit .grid .hd b{font-size:11px}}
+
+/* Keep native date/time controls inside the habit wizard cards on iOS. */
+.wp .wc input:is([type="date"], [type="time"]) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.wp .wc input:is([type="date"], [type="time"])::-webkit-date-and-time-value {
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+.wp .duration-fields,
+.wp .duration-summary {
+  display: grid;
+  gap: 10px;
+}
+.wp .duration-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wp .duration-fields label {
+  display: block;
+  margin-bottom: 4px;
+}
+.wp .wc .duration-summary .rv {
+  margin-bottom: 0;
+}
