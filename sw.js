@@ -2,15 +2,15 @@
 
 // A complete, coherent release stays active until all old Daywell windows close.
 // Match these versioned asset URLs to index.html.
-const RELEASE = '22';
+const RELEASE = '23';
 const scope = new URL(self.registration.scope);
 const asset = path => new URL(path, scope).href;
 const PREFIX = 'daywell-shell:' + scope.href + ':';
 const CACHE = PREFIX + RELEASE;
 const HOME = asset('./');
 const INDEX = asset('./index.html');
-const CSS = asset('./styles.css?v=21');
-const APP = asset('./app.js?v=20');
+const CSS = asset('./styles.css?v=22');
+const APP = asset('./app.js?v=21');
 const ASSETS = new Set([CSS, APP, asset('./manifest.webmanifest')]);
 
 self.addEventListener('install', event => {
@@ -20,7 +20,7 @@ self.addEventListener('install', event => {
       await cache.addAll([HOME, INDEX, ...ASSETS].map(url => new Request(url, { cache: 'reload' })));
       for (const url of [HOME, INDEX]) {
         const html = await (await cache.match(url)).text();
-        if (!html.includes('./styles.css?v=21') || !html.includes('./app.js?v=20')) {
+        if (!html.includes('./styles.css?v=22') || !html.includes('./app.js?v=21')) {
           throw new Error('Daywell release has not finished propagating.');
         }
       }

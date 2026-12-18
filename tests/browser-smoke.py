@@ -105,7 +105,7 @@ with sync_playwright() as play:
     field(page, '#hsq', '')
     go(page, 'Home')
     page.get_by_role('button', name='Toggle QA habit daily').click()
-    assert page.get_by_role('button', name='Toggle QA habit daily').evaluate('(e) => e.classList.contains("on")')
+    assert page.get_by_role('button', name='Toggle QA habit daily').get_attribute('aria-pressed') == 'true'
     print('PASS: day navigation, five wizard schedules, mobile fields, search, completion', flush=True)
 
     for section in SECTIONS:

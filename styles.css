@@ -371,3 +371,20 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .hcap .bar{margin-top:4px;height:4px}
 .hcap .bar i{background:linear-gradient(90deg,#19B37A,#0B7A52)}
 .wp .selected-schedule{margin:0;color:var(--cd);font-size:12px;font-weight:700}
+
+/* The whole Home habit row is a toggle; its circle remains the visual cue. */
+.fit .grid .card .home-habit-row {
+  width: 100%;
+  text-align: left;
+  color: inherit;
+}
+.fit .grid .card .home-habit-row .ck {
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+#app #hl + .add {
+  margin-top: 14px;
+}
+.fit .grid .card .home-habit-row .ck.on::after {
+  content: "";
+}
