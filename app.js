@@ -36,7 +36,7 @@ function wide(k,isT){
   var s=SEC[k],n=D[k].length,inner;
   if(k==='Groceries'){var items=HS.lists[k].filter(function(x){return !x.done});n=items.length;inner='<div class="chips">'+items.map(function(x){return '<button class="chip" data-a="gt" data-i="Groceries|'+x.id+'">'+esc(x.name)+'</button>'}).join('')+'</div>'}
   else inner='<div class="nl">'+D[k].map(function(x){return '<div class="row"><span>'+esc(x)+'</span></div>'}).join('')+'</div>';
-  return '<section class="card" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+n+'</b></button>'+inner+'</section>'
+  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+n+'</b></button>'+inner+'</section>'
 }
 function progress(isT){
   if(!isT)return [0,0];var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
@@ -286,5 +286,6 @@ document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
 
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 render();
+window.__daywellStarted=true;
 
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}
