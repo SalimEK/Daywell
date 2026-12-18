@@ -41,7 +41,7 @@ function wide(k,isT){
 function progress(isT){
   if(!isT)return [0,0];var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 function home(){
-  if(HS.habits.length)D.Habits=HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel);return [h.name,s.done||s.sk?1:0]});LK.forEach(function(k){if(HS.lists[k].length)D[k]=lsD(k)});var isT=same(sel,today),p=progress(isT),mon=addD(sel,-((sel.getDay()+6)%7)),wk='';
+  D.Habits=HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel);return [h.name,s.done||s.sk?1:0]});LK.forEach(function(k){D[k]=lsD(k)});var isT=same(sel,today),p=progress(isT),mon=addD(sel,-((sel.getDay()+6)%7)),wk='';
   for(var i=0;i<7;i++){var d=addD(mon,i);wk+='<button data-day="'+i+'" class="'+(same(d,sel)?'on':'')+'" aria-label="'+d.toDateString()+'"><span>'+'MTWTFSS'.charAt(i)+'</span><b>'+d.getDate()+'</b></button>'}
   return '<div class="hdr"><div><h1>Daywell</h1><p class="tag">Your day, organised.</p></div><div class="rt"><div class="cap"><b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>'+p[0]+'/'+p[1]+'</b><div class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></div></div><button class="ib" data-go="Settings" aria-label="Settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div></div>'+
   '<div class="dp"><div class="dn"><button data-step="-1" aria-label="Previous day">‹</button><b>'+sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</b><button data-step="1" aria-label="Next day">›</button></div><div class="wk">'+wk+'</div><div class="lk"><button data-today="1">Today</button><button data-pick="1">Choose date</button></div><input type="date" id="dpick" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" aria-label="Choose date"></div>'+
@@ -62,9 +62,9 @@ function render(){
 function upd(l){var b=l.parentNode.querySelector('.ar');if(!b)return;var over=l.scrollHeight>l.clientHeight+2;b.style.visibility=over?'visible':'hidden';b.classList.toggle('up',l.scrollTop+l.clientHeight>=l.scrollHeight-2)}
 document.addEventListener('scroll',function(e){if(e.target.classList&&e.target.classList.contains('list'))upd(e.target)},true);
 document.addEventListener('click',function(e){
-  var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){view=h.dataset.go;render();window.scrollTo(0,0)}}return}
+  var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){editListId=null;view=h.dataset.go;render();window.scrollTo(0,0)}}return}
   var d=t.dataset;
-  if(d.go){view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
+  if(d.go){editListId=null;view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){sel=today;render()}
@@ -103,7 +103,8 @@ var IC={morning:'<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 6v4M9 8l3-3 3 3"/>',af
 function sd(a){return WO.filter(function(x){return a.indexOf(x)>-1}).map(function(x){return WDS[x]})}
 /* --- schedule engine --- */
 function lg(h,d){return (HS.log[h.id]||{})[dk(d)]||[]}
-function wkc(h,d){var m=mw(d),n=0;for(var i=0;i<7;i++){var l=lg(h,addD(m,i));if(l.length&&l[0]!=='skip')n++}return n}
+function weekEligible(h,d){return d<=today&&sched(h,d)}
+function wkc(h,d){var m=mw(d),n=0;for(var i=0;i<7;i++){var day=addD(m,i),l=lg(h,day);if(weekEligible(h,day)&&l.length&&l[0]!=='skip')n++}return n}
 function win(h,d){var n=dim(d),w=h.mWeek,a=w===5?n-6:(w-1)*7+1;return [a,w===5?n:a+6]}
 function sched(h,d){
   var s=h.start?pd(h.start):null,e=h.end?pd(h.end):null;if((s&&d<s)||(e&&d>e))return false;var t=h.type;
@@ -122,8 +123,42 @@ function due(h,d){
   if(h.type==='monthly'&&h.mMode==='week'&&h.mWd==null){if(!sched(h,d))return false;var w=win(h,d),any=false;for(var x=w[0];x<=w[1];x++){if(lg(h,new Date(d.getFullYear(),d.getMonth(),x)).length)any=true}return !any||lg(h,d).length>0}
   return sched(h,d)}
 function st(h,d){var l=lg(h,d),sk=l[0]==='skip',w=h.type==='weekly',tg=w?h.target:(h.type==='daily'&&h.slots&&h.slots.length>1?h.slots.length:1),c=w?wkc(h,d):(sk?0:l.length);return{l:l,sk:sk,tg:tg,c:Math.min(c,tg),done:!sk&&c>=tg}}
-function nxt(h,d){for(var i=1;i<400;i++){var x=addD(d,i);if(due(h,x))return x}return null}
-function nxtTxt(h,d){var x=nxt(h,d);if(!x)return '';if(h.type==='monthly'&&h.mMode==='week'&&h.mWd==null){var w=win(h,x);return 'Next: '+w[0]+'–'+w[1]+' '+x.toLocaleDateString('en-GB',{month:'short'})}return 'Next: '+x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+function nxt(h,d){
+  if(h.status!=='active')return null;
+  var first=addD(d,1),start=h.start?pd(h.start):null,end=h.end?pd(h.end):null;
+  if(start&&first<start)first=start;
+  if(end&&first>end)return null;
+  // Jump to the next interval window; a valid interval may be years away.
+  if(h.type==='interval'&&start){
+    var n=Number(h.every)||1,candidate;
+    if(!Number.isSafeInteger(n)||n<1)return null;
+    if(h.unit==='days'){
+      var elapsed=Math.round((first-start)/864e5);
+      candidate=addD(first,(n-elapsed%n)%n);
+    }else if(h.unit==='weeks'){
+      var monday=mw(first),weeks=Math.round((monday-mw(start))/864e5)/7;
+      var nextWeek=addD(monday,((n-weeks%n)%n)*7);
+      var days=h.iDays&&h.iDays.length?h.iDays:[start.getDay()];
+      for(var block=0;block<2;block++){
+        for(var i=0;i<7;i++){var x=addD(nextWeek,i);if(x>=first&&days.indexOf(x.getDay())>=0){candidate=x;break}}
+        if(candidate)break;
+        nextWeek=addD(nextWeek,n*7);
+      }
+    }else{
+      var month=(first.getFullYear()-start.getFullYear())*12+first.getMonth()-start.getMonth();
+      var skip=(n-month%n)%n;
+      var date=h.iDate?pd(h.iDate).getDate():start.getDate();
+      function onMonth(offset){
+        var anchor=new Date(first.getFullYear(),first.getMonth()+offset,1);
+        return new Date(anchor.getFullYear(),anchor.getMonth(),Math.min(date,dim(anchor)));
+      }
+      candidate=onMonth(skip);
+      if(candidate<first)candidate=onMonth(skip+n);
+    }
+    return candidate&&candidate>=first&&(!end||candidate<=end)&&due(h,candidate)?candidate:null;
+  }
+  for(var j=0;j<400;j++){var day=addD(first,j);if(end&&day>end)break;if(due(h,day))return day}return null}
+function nxtTxt(h,x){if(!x)return '';if(h.type==='monthly'&&h.mMode==='week'&&h.mWd==null){var w=win(h,x);return 'Next: '+w[0]+'–'+w[1]+' '+x.toLocaleDateString('en-GB',{month:'short'})}return 'Next: '+x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
 function ord(h){var t=h.type;
   if(t==='daily')return 'Daily'+(h.slots&&h.slots.length===1?' · '+SLN[h.slots[0]]:h.time?' · '+h.time:'');
   if(t==='weekdays')return sd(h.days).join(' · ');
@@ -134,7 +169,7 @@ function ord(h){var t=h.type;
 function match(h){var q=hq.toLowerCase();return(!q||h.name.toLowerCase().indexOf(q)>-1)&&(!hf.c||h.cat===hf.c)&&(!hf.t||h.type===hf.t)&&h.status===hf.s}
 function exb(h){if(hdet!==h.id)return '';var a=h.status==='active';return '<div class="ex"><button data-a="edit" data-i="'+h.id+'">Edit</button>'+(a&&due(h,sel)&&!st(h,sel).done&&!st(h,sel).sk?'<button data-a="skip" data-i="'+h.id+'">Skip today</button>':'')+(a?'<button data-a="pause" data-i="'+h.id+'">Pause</button>':'<button data-a="resume" data-i="'+h.id+'">Resume</button>')+(h.status!=='archived'?'<button data-a="arch" data-i="'+h.id+'">Archive</button>':'')+'<button class="dg" data-a="hdel" data-i="'+h.id+'">'+(dar===h.id?'Confirm delete':'Delete')+'</button></div>'}
 function chev(h){return '<button class="hv" data-a="exp" data-i="'+h.id+'" aria-label="Details">'+(hdet===h.id?'⌃':'⌄')+'</button>'}
-function wrow(h){var m=mw(sel),r='<div class="wr" role="group" aria-label="Days this week">';for(var i=0;i<7;i++){var d=addD(m,i),l=lg(h,d),on=l.length&&l[0]!=='skip',off=d>today||(h.restrict&&h.days.indexOf(d.getDay())<0);r+='<button class="wd'+(on?' on':'')+(same(d,sel)?' cur':'')+'" data-a="wday" data-i="'+h.id+'" data-s="'+dk(d)+'"'+(off?' disabled':'')+' aria-pressed="'+(!!on)+'" aria-label="'+d.toDateString()+(on?', done. Tap to undo':'. Tap to mark done')+'"><span>'+'MTWTFSS'.charAt(i)+'</span><i></i></button>'}return r+'</div>'}
+function wrow(h){var m=mw(sel),r='<div class="wr" role="group" aria-label="Days this week">';for(var i=0;i<7;i++){var d=addD(m,i),l=lg(h,d),on=l.length&&l[0]!=='skip',off=!weekEligible(h,d);r+='<button class="wd'+(on?' on':'')+(same(d,sel)?' cur':'')+'" data-a="wday" data-i="'+h.id+'" data-s="'+dk(d)+'"'+(off?' disabled':'')+' aria-pressed="'+(!!on)+'" aria-label="'+d.toDateString()+(on?', done. Tap to undo':'. Tap to mark done')+'"><span>'+'MTWTFSS'.charAt(i)+'</span><i></i></button>'}return r+'</div>'}
 function hc(h){
   var s=st(h,sel),done=s.done||s.sk,w=h.type==='weekly',txt=s.sk?'Skipped':(w?s.c+'/'+s.tg+' this week · '+ord(h)+(s.l.length?' · Logged':''):(s.tg>1?s.c+'/'+s.tg+' today · Daily':ord(h)));
   if(done)return '<div class="hc g"><div class="hr"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4f8a5e" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><button class="hm" style="border:0;background:none;text-align:left;padding:0" data-a="exp" data-i="'+h.id+'"><b>'+esc(h.name)+'</b><span>'+esc(txt)+'</span></button><button class="un" data-a="undo" data-i="'+h.id+'">Undo</button></div>'+(w?wrow(h):'')+exb(h)+'</div>';
@@ -143,10 +178,10 @@ function hc(h){
 function hlist(){
   var L=HS.habits.filter(match),out='';
   if(hf.s!=='active'){return L.length?L.map(function(h){return '<div class="hc o"><div class="hr"><div class="hm"><b>'+esc(h.name)+'</b><span>'+esc(ord(h))+' · '+h.status+'</span></div>'+chev(h)+'</div>'+exb(h)+'</div>'}).join(''):'<p class="empty">No '+hf.s+' habits.</p>'}
-  var dl=L.filter(function(h){return due(h,sel)}),inc=dl.filter(function(h){var s=st(h,sel);return !s.done&&!s.sk}),com=dl.filter(function(h){var s=st(h,sel);return s.done||s.sk}),oth=L.filter(function(h){return !due(h,sel)});
+  var dl=L.filter(function(h){return due(h,sel)}),inc=dl.filter(function(h){var s=st(h,sel);return !s.done&&!s.sk}),com=dl.filter(function(h){var s=st(h,sel);return s.done||s.sk}),oth=L.filter(function(h){return !due(h,sel)}).map(function(h){return{h:h,next:nxt(h,sel)}}).sort(function(a,b){return (a.next?a.next.getTime():Infinity)-(b.next?b.next.getTime():Infinity)||0});
   out+='<div class="hs">'+(same(sel,today)?'Today\'s habits':'Habits for this day')+'</div>'+(inc.length?inc.map(hc).join(''):'<p class="empty">'+(dl.length?'All done.':'Nothing due.')+'</p>');
   if(com.length)out+='<div class="hs s">Completed</div>'+com.map(hc).join('');
-  if(oth.length)out+='<div class="hs">Another day</div>'+oth.map(function(h){return '<div class="hc o"><div class="hr"><div class="hm"><b>'+esc(h.name)+'</b><span>'+esc(ord(h))+' · '+esc(nxtTxt(h,sel))+'</span></div>'+chev(h)+'</div>'+exb(h)+'</div>'}).join('');
+  if(oth.length)out+='<div class="hs">Another day</div>'+oth.map(function(entry){var h=entry.h,next=nxtTxt(h,entry.next);return '<div class="hc o"><div class="hr"><div class="hm"><b>'+esc(h.name)+'</b><span>'+esc(ord(h))+(next?' · '+esc(next):'')+'</span></div>'+chev(h)+'</div>'+exb(h)+'</div>'}).join('');
   if(!L.length)out+='<p class="empty">No habits yet. Tap Add Habit to create one.</p>';
   return out}
 function dpanel(){var mon=mw(sel),wk='';for(var i=0;i<7;i++){var d=addD(mon,i);wk+='<button data-day="'+i+'" class="'+(same(d,sel)?'on':'')+'" aria-label="'+d.toDateString()+'"><span>'+'MTWTFSS'.charAt(i)+'</span><b>'+d.getDate()+'</b></button>'}
@@ -162,10 +197,10 @@ function fh(i){return HS.habits.filter(function(h){return h.id===i})[0]}
 function setLog(h,l){var L=HS.log[h.id]=HS.log[h.id]||{},k=dk(sel);if(l&&l.length)L[k]=l;else delete L[k]}
 function act(a,i,s){
   var h=fh(i);
-  if(a==='tick'&&h){var l=st(h,sel).l;if(l[0]==='skip')l=[];if(h.type==='daily'&&h.slots&&h.slots.length>1){var nx=h.slots.filter(function(k){return l.indexOf(k)<0})[0];if(nx)setLog(h,l.concat([nx]))}else if(h.type==='weekly'&&l.length)setLog(h,[]);else setLog(h,['x'])}
+  if((a==='tick'||a==='homeTick')&&h){var status=st(h,sel),l=status.l;if(h.type==='weekly'&&!weekEligible(h,sel))return;if(a==='homeTick'&&h.type==='daily'&&(status.done||status.sk)){setLog(h,[]);hsave();render();return}if(l[0]==='skip')l=[];if(h.type==='daily'&&h.slots&&h.slots.length>1){var nx=h.slots.filter(function(k){return l.indexOf(k)<0})[0];if(nx)setLog(h,l.concat([nx]))}else if(h.type==='weekly'&&l.length)setLog(h,[]);else setLog(h,['x'])}
   else if(a==='slot'&&h){var l2=st(h,sel).l.filter(function(x){return x!=='skip'}),ix=l2.indexOf(s);if(ix>-1)l2.splice(ix,1);else l2.push(s);setLog(h,l2)}
   else if(a==='undo'&&h)setLog(h,[]);
-  else if(a==='wday'&&h){var L=HS.log[h.id]=HS.log[h.id]||{};if((L[s]||[]).length)delete L[s];else L[s]=['x']}
+  else if(a==='wday'&&h&&h.type==='weekly'&&typeof s==='string'&&weekEligible(h,pd(s))&&same(mw(pd(s)),mw(sel))){var L=HS.log[h.id]=HS.log[h.id]||{};if((L[s]||[]).length)delete L[s];else L[s]=['x']}
   else if(a==='skip'&&h)setLog(h,['skip']);
   else if(a==='pause'&&h)h.status='paused';else if(a==='resume'&&h)h.status='active';else if(a==='arch'&&h)h.status='archived';
   else if(a==='exp'){hdet=hdet===i?null:i;dar=null;render();return}
@@ -215,6 +250,7 @@ function vld(){var h=dr;h.name=h.name.trim();
   if(wst===1){if(!h.name)return 'Enter a habit name.';if(!h.type)return 'Choose a frequency.';return ''}
   if(!h.name)return 'Enter a habit name.';
   if((h.type==='weekdays'||(h.type==='weekly'&&h.restrict))&&!h.days.length)return 'Select at least one day.';
+  if(h.type==='weekly'&&h.restrict&&h.target>h.days.length)return 'Weekly target cannot exceed the number of selected days.';
   if(h.type==='monthly'){if(!h.mMode)return 'Choose a date or a week of the month.';if(h.mMode==='date'&&!h.mDate)return 'Select a day of the month.';if(h.mMode==='week'&&!h.mWeek)return 'Select which week.'}
   if(h.type==='interval'&&(!(h.every>=1)))return 'Enter an interval of 1 or more.';
   if(h.start&&h.end&&h.end<h.start)return 'The end date must be after the start date.';return ''}
@@ -266,7 +302,7 @@ function gact(a,i){
  else if(a==='ga'){
   var n=document.getElementById('gn').value.trim();if(!n)return;
   var t=document.getElementById('gt'),b=document.getElementById('gb'),dt=document.getElementById('gdte'),q=document.getElementById('gq'),old=editListId?L.find(function(x){return x.id===editListId}):null;
-  var item={id:editListId||uid(),name:n,time:t?t.value:(old?old.time||'':''),body:b?b.value.trim():(old?old.body||'':''),date:dt?dt.value:(isDT(k)?dk(sel):''),done:old?old.done:false};
+  var item={id:old?old.id:uid(),name:n,time:t?t.value:(old?old.time||'':''),body:b?b.value.trim():(old?old.body||'':''),date:dt?dt.value:(isDT(k)?dk(sel):''),done:old?old.done:false};
   if(old){item=Object.assign({},old,item);HS.lists[k]=L.map(function(x){return x.id===editListId?item:x})}else L.push(item);
   if(q){if(k==='Groceries')item.quantity=q.value.trim();if(k==='Medicine')item.dose=q.value.trim()}
   editListId=null;
@@ -276,7 +312,7 @@ function gact(a,i){
 /* --- wiring --- */
 document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!t.dataset.a)return;var a=t.dataset.a,i=t.dataset.i;
   if(a!=='hdel'&&a!=='gd'&&dar)dar=null;
-  if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1)gact(a,i);else if(view==='Settings')settingsAct(a);else if(view==='home'){if(a==='ht')act('tick',i);else gact(a,i)}});
+  if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1)gact(a,i);else if(view==='Settings')settingsAct(a);else if(view==='home'){if(a==='ht')act('homeTick',i);else gact(a,i)}});
 document.addEventListener('change',function(e){if(e.target.id==='restore'&&e.target.files&&e.target.files[0])restoreBackup(e.target.files[0])});
 document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   if(id==='hsq'){hq=x.value;document.getElementById('hl').innerHTML=hlist();return}
