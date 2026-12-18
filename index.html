@@ -1,1 +1,23 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dceaff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>Daywell</title><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=20"></head><body><div id="app"><div class="brand" style="padding:40px">Daywell</div><p id="startup-status" style="padding:0 40px;color:#52627d">Starting Daywell…</p></div><script>window.addEventListener("error",function(e){var a=document.getElementById("app");if(a)a.innerHTML="<div style=\"padding:28px\"><h1>Daywell could not start</h1><p>"+String(e.message||"A startup error occurred.")+"</p><p>Reload the page. Your saved browser data has not been cleared.</p></div>";});setTimeout(function(){if(!window.__daywellStarted){var a=document.getElementById("app");if(a)a.innerHTML="<div style=\"padding:28px\"><h1>Daywell did not start</h1><p>The app script did not finish loading. This is a loading/deployment issue, not an empty account.</p><p>Reload once. Your saved browser data has not been cleared.</p></div>";}},5000);</script><script src="./app.js?v=19" defer></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eoErmdBy12qTs4TyUJaahmlYZYleRMt9Fv6nEvtAMSg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dceaff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>Daywell</title><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=21"></head><body><div id="app"><div class="brand" style="padding:40px">Daywell</div><p id="startup-status" style="padding:0 40px;color:#52627d">Starting Daywell…</p></div><script>(() => {
+  function showStartupError() {
+    const app = document.getElementById('app');
+    if (!app || window.__daywellStarted) return;
+    const container = document.createElement('div');
+    container.style.padding = '28px';
+    const heading = document.createElement('h1');
+    heading.textContent = 'Daywell could not start';
+    const detail = document.createElement('p');
+    detail.textContent = 'The app did not finish loading.';
+    const next = document.createElement('p');
+    next.textContent = 'Try reopening Daywell. There is no need to clear your browser data.';
+    container.append(heading, detail, next);
+    app.replaceChildren(container);
+  }
+  window.addEventListener('error', event => {
+    if (event.target === window || event.target?.id === 'daywell-app-script') showStartupError();
+  }, true);
+  window.setTimeout(showStartupError, 12000);
+})();
+</script><script src="./app.js?v=20" id="daywell-app-script" defer></script></body></html>

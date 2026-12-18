@@ -1,0 +1,41 @@
+# Daywell release checklist
+
+Use disposable profiles and synthetic data only. Never put exported records, personal screenshots, or secrets in GitHub, workflow logs, or test fixtures. Keep installed iPhone data and older localStorage keys in place.
+
+## 1. Data safety first
+
+- [ ] Clean browser starts with no sample personal records. Existing current-version habits, categories, logs, lists, and completion states survive reload and release updates.
+- [ ] Test migration from each supported legacy format using a fixture derived from the actual historical producer. Read both historical date keys and recurrence settings correctly. Preserve unknown legacy data and originals; never silently treat an unreadable store as a new empty account.
+- [ ] Export a synthetic backup, inspect metadata without exposing records, and restore into a second clean profile. Compare every section, completion log, and settings. Use airplane mode for the offline cases.
+- [ ] Bad file, unsupported version, incomplete or invalid records, cancelled restore, storage quota/error, and concurrent stale tab leave the last saved state intact. Recovery must remain possible when the primary cannot be read. Never claim a restore or data write succeeded until it did.
+- [ ] Confirm a backup on a physical iPhone only after saving and opening it in Files. Test both the on-device copy and a separate iCloud Drive copy and restore from a second disposable install/profile. The app records only user-confirmed backup dates; it cannot verify iCloud sync automatically. Check the 7/14-day reminders when implemented.
+- [ ] Recheck uninstall and Clear Website Data guidance. Neither offline assets nor the installed icon is a backup. Do not use real user data to test clearing, reinstalling, or opening on a new origin.
+
+## 2. Interactions and layout
+
+- [ ] Home: changing days and returning to Today updates counts and rows; deleting the last item clears it from Home. Today/Choose date work. Middle cards share a size, show four full rows, clip the fifth until scroll, and show a separate arrow only for overflow. Event name left, time right; no invented time for an untimed event. Medicine starts hidden, Hide works, and expansion does not expose more than four initial rows. Notes and Grocery scroll affordances are conditional.
+- [ ] Habits: create, edit, pause/resume, archive, delete, search, category filter, Today list order, upcoming dates, and date-aware complete/undo/skip. Exercise all five schedules (weekday restrictions, weekly target, last week of short month, 31st clamping, 24+ month interval, daylight-saving boundary), and edits after logging. Do not lose existing logs.
+- [ ] Wizard: back and edit from review retain a draft; selection survives step changes. All controls fit at 320, 375 and 430 CSS pixels. Four time slots on one line; specific time and start/end date fields stay in the card; both Duration layouts have spacing. Compare actual approved references, allowing the user's later corrections to override earlier images.
+- [ ] To-do, Events, Medicine, Groceries, Notes: add, edit, cancel, delete, empty states, sorting/filtering, date selection and appropriate completion. Switching sections must not carry an unfinished edit into another section. Do not mark product features passed if they are not yet implemented.
+- [ ] Compare Home, Habits main and Wizard Step 1 to the user-supplied reference folder, then review later written requirements for Steps 2–3. Check labels, contrast, keyboard focus and touch targets. Verify titles and controls in the installed iPhone app are below the system blur.
+
+## 3. Build, publish and verify
+
+- [ ] Run the JavaScript syntax/unit checks and WebKit smoke from a fresh checkout (see commands below). Use the exact candidate commit; keep the checklist with tests.
+- [ ] Build and deploy jobs both pass for that SHA. Fetch the live HTTPS HTML and referenced JS/CSS and check they are the same release, then run the smoke against the live URL. HTTP 200 for HTML alone is not enough.
+- [ ] Ensure only runtime assets are in the Pages artifact; confirm no test fixtures, exports or build credentials are published.
+- [ ] Test a cold online visit, a warm offline reopen and an A→B upgrade while retaining disposable fixture data. A missing subresource must not receive an HTML page. Test native installed iPhone launch and the Safari date picker separately from emulation.
+- [ ] Record exact commit, workflow run, browsers/device sizes, and any failures or deferred tests. If a release breaks boot or restore, roll the code back independently of local records.
+
+## Repeatable smoke test
+
+```sh
+python -m pip install -r tests/requirements.txt
+python -m playwright install webkit
+python tests/browser-smoke.py
+python tests/offline-upgrade.py
+python tests/layout-regression.py
+python tests/browser-smoke.py --url https://salimek.github.io/Daywell/
+```
+
+The browser smoke writes only **synthetic data in its new, disposable profiles**. It covers startup, daily navigation, five habit wizard choices, list operations, JSON transfer between two new profiles, and local warm offline boot. The upgrade test additionally checks two local releases and missing-asset behavior. It does not certify physical iPhone behavior, real user records, iCloud sync, or every legacy migration.

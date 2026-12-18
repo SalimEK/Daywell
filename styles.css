@@ -358,3 +358,16 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
     background-color: #C9DFFF;
   }
 }
+
+/* Approved mobile references: compact Home details and Habits progress. */
+.fit .grid .event-clock{flex:none;color:var(--cd)}
+.fit .grid .row em{margin-left:auto;text-align:right}
+.fit .grid .med-dose{flex:0 1 auto;max-width:48%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:var(--cd)}
+.fit .wide-card .wide-ft{min-height:14px;height:14px;margin:0;padding:0;border:0}
+.fit .wide-card .wide-ft .ar{visibility:hidden;font-size:12px;padding:0 5px}
+.fit .notes-card .nl{scroll-snap-type:y mandatory}
+.fit .notes-card .nl .row{height:22px;min-height:22px;margin:0 0 4px;scroll-snap-align:start}
+.fit .notes-card .nl .row:last-child{margin-bottom:0}
+.hcap .bar{margin-top:4px;height:4px}
+.hcap .bar i{background:linear-gradient(90deg,#19B37A,#0B7A52)}
+.wp .selected-schedule{margin:0;color:var(--cd);font-size:12px;font-weight:700}

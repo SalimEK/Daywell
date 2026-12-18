@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Daywell end-to-end smoke test. Each case uses a fresh, disposable browser profile."""
+import argparse
+import functools
+import http.server
+import json
+import pathlib
+import tempfile
+import time
+import threading
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SECTIONS = ['To-do', 'Events', 'Medicine', 'Groceries', 'Notes']
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--url', help='Test a deployed HTTPS URL instead of serving the current checkout')
+parser.add_argument('--browser', choices=['webkit', 'chromium'], default='webkit')
+args = parser.parse_args()
+server = None
+if args.url:
+    url = args.url
+else:
+    server = http.server.ThreadingHTTPServer(
+        ('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_port}/'
+
+def field(page, selector, value):
+    page.locator(selector).fill(value)
+
+def act(page, action, value=None):
+    target = f'[data-a="{action}"]'
+    if value is not None:
+        target += f'[data-i="{value}"]'
+    page.locator(target).first.click()
+
+def go(page, view):
+    page.locator(f'[data-go="{view}"]').first.click()
+
+def section_rows(page):
+    return page.locator('.gr')
+
+def open_app(page):
+    page.goto(url, wait_until='domcontentloaded')
+    page.wait_for_function('window.__daywellStarted === true')
+    assert page.locator('h1').first.inner_text() == 'Daywell'
+
+def new_habit(page, schedule, label):
+    act(page, 'new')
+    field(page, '#wn', label)
+    act(page, 'ftype', schedule)
+    act(page, 'next')
+    assert '2 of 3' in page.locator('.bd').inner_text()
+    if schedule == 'weekdays':
+        act(page, 'day', '1')
+    elif schedule == 'monthly':
+        act(page, 'mm', 'date')
+        page.locator('#wmd').select_option('15')
+    elif schedule == 'weekly':
+        act(page, 'tp')
+    elif schedule == 'interval':
+        field(page, '#wev', '2')
+        page.locator('#wu').select_option('days')
+    field(page, '#wt', '19:30')
+    for field_id in ('#wt', '#ws', '#we'):
+        box = page.locator(field_id).bounding_box()
+        card = page.locator('.wp .wc').first.bounding_box()
+        assert box['x'] > card['x'] and box['x'] + box['width'] < card['x'] + card['width']
+    first, second = [page.locator(key).bounding_box() for key in ('#ws', '#we')]
+    assert second['x'] - first['x'] - first['width'] >= 9
+    assert len({r['y'] for r in page.locator('.ch.t button').evaluate_all('(items) => items.map(i => ({y:i.getBoundingClientRect().y}))')}) == 1
+    act(page, 'next')
+    assert '3 of 3' in page.locator('.bd').inner_text()
+    assert label in page.locator('.wc').first.inner_text()
+    act(page, 'save')
+    assert page.locator('h1').inner_text() == 'Habits'
+
+with sync_playwright() as play:
+    browser = getattr(play, args.browser).launch()
+    device = play.devices['iPhone 15 Pro Max']
+    context = browser.new_context(**device, accept_downloads=True)
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.set_default_timeout(12000)
+    open_app(page)
+    page.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    if not page.evaluate('!!navigator.serviceWorker.controller'):
+        open_app(page)
+    page.wait_for_function('navigator.serviceWorker.controller !== null')
+    print('PASS: deployed or local entry, app boot, service-worker activation', flush=True)
+
+    ds_before = page.locator('.dn b').first.inner_text()
+    page.get_by_role('button', name='Next day').first.click()
+    assert page.locator('.dn b').first.inner_text() != ds_before
+    page.get_by_role('button', name='Today', exact=True).first.click()
+    assert page.locator('.dn b').first.inner_text() == ds_before
+    go(page, 'Habits')
+    for schedule in ('daily', 'weekdays', 'weekly', 'monthly', 'interval'):
+        new_habit(page, schedule, 'QA habit ' + schedule)
+    assert page.evaluate('JSON.parse(localStorage.getItem("daywell_v4")).habits.length') == 5
+    field(page, '#hsq', 'daily')
+    assert page.get_by_text('QA habit daily', exact=True).count() == 1
+    assert page.get_by_text('QA habit interval', exact=True).count() == 0
+    field(page, '#hsq', '')
+    go(page, 'Home')
+    page.get_by_role('button', name='Toggle QA habit daily').click()
+    assert page.get_by_role('button', name='Toggle QA habit daily').evaluate('(e) => e.classList.contains("on")')
+    print('PASS: day navigation, five wizard schedules, mobile fields, search, completion', flush=True)
+
+    for section in SECTIONS:
+        go(page, section)
+        title = 'QA ' + section
+        field(page, '#gn', title)
+        if section in ('Medicine', 'Events'):
+            field(page, '#gt', '08:00')
+        if section in ('Medicine', 'Groceries'):
+            field(page, '#gq', 'QA quantity')
+        if section in ('Notes', 'To-do'):
+            field(page, '#gb', 'QA details')
+        act(page, 'ga', section)
+        assert title in section_rows(page).first.inner_text()
+        act(page, 'ge')
+        field(page, '#gn', title + ' revised')
+        act(page, 'ga', section)
+        assert title + ' revised' in section_rows(page).first.inner_text()
+        if section != 'Events':
+            act(page, 'gt')
+            assert section_rows(page).first.locator('.gk.on').count() == 1
+        field(page, '#gn', 'QA item to delete')
+        act(page, 'ga', section)
+        doomed = section_rows(page).filter(has_text='QA item to delete')
+        doomed.get_by_role('button', name='Delete', exact=True).click()
+        doomed.get_by_role('button', name='Delete', exact=True).click()
+        assert doomed.count() == 0
+        go(page, 'Home')
+    assert page.get_by_text('QA Medicine revised', exact=True).count() == 0
+    page.get_by_role('button', name='Show', exact=True).click()
+    assert page.get_by_text('QA Medicine revised', exact=True).count() == 1
+    page.get_by_role('button', name='Hide', exact=True).click()
+    assert page.get_by_text('QA Medicine revised', exact=True).count() == 0
+    print('PASS: add, edit, delete and applicable toggle in five sections; Medicine privacy', flush=True)
+
+    go(page, 'Settings')
+    with tempfile.TemporaryDirectory() as temp:
+        path = pathlib.Path(temp) / 'daywell-test-backup.json'
+        with page.expect_download() as download:
+            act(page, 'export')
+        download.value.save_as(path)
+        backup = json.loads(path.read_text())
+        assert backup['app'] == 'Daywell' and len(backup['data']['habits']) == 5
+        assert all(len(backup['data']['lists'][k]) == 1 for k in SECTIONS)
+        restored_context = browser.new_context(**device)
+        restored_page = restored_context.new_page()
+        open_app(restored_page)
+        restored_page.on('dialog', lambda dialog: dialog.accept())
+        go(restored_page, 'Settings')
+        restored_page.locator('#restore').set_input_files(path)
+        until = time.monotonic() + 10
+        while not restored_page.evaluate('() => JSON.parse(localStorage.getItem("daywell_v4") || "null")?.habits.length === 5'):
+            assert time.monotonic() < until, 'Restored data did not reach storage'
+            restored_page.wait_for_timeout(100)
+        restored_page.reload(wait_until='domcontentloaded')
+        assert restored_page.evaluate('JSON.parse(localStorage.getItem("daywell_v4")).habits.length') == 5
+        restored_context.close()
+    print('PASS: JSON export, clean-profile restore, reload', flush=True)
+
+    if server:
+        go(page, 'Home')
+        server.shutdown()
+        server.server_close()
+        server = None
+        page.reload(wait_until='domcontentloaded')
+        page.wait_for_function('window.__daywellStarted === true')
+        go(page, 'Habits')
+        assert page.get_by_text('QA habit daily', exact=True).count() == 1
+        print('PASS: warm offline boot and reading locally stored fixture', flush=True)
+    assert not errors, errors
+    context.close()
+    browser.close()
+if server:
+    server.shutdown()

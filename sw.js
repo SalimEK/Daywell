@@ -1,1 +1,72 @@
-const CACHE='daywell-shell-v21';const FILES=['./','./index.html','./styles.css?v=20','./app.js?v=19','./manifest.webmanifest'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(a=>Promise.all(a.filter(k=>k.startsWith('daywell-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;let u=new URL(e.request.url);if(u.origin!==location.origin)return;e.respondWith(fetch(e.request).then(r=>{if(r.ok){let c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c))}return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))))});
+'use strict';
+
+// A complete, coherent release stays active until all old Daywell windows close.
+// Match these versioned asset URLs to index.html.
+const RELEASE = '22';
+const scope = new URL(self.registration.scope);
+const asset = path => new URL(path, scope).href;
+const PREFIX = 'daywell-shell:' + scope.href + ':';
+const CACHE = PREFIX + RELEASE;
+const HOME = asset('./');
+const INDEX = asset('./index.html');
+const CSS = asset('./styles.css?v=21');
+const APP = asset('./app.js?v=20');
+const ASSETS = new Set([CSS, APP, asset('./manifest.webmanifest')]);
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      await cache.addAll([HOME, INDEX, ...ASSETS].map(url => new Request(url, { cache: 'reload' })));
+      for (const url of [HOME, INDEX]) {
+        const html = await (await cache.match(url)).text();
+        if (!html.includes('./styles.css?v=21') || !html.includes('./app.js?v=20')) {
+          throw new Error('Daywell release has not finished propagating.');
+        }
+      }
+      for (const [url, type] of [[APP, /javascript/i], [CSS, /text\/css/i]]) {
+        if (!type.test((await cache.match(url)).headers.get('Content-Type') || '')) {
+          throw new Error('Daywell release contains an unexpected asset type.');
+        }
+      }
+    } catch (error) {
+      await caches.delete(CACHE);
+      throw error;
+    }
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => key.startsWith(PREFIX) && key !== CACHE)
+    .map(key => caches.delete(key)))));
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const current = new URL(request.url);
+  const path = current.origin + current.pathname;
+  if (request.mode === 'navigate' && (path === HOME || path === INDEX)) {
+    event.respondWith((async () => {
+      try {
+        const cache = await caches.open(CACHE);
+        const shell = await cache.match(HOME) || await cache.match(INDEX);
+        if (shell) return shell;
+      } catch (_) { /* An online visit is still possible if Cache Storage is unavailable. */ }
+      try { return await fetch(request); } catch (_) {
+        return new Response('Daywell is offline. Open it online once, then try again.', {
+          status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+      }
+    })());
+  } else if (ASSETS.has(request.url)) {
+    event.respondWith((async () => {
+      try {
+        const cached = await (await caches.open(CACHE)).match(request);
+        if (cached) return cached;
+      } catch (_) { /* Try the network if the local cache cannot be read. */ }
+      return fetch(request);
+    })());
+  }
+});
