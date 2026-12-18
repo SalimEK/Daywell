@@ -189,3 +189,33 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .fit .groceries-card .chips .chip{flex:0 0 auto;border:1px solid var(--soft);border-radius:16px;background:linear-gradient(#fff,var(--soft));box-shadow:0 3px 8px var(--sh);padding:6px 12px;color:var(--cd);font:600 14px sans-serif;min-height:30px}
 .fit .notes-card{flex:none;min-height:86px}
 .fit .notes-card .nl{height:48px;max-height:48px}
+
+
+/* Dec 19 refinements: compact habit screens and tidy Home rows */
+.fit .grid .list{flex:0 0 132px;height:132px;max-height:132px;min-height:0;overflow-y:auto}
+.fit .grid .card .row{min-height:27px;margin-bottom:5px;padding:0 9px}
+.fit .grid .card .ck.on::after{width:8px;height:5px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg);margin-top:-2px}
+.habit-head-actions{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.habit-head-actions .ib{padding:0 2px 2px;font-size:14px}
+.sv .hc{padding:10px 11px;margin-bottom:8px;border-radius:16px}
+.sv .hr{gap:9px}
+.sv .hm b{font-size:17px}
+.sv .hm span{font-size:14px}
+.sv .hs{margin:11px 0 6px;font-size:18px}
+.sv .hs.s{margin-top:10px}
+.sv .sr{gap:7px;margin-bottom:5px}
+.sv .sr input,.sv .sr button{font-size:14px;min-height:40px;padding:9px 11px}
+.sv .fp{padding:10px;gap:6px}
+.wp .wc{padding:12px 13px;margin-bottom:9px;border-radius:18px}
+.wp .wc h3{font-size:17px;margin:12px 0 6px}
+.wp .wc h3:first-child{margin-top:0}
+.wp .wc .hp{font-size:13px;margin-bottom:6px}
+.wp .fo{padding:10px 11px;margin-bottom:6px;gap:9px;border-left:5px solid var(--c)!important}
+.wp .fo b{font-size:17px}
+.wp .fo span{font-size:13px;margin-top:3px}
+.wp .rd{width:21px;height:21px;flex:none}
+.wp .ch.t{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wp .ch.t button{min-width:0;flex:initial;padding:7px 2px;font-size:12px;gap:3px;white-space:nowrap}
+.wp .ch.t svg{width:20px;height:20px}
+.wp .wf{padding:5px 4px 12px;gap:8px}
+.wp .wf button{padding:11px 16px;font-size:15px}
