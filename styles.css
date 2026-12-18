@@ -383,8 +383,54 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   pointer-events: none;
 }
 #app #hl + .add {
-  margin-top: 14px;
+  margin-top: 22px;
 }
 .fit .grid .card .home-habit-row .ck.on::after {
   content: "";
+}
+
+/* Keep the first wizard footer inside the visible screen, including install safe areas. */
+#app .wizard-step-1 {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--daywell-top-clearance, env(safe-area-inset-top, 0px)) - var(--daywell-bottom-clearance, env(safe-area-inset-bottom, 0px)) - 22px);
+}
+.wizard-step-1 > .wt, .wizard-step-1 > .sg, .wizard-step-1 > .ms {
+  flex: 0 0 auto;
+}
+.wizard-step-1 .w1-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 0 2px;
+}
+#app .wizard-step-1 .wc {
+  padding-block: 7px;
+  margin-bottom: 6px;
+}
+#app .wizard-step-1 .w1-category {
+  margin-top: 6px;
+}
+#app .wizard-step-1 .w1-category-add {
+  margin: 5px 0 0;
+}
+#app .wizard-step-1 .fo {
+  padding-block: 5px;
+  margin-bottom: 4px;
+}
+#app .wizard-step-1 .fo span {
+  margin-top: 2px;
+}
+#app .wizard-step-1 .fo:last-child {
+  margin-bottom: 0;
+}
+#app .wizard-step-1 .wf {
+  flex: 0 0 auto;
+  padding: 5px 4px 6px;
+  gap: 8px;
+}
+#app .wizard-step-1 .wf button {
+  min-height: 44px;
+  max-width: calc(50% - 4px);
+  min-width: 0;
 }
