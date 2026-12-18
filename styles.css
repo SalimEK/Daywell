@@ -348,3 +348,13 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .wp .wc .duration-summary .rv {
   margin-bottom: 0;
 }
+
+/* iOS can extend the Home Screen status-bar blur below the reported safe area. */
+@media (display-mode: standalone) and (pointer: coarse) {
+  :root {
+    --daywell-top-clearance: calc(env(safe-area-inset-top, 0px) + 28px);
+    padding-top: var(--daywell-top-clearance);
+    scroll-padding-top: var(--daywell-top-clearance);
+    background-color: #C9DFFF;
+  }
+}
