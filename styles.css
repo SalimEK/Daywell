@@ -219,3 +219,101 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .wp .ch.t svg{width:20px;height:20px}
 .wp .wf{padding:5px 4px 12px;gap:8px}
 .wp .wf button{padding:11px 16px;font-size:15px}
+
+/* Compact mobile layout: consistent gutters and four complete Home rows. */
+#app{width:100%;max-width:430px;margin:0 auto;padding:10px clamp(12px,4.4vw,19px) 24px}
+#app.fit{height:auto;min-height:0;padding-top:8px;padding-bottom:12px}
+.fit h1,.hh h1{font-size:25px}
+.tag,.fit .tag{font-size:12px;line-height:1.35}
+.fit .grid{flex:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,172px);gap:8px}
+.fit .grid .card{padding:6px 7px;min-width:0;border-radius:15px}
+.fit .grid .hd{height:26px;flex:none;gap:4px;padding:0 0 3px}
+.fit .grid .hd svg{width:15px;height:15px;padding:3px;flex:none;border-radius:7px}
+.fit .grid .hd h2{font-size:clamp(12px,3.8vw,15px);min-width:0;white-space:nowrap}
+.fit .grid .hd b{font-size:12px;white-space:nowrap}
+.fit .grid .list{flex:0 0 108px;height:108px;max-height:108px;min-height:108px;margin-top:2px;scroll-snap-type:y mandatory}
+.fit .grid .card .row{height:24px;min-height:24px;margin:0 0 4px;padding:0 5px;gap:5px;font-size:12px;scroll-snap-align:start;border-radius:8px;box-shadow:none}
+.fit .grid .card .row:last-child{margin-bottom:0}
+.fit .grid .row em{font-size:10px;white-space:nowrap}
+.fit .grid .ck{width:16px;height:16px;padding:0;font-size:11px;line-height:1;color:white}
+.fit .grid .ck.on::after{content:none}
+.fit .grid .ft{flex:none;height:17px;min-height:17px;margin:0;padding:0}
+.fit .grid .ft button{font-size:12px;padding:0 5px}
+.fit .grid .show button{font-size:16px}
+.fit .wide-card .hd h2{font-size:15px}
+.fit .wide-card .hd b{font-size:14px}
+.fit .groceries-card .chips .chip{font-size:12px;padding:5px 10px;min-height:26px}
+.fit .notes-card .row{font-size:12px}
+#app:not(.fit) .hh{gap:8px}
+#app:not(.fit) .hh>div:first-child{min-width:0}
+#app:not(.fit) .hcap{font-size:12px;padding:6px 10px;border-radius:14px}
+#app:not(.fit) .dp{padding:7px 9px;margin:8px 0;border-radius:16px}
+#app:not(.fit) .dn b{font-size:14px}
+#app:not(.fit) .dn button{font-size:20px;padding:3px 8px}
+#app:not(.fit) .wk{margin-top:3px}
+#app:not(.fit) .wk button{padding:4px 0;gap:1px}
+#app:not(.fit) .wk b{font-size:15px}
+#app:not(.fit) .wk span{font-size:11px}
+#app:not(.fit) .lk button{font-size:12px}
+#app:not(.fit) .sr{gap:6px}
+#app:not(.fit) .sr input,#app:not(.fit) .wc input,#app:not(.fit) .wc select{min-width:0;max-width:100%;min-height:39px;padding:8px 10px;font-size:16px;border-radius:11px}
+#app:not(.fit) .sr button{padding:0 12px;font-size:13px;border-radius:11px}
+#app:not(.fit) .fp{padding:9px;gap:6px}
+#app:not(.fit) .fp select{min-width:0;font-size:14px;padding:8px}
+#app .hs{font-size:17px;margin:10px 0 6px}
+#app .hs.s{font-size:12px}
+#app .hc{padding:9px 10px;margin-bottom:7px;border-radius:14px}
+#app .hr{gap:8px}
+#app .hm b{font-size:16px;overflow-wrap:anywhere}
+#app .hm span{font-size:13px}
+#app .hk{width:25px;height:25px}
+#app .hk.on::after{left:6px;top:2px;width:6px;height:11px}
+#app .hv,#app .un{font-size:14px;padding:6px}
+#app .reps{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px}
+#app .rp{flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;gap:0;padding:5px 2px;min-height:30px;font-size:clamp(10px,3.15vw,12px);border-radius:8px}
+#app .rp.on::before{content:none}
+#app .wr{margin-top:5px}
+#app .wd{min-height:39px;font-size:11px}
+#app .wd i{width:20px;height:20px}
+#app .ex{gap:5px;margin-top:7px;padding-top:7px}
+#app .ex button{font-size:12px;padding:7px 9px;min-height:34px}
+#app .add{padding:12px;font-size:15px;border-radius:14px}
+#app .gr{padding:8px 10px;gap:7px;border-radius:13px}
+#app .gk{width:23px;height:23px}
+#app .wc{padding:10px 11px;margin-bottom:8px;border-radius:15px}
+#app .wc h3{font-size:16px;margin:11px 0 6px}
+#app .wc h3:first-child{margin-top:0}
+#app .wc .hp{font-size:12px}
+.wp .wt{padding:2px 2px 0;gap:8px}
+.wp .wt h1{font-size:24px}
+.wp .wt p{font-size:12px}
+.wp .bd{font-size:12px;padding:6px 9px;white-space:nowrap}
+.wp .sg{margin:8px 2px;gap:6px}
+.wp .sg i{height:6px}
+#app .wp .fo{padding:8px;gap:7px;margin-bottom:6px;border-radius:10px;border-left:4px solid var(--c)!important}
+#app .wp .fo.on{border-left-color:var(--rc)!important}
+#app .wp .fo:last-child{border-left:4px solid var(--c)!important}
+#app .wp .fo:last-child.on{border-left-color:var(--rc)!important}
+.wp .fo>div{flex:1;min-width:0}
+.wp .fo b{font-size:15px}
+.wp .fo span{font-size:12px;line-height:1.35}
+.wp .rd{width:18px;height:18px}
+.wp .dc{gap:3px}
+.wp .dc i{padding:4px 0;font-size:11px;flex:1;text-align:center}
+.wp .ch{gap:5px}
+.wp .ch button{min-width:31px;min-height:36px;padding:7px 5px;font-size:13px;border-radius:10px}
+.wp .ch.t{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.wp .ch.t button{min-width:0;padding:6px 0;font-size:clamp(9px,2.9vw,12px);border-left-width:3px}
+.wp .ch.t svg{width:18px;height:18px}
+.wp .g2{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.wp .g2>div{min-width:0}
+.wp .g2 label{font-size:12px}
+.wp .sp{gap:8px}
+.wp .sp button{width:36px;height:36px;font-size:18px}
+.wp .sp b{font-size:21px}
+.wp .rr{font-size:13px;padding:9px;gap:7px;margin-bottom:6px}
+.wp .rr i{flex:none}
+.wp .wc .rv{padding:8px 9px;font-size:13px;margin-bottom:6px;border-radius:10px}
+.wp .rv b{min-width:0;overflow-wrap:anywhere}
+.wp .wf button{padding:10px 13px;font-size:14px}
+@media(max-width:350px){#app{padding-left:10px;padding-right:10px}.fit .grid .hd h2{font-size:12px}.fit .grid .hd svg{width:13px;height:13px}.fit .grid .hd b{font-size:11px}}

@@ -70,7 +70,7 @@ document.addEventListener('click',function(e){
   else if(d.today){sel=today;render()}
   else if(d.pick){var p=document.getElementById('dpick');try{p.showPicker()}catch(x){p.focus();p.click()}}
   else if(d.med){medHidden=d.med==='hide';render()}
-  else if(d.sc){var l=document.getElementById('l-'+d.sc);if(l){var end=l.scrollTop+l.clientHeight>=l.scrollHeight-2;l.scrollTo({top:end?0:l.scrollTop+76,behavior:'smooth'})}}
+  else if(d.sc){var l=document.getElementById('l-'+d.sc);if(l){var end=l.scrollTop+l.clientHeight>=l.scrollHeight-2;l.scrollTo({top:end?0:l.scrollTop+112,behavior:'smooth'})}}
 });
 document.addEventListener('change',function(e){if(e.target.id==='dpick'&&e.target.value){var p=e.target.value.split('-');sel=new Date(+p[0],+p[1]-1,+p[2]);render()}});
 /* ===== Habits + basic sections ===== */
@@ -139,7 +139,7 @@ function hc(h){
   var s=st(h,sel),done=s.done||s.sk,w=h.type==='weekly',txt=s.sk?'Skipped':(w?s.c+'/'+s.tg+' this week · '+ord(h)+(s.l.length?' · Logged':''):(s.tg>1?s.c+'/'+s.tg+' today · Daily':ord(h)));
   if(done)return '<div class="hc g"><div class="hr"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4f8a5e" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><button class="hm" style="border:0;background:none;text-align:left;padding:0" data-a="exp" data-i="'+h.id+'"><b>'+esc(h.name)+'</b><span>'+esc(txt)+'</span></button><button class="un" data-a="undo" data-i="'+h.id+'">Undo</button></div>'+(w?wrow(h):'')+exb(h)+'</div>';
   var reps='';if(h.type==='daily'&&h.slots&&h.slots.length>1){reps='<div class="reps">'+h.slots.map(function(k){return '<button class="rp'+(s.l.indexOf(k)>-1?' on':'')+'" data-a="slot" data-i="'+h.id+'" data-s="'+k+'"><i></i>'+SLN[k]+'</button>'}).join('')+'</div>'}
-  return '<div class="hc b"><div class="hr"><button class="hk'+(w&&s.l.length&&!s.sk?' on':'')+'" data-a="tick" data-i="'+h.id+'" aria-label="Complete '+esc(h.name)+'"></button><div class="hm"><b>'+esc(h.name)+'</b><span>'+esc(txt)+'</span>'+(w?wrow(h):reps)+'</div>'+chev(h)+'</div>'+exb(h)+'</div>'}
+  return '<div class="hc b"><div class="hr"><button class="hk'+(w&&s.l.length&&!s.sk?' on':'')+'" data-a="tick" data-i="'+h.id+'" aria-label="Complete '+esc(h.name)+'"></button><div class="hm"><b>'+esc(h.name)+'</b><span>'+esc(txt)+'</span>'+'</div>'+chev(h)+'</div>'+(w?wrow(h):reps)+exb(h)+'</div>'}
 function hlist(){
   var L=HS.habits.filter(match),out='';
   if(hf.s!=='active'){return L.length?L.map(function(h){return '<div class="hc o"><div class="hr"><div class="hm"><b>'+esc(h.name)+'</b><span>'+esc(ord(h))+' · '+h.status+'</span></div>'+chev(h)+'</div>'+exb(h)+'</div>'}).join(''):'<p class="empty">No '+hf.s+' habits.</p>'}
