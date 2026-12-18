@@ -18,8 +18,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out main branch
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
