@@ -155,7 +155,7 @@ function hv(){
   var dl=HS.habits.filter(function(h){return due(h,sel)}),dn=dl.filter(function(h){var s=st(h,sel);return s.done||s.sk}).length;
   var opt=function(a,v){return a.map(function(x){return '<option value="'+x[0]+'"'+(v===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')};
   var fp=hfo?'<div class="fp"><select id="fc" aria-label="Category">'+opt([['','All categories']].concat(HS.cats.map(function(c){return [c,c]})),hf.c)+'</select><select id="ft" aria-label="Schedule type">'+opt([['','All schedules'],['daily','Every day'],['weekdays','Specific weekdays'],['weekly','Times per week'],['monthly','Monthly'],['interval','Custom interval']],hf.t)+'</select><select id="fs" aria-label="Status">'+opt([['active','Active'],['paused','Paused'],['archived','Archived']],hf.s)+'</select></div>':'';
-  return '<div class="hh"><div><button class="ib" data-go="Home" style="padding:0 0 4px">‹ Home</button><h1>Habits</h1><p class="tag">Build consistency, one day at a time.</p></div><span class="hcap">'+(same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+' · '+dn+'/'+dl.length+'</span></div>'+dpanel()+
+  return '<div class="hh"><div><h1>Habits</h1><p class="tag">Build consistency, one day at a time.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button><span class="hcap">'+(same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+' · '+dn+'/'+dl.length+'</span></div></div>'+dpanel()+
   '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
 /* --- actions --- */
 function fh(i){return HS.habits.filter(function(h){return h.id===i})[0]}
@@ -184,7 +184,7 @@ function chb(a,i,txt,on,extra){return '<button class="'+(on?'on':'')+'" data-a="
 function w1(){var h=dr,o=[['daily','1. Every day','Daily · Optional time: Morning, Afternoon, Evening, Night or specific time'],['weekdays','2. Specific weekdays','Select days · Optional preferred time'],['weekly','3. Times per week','Target 1–7 times · Any days or selected weekdays · Optional time'],['monthly','4. Monthly','Specific date, or First / Second / Third / Fourth / Last week · Optional weekday and time'],['interval','5. Custom interval','Every X days, weeks or months · Optional weekday, date and time']];
   return '<div class="wc"><h3>Habit name</h3><input id="wn" placeholder="e.g. Meditate" maxlength="60" value="'+esc(h.name)+'"><div class="rh" style="margin-top:14px"><h3 style="margin:0">Category</h3><span class="hp" style="margin:0">Optional</span></div><select id="wcat" aria-label="Category" style="margin-top:6px"><option value="">None</option>'+HS.cats.map(function(c){return '<option'+(h.cat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><div class="sr" style="margin:8px 0 0"><input id="nc" placeholder="Add a category" maxlength="30" aria-label="New category"><button data-a="ncat">Add</button></div></div>'+
   '<div class="wc"><h3>Frequency</h3><p class="hp">Choose how often you want to do this habit.</p>'+o.map(function(x){return '<button class="fo'+(h.type===x[0]?' on':'')+'" data-a="ftype" data-i="'+x[0]+'" aria-pressed="'+(h.type===x[0])+'"><i class="rd"></i><div><b>'+x[1]+'</b>'+(x[0]==='weekdays'?'<div class="dc">'+'MTWTFSS'.split('').map(function(c){return '<i>'+c+'</i>'}).join('')+'</div>':'')+'<span>'+x[2]+'</span></div></button>'}).join('')+'</div>'+
-  (wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><span></span><button class="pr" data-a="next">Continue →</button></div>'}
+  (wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><button class="bk" data-a="cancel">‹ Back</button><button class="pr" data-a="next">Continue →</button></div>'}
 function dayChips(arr,a,names,single){return '<div class="ch">'+WO.map(function(n,ix){return chb(a,n,names?WDS[n]:'MTWTFSS'.charAt(ix),single?arr===n:arr.indexOf(n)>-1)}).join('')+'</div>'}
 function w2(){var h=dr,t=h.type,b='<div class="wc"><h3>Habit name</h3><input id="wn" placeholder="'+esc(PH[t])+'" maxlength="60" value="'+esc(h.name)+'">';
   if(t==='weekdays')b+='<h3>Which days?</h3>'+dayChips(h.days,'day');
@@ -221,6 +221,7 @@ function vld(){var h=dr;h.name=h.name.trim();
 function wact(a,i){var h=dr;
   if(a==='ftype'){h.type=i;if(i==='monthly'&&!h.mMode)h.mMode='';wmsg=''}
   else if(a==='ncat'){var v=document.getElementById('nc').value.trim();if(v&&HS.cats.indexOf(v)<0){HS.cats.push(v);hsave()}if(v)h.cat=v}
+  else if(a==='cancel'){dr=null;editId=null;wmsg='';view='Habits';render();window.scrollTo(0,0);return}
   else if(a==='next'){wmsg=vld();if(wmsg){render();return}wst++;wmsg=''}
   else if(a==='back'){wst=Math.max(1,wst-1);wmsg=''}
   else if(a==='goto'){wst=+i;wmsg=''}
