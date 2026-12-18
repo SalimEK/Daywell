@@ -223,3 +223,11 @@ body{margin:0}
  .note-previews{gap:6px}
 }
 @media(min-width:600px){#app{max-width:520px}}
+
+
+/* Daywell typography: rounded, friendly display and highly legible UI */
+:root{font-family:"Nunito",ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;font-synthesis:none;text-rendering:optimizeLegibility}
+body,button,input,select,textarea{font-family:"Nunito",ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif}
+.brand{font-weight:850;letter-spacing:-.55px}
+.tile-open,.tile-title,.section-head h2,.section-head h3{font-weight:800;letter-spacing:-.25px}
+.item-row,.chip,.note-row,.tagline,.meta{font-weight:600}
