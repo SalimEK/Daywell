@@ -13,10 +13,10 @@ function header(){let due=all('habits').filter(h=>isDue(h,today())),done=due.fil
 function isDue(h,d){if(h.status==='paused'||h.status==='archived'||(h.start&&d<h.start)||(h.end&&d>h.end))return false;let x=new Date(d+'T12:00:00'),dow=x.getDay(),days=h.days||[];switch(h.schedule){case'Every day':return true;case'Specific weekdays':return days.includes(dow);case'Times per week':{let ws=new Date(x);ws.setDate(x.getDate()-((x.getDay()+6)%7));ws.setHours(0,0,0,0);let completed=(h.logs||[]).filter(v=>{let z=new Date(v+'T12:00:00');return z>=ws&&z<=x}).length;return (h.logs||[]).includes(d)||(completed<Math.max(1,Number(h.target)||1)&&(!h.restrict||days.includes(dow)));}case'Monthly':return h.monthMode==='date'?x.getDate()===Number(h.monthDate):Math.ceil(x.getDate()/7)===({First:1,Second:2,Third:3,Fourth:4,Last:Math.ceil(new Date(x.getFullYear(),x.getMonth()+1,0).getDate()/7)}[h.monthWeek]||1)&&(h.monthDay===undefined||h.monthDay===dow);case'Custom interval':let start=new Date((h.start||d)+'T12:00:00'),diff=Math.floor((x-start)/86400000),every=Math.max(1,Number(h.interval)||1)*(h.unit==='Weeks'?7:h.unit==='Months'?30:1);return diff>=0&&diff%every===0&&(h.intervalDay===undefined||h.intervalDay===dow);default:return true}}
 function habitDone(h,d){return (h.logs||[]).includes(d)}
 function homeTile(k){
-const d=dateISO(selectedDate),allItems=all(k),done=(x)=>k==='habits'?habitDone(x,d):!!x.done;
+const d=dateISO(selectedDate),allItems=all(k),weekCount=h=>{let w=new Date(d+'T12:00:00');w.setDate(w.getDate()-((w.getDay()+6)%7));let end=new Date(w);end.setDate(w.getDate()+7);return (h.logs||[]).filter(v=>{let z=new Date(v+'T12:00:00');return z>=w&&z<end}).length},done=(x)=>k==='habits'?(habitDone(x,d)||(x.schedule==='Times per week'&&weekCount(x)>=Math.max(1,Number(x.target)||1))):!!x.done;
 let items=allItems.slice(),count=allItems.length,previewLimit=4;
 if(k==='habits'){
-items=allItems.filter(h=>isDue(h,d)).sort((a,b)=>Number(done(a))-Number(done(b)));
+items=allItems.filter(h=>isDue(h,d)||(h.schedule==='Times per week'&&weekCount(h)>=Math.max(1,Number(h.target)||1))).sort((a,b)=>Number(done(a))-Number(done(b)));
 count=items.filter(done).length+'/'+items.length;
 }
 if(k==='todos'){
@@ -33,7 +33,7 @@ count=items.length;
 }
 if(k==='groceries'){
 items=allItems.filter(x=>!x.done);
-count=items.length;previewLimit=8;
+count=items.length;previewLimit=6;
 }
 if(k==='notes'){
 items=allItems.slice().reverse();
