@@ -49,14 +49,90 @@ function home(){
   '<div style="height:12px"></div>'+wide('Groceries')+wide('Notes')}
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- return '<div class="sv"><div class="hh"><div><button class="ib" data-go="Home">‹ Home</button><h1>Settings</h1><p class="tag">Your Daywell data and preferences.</p></div></div><div class="wc"><h3>Backup & restore</h3><p class="hp">Your records are stored on this device. Export backups regularly and keep them somewhere private.</p><button class="add" data-a="export">Export JSON backup</button><label class="add" style="display:block;text-align:center;margin-top:9px">Restore backup<input id="restore" type="file" accept="application/json" hidden></label></div><div class="wc"><h3>Storage</h3><button class="bk" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="bk" data-a="catadd">Add category</button></div></div>'
+ return '<div class="sv"><div class="hh"><div><button class="ib" data-go="Home">‹ Home</button><h1>Settings</h1><p class="tag">Your Daywell data and preferences.</p></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3><button class="bk" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="bk" data-a="catadd">Add category</button></div></div>'
 }
-function exportBackup(){var p={app:'Daywell',schemaVersion:4,createdAt:new Date().toISOString(),data:HS},b=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='daywell-backup-'+dk(today)+'.json';a.click();URL.revokeObjectURL(u)}
-function restoreBackup(file){var r=new FileReader();r.onload=function(){try{var p=JSON.parse(r.result),incoming;if(p.app!=='Daywell'||!p.data)throw Error('Unsupported backup.');if(p.schemaVersion===4&&Array.isArray(p.data.habits))incoming=p.data;else if(p.schemaVersion===3&&Array.isArray(p.data.habits))incoming=migrateV3(p.data);else throw Error('Unsupported backup version.');if(!confirm('Replace current Daywell data?'))return;var prev=HS;HS=incoming;if(!hsave()){HS=prev;throw Error('Could not save restored data.')}alert('Backup restored.');view='home';render()}catch(e){alert('Restore failed: '+e.message)}};r.readAsText(file)}
-function settingsAct(a){if(a==='export')exportBackup();else if(a==='persist'){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(function(v){alert(v?'Persistent storage granted.':'Not granted.')});else alert('Not available in this browser.')}else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
+function downloadFile(data,name){
+  var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(u)},30000)
+}
+function hasBackupRecords(){return HS.habits.length||LK.some(function(k){return HS.lists[k].length})}
+function noteBackupSince(){
+  if(hbad||!hasBackupRecords())return;
+  try{if(localStorage.getItem(BK+'-since')===null)localStorage.setItem(BK+'-since',new Date().toISOString())}catch(ignore){}
+}
+function backupStatus(){
+  var stamp='',since='';
+  try{stamp=localStorage.getItem(BK)||'';since=localStorage.getItem(BK+'-since')||''}catch(ignore){}
+  var confirmed=Date.parse(stamp),when=Number.isFinite(confirmed)?confirmed:Date.parse(since),age=(Date.now()-when)/864e5;
+  var label=Number.isFinite(confirmed)?'Last copy confirmed: '+new Date(confirmed).toLocaleDateString():'No safe copy confirmed yet.';
+  return {label:label,warning:age>=14?'Backup overdue (14 days or more). Save a fresh copy in Files.':age>=7?'Daywell hasn’t seen a confirmed backup in at least 7 days.':''}
+}
+function backupNotice(){
+  if(storageIssue)return '<p class="ms" role="alert">'+esc(storageIssue)+'</p>';
+  if(view!=='home')return '';
+  if(Array.isArray(HS.migrationReview)&&HS.habits.some(function(h){return h.status==='paused'&&HS.migrationReview.includes(h.id)}))
+    return '<p class="hp" role="status">Some early-version schedules were paused because their details were not recorded. Review them under Habits → Filter → Paused.</p>';
+  var status=backupStatus();
+  if(!hasBackupRecords()||!status.warning)return '';
+  return '<p class="hp" role="status">'+esc(status.warning)+' <button class="ib" data-go="Settings">Backup settings</button></p>'
+}
+function exportBackup(){
+  if(hbad){alert('Daywell data is in recovery mode. Save the unreadable data instead.');return}
+  var now=new Date().toISOString(),p={app:'Daywell',schemaVersion:4,createdAt:now,data:HS};
+  try{
+    validState(HS);downloadFile(p,'daywell-backup-'+now.slice(0,10)+'.json');pendingBackup=now;render()
+  }catch(e){alert('Could not prepare the backup file.')}
+}
+function confirmBackupCopy(){
+  if(!pendingBackup)return;
+  if(!confirm('Have you opened Files and checked that your Daywell JSON copy is present in a private folder, such as iCloud Drive?'))return;
+  try{localStorage.setItem(BK,pendingBackup);pendingBackup='';render()}catch(e){alert('The copy may be safe, but Daywell could not save the confirmation on this device.')}
+}
+function recoveryDownload(previous){
+  try{
+    var raw=previous?JSON.parse(localStorage.getItem(PK)||'null')?.raw:(recoveryRaw??committedRaw);
+    if(typeof raw!=='string')throw Error('No recovery snapshot is available.');
+    var data;
+    try{data=validState(JSON.parse(raw))}catch(ignore){}
+    var date=new Date().toISOString().slice(0,10),name=previous?'daywell-pre-restore-':'daywell-recovery-';
+    if(data)downloadFile({app:'Daywell',schemaVersion:4,createdAt:new Date().toISOString(),data:data},name+date+'.json');
+    else downloadFile({app:'Daywell recovery snapshot',storageKey:previous?SK:recoveryKey,raw:raw},name+date+'.json')
+  }catch(e){alert(e.message)}
+}
+function restoreBackup(file){
+  if(file.size>20*1024*1024){alert('The backup file is too large to import on this device.');return}
+  var r=new FileReader();
+  r.onerror=function(){alert('Could not read the selected backup file.')};
+  r.onload=function(){
+    var incoming,version;
+    try{
+      var p=JSON.parse(r.result);incoming=prepareBackup(p);version=p.schemaVersion
+    }catch(e){alert('Restore cancelled: '+e.message);return}
+    var count=incoming.habits.length+LK.reduce(function(n,k){return n+incoming.lists[k].length},0);
+    var details=version===2?' Undated habit history stays in the archive. Schedules with missing details are paused for review.':'';
+    if(!confirm('Replace the records on this device with '+count+' records from the backup? Daywell will keep a local copy of the prior data when available.'+details))return;
+    if(!writeState(incoming,true)){alert(storageIssue);render();return}
+    try{localStorage.removeItem(BK);localStorage.removeItem(BK+'-since')}catch(ignore){}
+    noteBackupSince();pendingBackup='';view='home';render();alert('Backup restored. Export a fresh copy and verify it in Files.')
+  };
+  r.readAsText(file)
+}
+function backupSettings(){
+  var s=backupStatus(),snapshot=false;
+  try{snapshot=localStorage.getItem(PK)!==null}catch(ignore){}
+  return '<h3>Backup & restore</h3><p class="hp">'+esc(s.label)+'</p>'+(s.warning?'<p class="hp">'+esc(s.warning)+'</p>':'')+
+    '<p class="hp">Export JSON, then move or copy the downloaded file to a private folder in Files, such as iCloud Drive. Open Files and verify it is there. Daywell cannot sync or verify that copy for you. JSON is not encrypted; do not share it.</p>'+
+    (hbad?'<button class="add" data-a="raw-recovery">Save unreadable data</button>':'<button class="add" data-a="export">Export JSON backup</button>')+
+    (pendingBackup?'<button class="bk" data-a="confirm-copy">I verified my copy in Files</button>':'')+
+    (snapshot?'<button class="bk" data-a="prior-backup">Download copy from before last restore</button>':'')+
+    '<label class="add" style="display:block;text-align:center;margin-top:9px">Restore backup<input id="restore" type="file" accept="application/json,.json" hidden></label>'
+}
+function settingsAct(a){if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='persist'){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(function(v){alert(v?'Persistent storage granted. This is not a backup.':'Not granted. Export a backup to Files.')} ).catch(function(){alert('Could not check persistent storage on this device.')});else alert('Not available in this browser.')}else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
 
 function render(){
   var a=document.getElementById('app');a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='wiz'?wz():LK.indexOf(view)>-1?gv(view):placeholder(view);
+  var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
   document.querySelectorAll('.list').forEach(function(l){upd(l)});
   document.title=view==='home'?'Daywell':'Daywell · '+view}
 function upd(l){var b=l.parentNode.querySelector('.ar');if(!b)return;var over=l.scrollHeight>l.clientHeight+2;b.style.visibility=over?'visible':'hidden';b.classList.toggle('up',l.scrollTop+l.clientHeight>=l.scrollHeight-2)}
@@ -74,25 +150,132 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){if(e.target.id==='dpick'&&e.target.value){var p=e.target.value.split('-');sel=new Date(+p[0],+p[1]-1,+p[2]);render()}});
 /* ===== Habits + basic sections ===== */
-var SK='daywell_v4',LK=['To-do','Events','Medicine','Groceries','Notes'],editListId=null;
-var HS={v:1,cats:['Health','Fitness','Home','Personal','Pets','Work'],habits:[],log:{},lists:{}},hbad=false,hq='',hf={c:'',t:'',s:'active'},hfo=false,dr=null,wst=1,editId=null,hdet=null,wmsg='',dar=null;
-try{var _r=localStorage.getItem(SK);if(_r){var _p=JSON.parse(_r);if(_p&&_p.v===1&&Array.isArray(_p.habits)&&_p.log&&typeof _p.log==='object')HS=_p;else hbad=true}}catch(e){hbad=true}
-if(!HS.lists)HS.lists={};LK.forEach(function(k){if(!Array.isArray(HS.lists[k]))HS.lists[k]=[]});if(!Array.isArray(HS.cats))HS.cats=[];
-function migrateV3(old){
- var out={v:1,cats:(old.categories||[]).map(function(c){return typeof c==='string'?c:c.name}).filter(Boolean),habits:[],log:{},lists:{'To-do':[],'Events':[],'Medicine':[],'Groceries':[],'Notes':[]},legacyV3:old};
- var ord={First:1,Second:2,Third:3,Fourth:4,Last:5};
- (old.habits||[]).forEach(function(h){
-  var types={'Every day':'daily','Specific weekdays':'weekdays','Times per week':'weekly','Monthly':'monthly','Custom interval':'interval'},slots=['Morning','Afternoon','Evening','Night'],t=h.time||'',slot=slots.indexOf(t)>-1?t.toLowerCase():'';
-  var x={id:h.id||uid(),name:h.name||'',cat:h.category||'',type:types[h.schedule]||'daily',days:(h.days||[]).map(Number),target:Number(h.target)||3,restrict:!!h.restrict,mMode:h.monthMode||'date',mDate:Number(h.monthDate)||1,mWeek:ord[h.monthWeek]||Number(h.monthWeek)||1,mWd:h.monthDay===undefined||h.monthDay===''?null:Number(h.monthDay),every:Number(h.interval)||1,unit:String(h.unit||'Weeks').toLowerCase(),iDays:h.intervalDay===undefined||h.intervalDay===''?[]:[Number(h.intervalDay)],iDate:'',slots:slot?[slot]:[],time:h.specificTime||(t.indexOf(':')>-1?t:''),start:h.start||'',end:h.end||'',reminder:h.reminder||'',status:h.status||'active'};
-  out.habits.push(x);out.log[x.id]={};(h.logs||[]).forEach(function(d){out.log[x.id][d]=['done']});
- });
- var map={todos:'To-do',events:'Events',medicines:'Medicine',groceries:'Groceries',notes:'Notes'};
- Object.keys(map).forEach(function(k){out.lists[map[k]]=(old[k]||[]).map(function(x){var y=Object.assign({},x);y.name=x.name||x.title||'';y.body=x.body||'';y.done=!!x.done;return y})});
- return out;
+var SK='daywell_v4',PK=SK+'_pre_restore',BK=SK+'_backup_copy',LK=['To-do','Events','Medicine','Groceries','Notes'],editListId=null;
+var HS=freshStore(),hbad=false,hq='',hf={c:'',t:'',s:'active'},hfo=false,dr=null,wst=1,editId=null,hdet=null,wmsg='',dar=null;
+var committedRaw=null,committedState=JSON.stringify(HS),storageIssue='',pendingBackup='',recoveryRaw=null,recoveryKey=SK;
+function failWrite(message){
+  HS=JSON.parse(committedState);storageIssue=message;wmsg=message;return false
 }
-try{if(!localStorage.getItem(SK)){var legacy=localStorage.getItem('daywell_v3');if(legacy){var oldDb=JSON.parse(legacy);if(oldDb&&Array.isArray(oldDb.habits)){HS=migrateV3(oldDb);hsave()}}}}catch(migrationError){hbad=true}
+function writeState(candidate,allowRecovery){
+  if(hbad&&!allowRecovery)return failWrite('Daywell is in recovery mode. Restore a valid backup before making edits.');
+  try{
+    validState(candidate);
+    var next=JSON.stringify(candidate),before=localStorage.getItem(SK);
+    if(before!==committedRaw)return failWrite('Daywell data changed in another window. Reopen the app before editing.');
+    if(allowRecovery&&before!==null){
+      // If the snapshot cannot fit, do not replace the primary record.
+      var previous=localStorage.getItem(PK),snapshot=JSON.stringify({raw:before,createdAt:new Date().toISOString()});
+      localStorage.setItem(PK,snapshot);
+      try{localStorage.setItem(SK,next)}catch(e){
+        try{if(previous===null)localStorage.removeItem(PK);else localStorage.setItem(PK,previous)}catch(ignore){}
+        throw e
+      }
+    }else localStorage.setItem(SK,next);
+    committedRaw=next;committedState=next;HS=candidate;hbad=false;storageIssue='';wmsg='';recoveryRaw=null;recoveryKey=SK;noteBackupSince();return true
+  }catch(e){return failWrite('Nothing was saved. Check available browser storage or export a backup first.')}
+}
+function hsave(){return writeState(HS,false)}
+function loadDaywell(){
+  try{
+    committedRaw=localStorage.getItem(SK);
+    if(committedRaw!==null){
+      recoveryRaw=committedRaw;HS=validState(JSON.parse(committedRaw));committedState=committedRaw;recoveryRaw=null;return
+    }
+    // Prefer the newest existing schema. Do not silently downgrade or overwrite legacy keys.
+    var legacy=localStorage.getItem('daywell_v3'),version=3;
+    if(legacy===null){legacy=localStorage.getItem('daywell_v2');version=2}
+    if(legacy!==null){
+      recoveryRaw=legacy;recoveryKey='daywell_v'+version;
+      var converted=validState(migrateLegacy(JSON.parse(legacy),version));
+      if(!writeState(converted,false))hbad=true;else recoveryRaw=null
+    }
+  }catch(e){hbad=true;storageIssue='Existing Daywell data could not be read. Preserve it in Settings before restoring a backup.'}
+}
+loadDaywell();
+noteBackupSince();
+function validObject(x){return x!==null&&typeof x==='object'&&!Array.isArray(x)}
+function safeId(x){
+  return typeof x==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(x)&&!(x in Object.prototype)
+}
+function validDay(x){
+  if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))return false;
+  var d=new Date(x+'T12:00:00Z');
+  return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===x
+}
+function validState(d) {
+  var hb=['daily','weekdays','weekly','monthly','interval'],slots=['morning','afternoon','evening','night'];
+  function optionalText(o,k){return o[k]===undefined||typeof o[k]==='string'}
+  function optionalDay(o,k){return o[k]===undefined||o[k]===''||validDay(o[k])}
+  function optionalTime(o,k){return o[k]===undefined||o[k]===''||(typeof o[k]==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(o[k]))}
+  function uniqueIds(records,valid){var ids=new Set();return records.every(function(x){
+    if(!validObject(x)||!safeId(x.id)||ids.has(x.id)||typeof x.name!=='string'||!valid(x))return false;
+    ids.add(x.id);return true
+  })}
+  function integer(x,a,b){return Number.isInteger(x)&&x>=a&&x<=b}
+  function days(xs){return Array.isArray(xs)&&xs.every(function(x){return integer(x,0,6)})}
+  if(!validObject(d)||d.v!==1||!Array.isArray(d.habits)||!Array.isArray(d.cats)||!d.cats.every(function(x){return typeof x==='string'})||!validObject(d.log)||!validObject(d.lists))throw Error('Backup does not contain a complete Daywell data structure.');
+  var ok=uniqueIds(d.habits,function(x){
+    return hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
+  })&&LK.every(function(k){
+    return Object.prototype.hasOwnProperty.call(d.lists,k)&&Array.isArray(d.lists[k])&&uniqueIds(d.lists[k],function(x){
+      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')
+    })
+  })&&Object.keys(d.log).every(function(id){
+    return safeId(id)&&validObject(d.log[id])&&Object.keys(d.log[id]).every(function(day){
+      var xs=d.log[id][day];
+      return validDay(day)&&Array.isArray(xs)&&xs.every(function(x){return ['skip','x','done'].includes(x)||slots.includes(x)})
+    })
+  });
+  if(!ok)throw Error('Backup contains invalid Daywell records. Existing data was not replaced.');
+  return d
+}
+function prepareBackup(p){
+  if(!validObject(p)||p.app!=='Daywell'||!validObject(p.data))throw Error('Not a Daywell backup.');
+  if(p.schemaVersion===4)return validState(p.data);
+  if(p.schemaVersion===3||p.schemaVersion===2)return validState(migrateLegacy(p.data,p.schemaVersion));
+  throw Error('Unsupported Daywell backup version.')
+}
+function freshStore(){
+  var lists={};
+  LK.forEach(function(k){lists[k]=[]});
+  return {v:1,cats:['Health','Fitness','Home','Personal','Pets','Work'],habits:[],log:{},lists:lists}
+}
+function migrateLegacy(old,version){
+  var names={todos:'To-do',events:'Events',medicines:'Medicine',groceries:'Groceries',notes:'Notes'};
+  if(!validObject(old)||!Array.isArray(old.habits)||!Object.keys(names).every(function(k){return Array.isArray(old[k])}))throw Error('Legacy backup is missing a record section.');
+  if(old.categories!==undefined&&!Array.isArray(old.categories))throw Error('Legacy categories are invalid.');
+  var out=freshStore(),ord={First:1,Second:2,Third:3,Fourth:4,Last:5};
+  out.cats=(old.categories||[]).map(function(c){return typeof c==='string'?c:(c&&c.name)}).filter(function(c){return typeof c==='string'});
+  // Retain fields with no faithful mapping, including v2 undated done flags and v3 history.
+  out['legacyV'+version]=old;
+  var review=[];
+  var types={'Every day':'daily','Specific weekdays':'weekdays','Times per week':'weekly','Monthly':'monthly','Custom interval':'interval'};
+  var slots=['Morning','Afternoon','Evening','Night'];
+  old.habits.forEach(function(h){
+    if(!validObject(h)||typeof h.name!=='string'||!Object.prototype.hasOwnProperty.call(types,h.schedule))throw Error('Unsupported legacy habit.');
+    var t=h.time||'',type=types[h.schedule],slot=slots.includes(t)?t.toLowerCase():'';
+    var interval=Number(h.interval),target=Number(h.target),n=Number(h.monthDate);
+    var x={id:h.id||uid(),name:h.name,cat:h.category||'',type:type,days:(h.days||[]).map(Number),target:target||3,restrict:!!h.restrict,
+      mMode:h.monthMode||'date',mDate:n||1,mWeek:ord[h.monthWeek]||Number(h.monthWeek)||1,mWd:h.monthDay==null||h.monthDay===''?null:Number(h.monthDay),
+      every:interval||1,unit:String(h.unit||'Weeks').toLowerCase(),iDays:h.intervalDay==null||h.intervalDay===''?[]:[Number(h.intervalDay)],iDate:'',
+      slots:slot?[slot]:[],time:h.specificTime||(!slot&&/^(\d{2}):(\d{2})(?::(\d{2}))?$/.test(t)?t:''),start:h.start||'',end:h.end||'',reminder:h.reminder||'',status:h.status||'active'};
+    if(!safeId(x.id))throw Error('Unsupported legacy habit identifier.');
+    // V2 did not record weekdays, weekly targets, or monthly/custom parameters.
+    if(version===2&&type!=='daily'){x.status='paused';review.push(x.id)}
+    // Only convert dated logs. V2's single Boolean cannot reliably identify a day.
+    if(h.logs!==undefined&&!Array.isArray(h.logs))throw Error('Legacy habit logs are invalid.');
+    var log=Object.create(null);
+    (h.logs||[]).forEach(function(day){if(!validDay(day))throw Error('Legacy log date is invalid.');log[day]=['done']});
+    out.log[x.id]=log;out.habits.push(x)
+  });
+  Object.keys(names).forEach(function(k){out.lists[names[k]]=old[k].map(function(x){
+    if(!validObject(x))throw Error('Legacy list record is invalid.');
+    return {...x,id:x.id||uid(),name:x.name||x.title||'',body:x.body||'',done:!!x.done}
+  })});
+  if(review.length)out.migrationReview=review;
+  return out
+}
 
-function hsave(){if(hbad){wmsg='Stored data could not be read, so nothing was saved or changed.';return false}try{localStorage.setItem(SK,JSON.stringify(HS));return true}catch(e){wmsg='Could not save to this browser.';return false}}
 function dk(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x}
 function pd(k){return new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10))}
 function mw(d){return addD(mid(d),-((d.getDay()+6)%7))}
@@ -220,7 +403,7 @@ function vld(){var h=dr;h.name=h.name.trim();
   if(h.start&&h.end&&h.end<h.start)return 'The end date must be after the start date.';return ''}
 function wact(a,i){var h=dr;
   if(a==='ftype'){h.type=i;if(i==='monthly'&&!h.mMode)h.mMode='';wmsg=''}
-  else if(a==='ncat'){var v=document.getElementById('nc').value.trim();if(v&&HS.cats.indexOf(v)<0){HS.cats.push(v);hsave()}if(v)h.cat=v}
+  else if(a==='ncat'){var v=document.getElementById('nc').value.trim();if(v&&HS.cats.indexOf(v)<0){HS.cats.push(v);if(!hsave()){render();return}}if(v)h.cat=v}
   else if(a==='cancel'){dr=null;editId=null;wmsg='';view='Habits';render();window.scrollTo(0,0);return}
   else if(a==='next'){wmsg=vld();if(wmsg){render();return}wst++;wmsg=''}
   else if(a==='back'){wst=Math.max(1,wst-1);wmsg=''}
@@ -232,7 +415,7 @@ function wact(a,i){var h=dr;
   else if(a==='rs')h.restrict=i==='1';
   else if(a==='tm')h.target=Math.max(1,h.target-1);else if(a==='tp')h.target=Math.min(7,h.target+1);
   else if(a==='ps'){var q=h.slots.indexOf(i);if(q>-1)h.slots.splice(q,1);else if(h.type==='daily')h.slots.push(i);else h.slots=[i];h.slots=SLK.filter(function(x){return h.slots.indexOf(x)>-1})}
-  else if(a==='save'){wmsg=vld();if(wmsg){render();return}var c=JSON.parse(JSON.stringify(h));if(!c.start)c.start=dk(today);if(c.type==='daily'&&c.slots.length>1)c.every=1;
+  else if(a==='save'){wmsg=vld();if(wmsg){render();return}var c=JSON.parse(JSON.stringify(h));if(!c.start)c.start=dk(today);if(c.type!=='interval'&&(!Number.isInteger(c.every)||c.every<1))c.every=1;if(c.type==='daily'&&c.slots.length>1)c.every=1;
     if(editId){HS.habits=HS.habits.map(function(x){return x.id===editId?Object.assign(c,{id:editId}):x})}else{c.id=uid();HS.habits.push(c)}
     if(!hsave()){render();return}dr=null;editId=null;view='Habits';render();window.scrollTo(0,0);return}
   else return;
@@ -277,7 +460,7 @@ function gact(a,i){
 document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!t.dataset.a)return;var a=t.dataset.a,i=t.dataset.i;
   if(a!=='hdel'&&a!=='gd'&&dar)dar=null;
   if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1)gact(a,i);else if(view==='Settings')settingsAct(a);else if(view==='home'){if(a==='ht')act('tick',i);else gact(a,i)}});
-document.addEventListener('change',function(e){if(e.target.id==='restore'&&e.target.files&&e.target.files[0])restoreBackup(e.target.files[0])});
+document.addEventListener('change',function(e){if(e.target.id==='restore'&&e.target.files&&e.target.files[0]){var file=e.target.files[0];e.target.value='';restoreBackup(file)}});
 document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   if(id==='hsq'){hq=x.value;document.getElementById('hl').innerHTML=hlist();return}
   if(id==='fc'||id==='ft'||id==='fs'){hf[id==='fc'?'c':id==='ft'?'t':'s']=x.value;render();return}
