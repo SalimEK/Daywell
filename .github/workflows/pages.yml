@@ -30,6 +30,8 @@ jobs:
             -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/$SOURCE_SHA" \
             | tar -xz --strip-components=1 -C site
+      - name: Validate JavaScript syntax
+        run: node --check site/app.js
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
