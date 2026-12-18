@@ -9,15 +9,60 @@ function load(){try{let x=JSON.parse(localStorage.getItem(KEY));if(x){if(!x.sche
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('Could not save data in this browser. Export a backup and check available storage.');}}
 function all(k){return db[k]||[]}
 function title(k){return LABEL[k]||k}
-function header(){let n=all('habits').filter(h=>h.status!=='archived'&&isDue(h,today())).length,done=all('habits').filter(h=>h.status!=='archived'&&habitDone(h,today())).length;return '<header class="top"><button class="brand-home" data-screen="Home"><span class="brand">Daywell</span><span class="tagline">Your day, organised.</span></button><div class="progress"><strong>'+done+'/'+n+'</strong><div class="tagline">Today</div><div class="bar"><i style="width:'+(n?done/n*100:0)+'%"></i></div></div><button class="icon-btn" data-screen="Settings" aria-label="Settings">⚙</button></header>'}
+function header(){let due=all('habits').filter(h=>isDue(h,today())),done=due.filter(h=>habitDone(h,today())).length,n=due.length;return '<header class="top"><button class="brand-home" data-screen="Home"><span class="brand">Daywell</span><span class="tagline">Your day, organised.</span></button><div class="progress"><div class="progress-line"><strong>'+done+'/'+n+'</strong><span>Today</span></div><div class="bar"><i style="width:'+(n?done/n*100:0)+'%"></i></div></div><button class="icon-btn settings-btn" data-screen="Settings" aria-label="Settings">⚙</button></header>'}
 function isDue(h,d){if(h.status==='paused'||h.status==='archived'||(h.start&&d<h.start)||(h.end&&d>h.end))return false;let x=new Date(d+'T12:00:00'),dow=x.getDay(),days=h.days||[];switch(h.schedule){case'Every day':return true;case'Specific weekdays':return days.includes(dow);case'Times per week':{let ws=new Date(x);ws.setDate(x.getDate()-((x.getDay()+6)%7));ws.setHours(0,0,0,0);let completed=(h.logs||[]).filter(v=>{let z=new Date(v+'T12:00:00');return z>=ws&&z<=x}).length;return (h.logs||[]).includes(d)||(completed<Math.max(1,Number(h.target)||1)&&(!h.restrict||days.includes(dow)));}case'Monthly':return h.monthMode==='date'?x.getDate()===Number(h.monthDate):Math.ceil(x.getDate()/7)===({First:1,Second:2,Third:3,Fourth:4,Last:Math.ceil(new Date(x.getFullYear(),x.getMonth()+1,0).getDate()/7)}[h.monthWeek]||1)&&(h.monthDay===undefined||h.monthDay===dow);case'Custom interval':let start=new Date((h.start||d)+'T12:00:00'),diff=Math.floor((x-start)/86400000),every=Math.max(1,Number(h.interval)||1)*(h.unit==='Weeks'?7:h.unit==='Months'?30:1);return diff>=0&&diff%every===0&&(h.intervalDay===undefined||h.intervalDay===dow);default:return true}}
 function habitDone(h,d){return (h.logs||[]).includes(d)}
-function homeTile(k){let a=all(k),c=COLORS[k],items=a.filter(x=>!x.done||k!=='groceries');if(k==='habits')items=a.filter(h=>isDue(h,dateISO(selectedDate))&&!habitDone(h,dateISO(selectedDate)));if(k==='todos')items=a.filter(x=>!x.done&&(!x.date||x.date<=dateISO(selectedDate)));if(k==='groceries')items=a.filter(x=>!x.done);if(k==='notes')items=a.slice(-2).reverse();let count=k==='habits'?a.filter(h=>isDue(h,dateISO(selectedDate))&&habitDone(h,dateISO(selectedDate))).length+'/'+a.filter(h=>isDue(h,dateISO(selectedDate))).length:k==='todos'?a.filter(x=>x.done).length+'/'+a.length:k==='groceries'?a.filter(x=>!x.done).length:a.length;
-let content='';if(k==='medicines'&&!medOpen){content='<button class="medicine-show" data-medicine-open>Show</button>'}else if(k==='groceries'){content='<div class="chips">'+items.map(x=>'<button class="chip" data-toggle="groceries" data-id="'+x.id+'">'+esc(x.name)+(x.quantity?' · '+esc(x.quantity):'')+'</button>').join('')+'</div>'}else if(k==='notes'){content=items.map(x=>'<div class="note-row">'+esc(x.title||x.name)+'<div class="meta">'+esc((x.body||'').slice(0,75))+'</div></div>').join('')}else{content='<div class="rows">'+items.map(x=>{let done=k==='habits'?habitDone(x,dateISO(selectedDate)):!!x.done;return '<div class="item-row '+(k==='events'?'event-row':'')+'">'+(['habits','todos','medicines'].includes(k)?'<button class="check '+(done?'done':'')+'" data-toggle="'+k+'" data-id="'+x.id+'">'+(done?'✓':'')+'</button>':'')+'<span class="grow">'+esc(x.name)+'</span>'+(k==='events'&&x.time?'<span class="event-time">'+esc(x.time)+'</span>':'')+'</div>'}).join('')+'</div>'}
-let arrow=k==='medicines'&&medOpen?'<div class="arrow-row"><button class="arrow" data-medicine-close>⌃</button></div>':a.length>4?'<div class="arrow-row"><button class="arrow" data-screen="'+k+'">⌄</button></div>':'';
-return '<section class="tile '+k+'"><div class="tile-head"></div><div class="tile-title"><button class="tile-open" data-screen="'+k+'"><span class="tile-icon">'+({habits:'♥',todos:'☷',events:'▦',medicines:'▱',groceries:'▤',notes:'▧'}[k])+'</span> '+title(k)+'</button><span class="count">'+count+'</span></div>'+content+arrow+'</section>'}
+function homeTile(k){
+const d=dateISO(selectedDate),allItems=all(k),done=(x)=>k==='habits'?habitDone(x,d):!!x.done;
+let items=allItems.slice(),count=allItems.length,previewLimit=4;
+if(k==='habits'){
+items=allItems.filter(h=>isDue(h,d)).sort((a,b)=>Number(done(a))-Number(done(b)));
+count=items.filter(done).length+'/'+items.length;
+}
+if(k==='todos'){
+items=allItems.filter(x=>!x.date||x.date<=d).sort((a,b)=>Number(done(a))-Number(done(b)));
+count=items.filter(done).length+'/'+items.length;
+}
+if(k==='events'){
+items=allItems.filter(x=>!x.date||x.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+count=items.length;
+}
+if(k==='medicines'){
+items=allItems.filter(x=>x.status!=='archived'&&x.status!=='inactive');
+count=items.length;
+}
+if(k==='groceries'){
+items=allItems.filter(x=>!x.done);
+count=items.length;previewLimit=8;
+}
+if(k==='notes'){
+items=allItems.slice().reverse();
+count=items.length;previewLimit=2;
+}
+let content='';
+if(k==='medicines'&&!medOpen){
+content='<button class="medicine-show" data-medicine-open><span>Show</span></button>';
+}else if(k==='groceries'){
+content=items.length?'<div class="chips">'+items.map(x=>'<button class="chip" data-toggle="groceries" data-id="'+x.id+'"><span class="chip-dot"></span>'+esc(x.name)+(x.quantity?' <small>· '+esc(x.quantity)+'</small>':'')+'</button>').join('')+'</div>':'<div class="home-empty">Your grocery list is empty.</div>';
+}else if(k==='notes'){
+content=items.length?'<div class="note-previews">'+items.slice(0,2).map(x=>'<div class="note-row"><b>'+esc(x.title||x.name||'Untitled note')+'</b><div class="meta">'+esc((x.body||'').slice(0,82))+'</div></div>').join('')+'</div>':'<div class="home-empty">Your notes will appear here.</div>';
+}else{
+let shown=items;
+content=shown.length?'<div class="rows">'+shown.map(x=>{
+let isDone=done(x),secondary=k==='medicines'?[x.dose,x.frequency].filter(Boolean).join(' · '):'';
+return '<div class="item-row '+(k==='events'?'event-row':'')+(isDone?' is-checked':'')+'">'+(['habits','todos','medicines'].includes(k)?'<button class="check '+(isDone?'done':'')+'" data-toggle="'+k+'" data-id="'+x.id+'" aria-label="'+(isDone?'Mark incomplete':'Mark complete')+'">'+(isDone?'✓':'')+'</button>':'')+'<span class="grow">'+esc(x.name||x.title||'Untitled')+(secondary?'<small class="row-sub">'+esc(secondary)+'</small>':'')+'</span>'+(k==='events'&&x.time?'<span class="event-time">'+esc(x.time)+'</span>':'')+'</div>';
+}).join('')+'</div>':'<div class="home-empty">'+({habits:'No habits scheduled for this day.',todos:'Nothing due today.',events:'No events scheduled.',medicines:'No active medicines.'}[k]||'Nothing to show yet.')+'</div>';
+}
+let needsArrow=items.length>previewLimit;
+let arrow=needsArrow?'<div class="arrow-row"><button class="arrow" data-screen="'+k+'" aria-label="Open all '+title(k).toLowerCase()+'">⌄</button></div>':'';
+return '<section class="tile '+k+'"><div class="tile-head"></div><div class="tile-title"><button class="tile-open" data-screen="'+k+'"><span class="tile-icon">'+({habits:'♥',todos:'☷',events:'▦',medicines:'✚',groceries:'▤',notes:'▧'}[k])+'</span><span>'+title(k)+'</span></button><span class="count">'+count+'</span></div><div class="tile-content '+(k==='medicines'&&!medOpen?'collapsed-medicine':'')+'">'+content+'</div>'+arrow+'</section>';
+}
 let medOpen=false;
-function home(){let d=new Date(selectedDate),start=new Date(d);start.setDate(d.getDate()-((d.getDay()+6)%7));let days='';for(let i=0;i<7;i++){let x=new Date(start);x.setDate(start.getDate()+i);days+='<button class="day '+(x.toDateString()===d.toDateString()?'active':'')+'" data-day="'+dateISO(x)+'">'+x.toLocaleDateString('en',{weekday:'short'}).slice(0,1)+'<b>'+x.getDate()+'</b></button>'}return header()+'<section class="panel date-panel"><div class="date-head"><button class="icon-btn" data-shift="-1">‹</button>'+d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'<button class="icon-btn" data-shift="1">›</button></div><div class="week">'+days+'</div><div class="date-links"><button data-today>Today</button><button data-datepick>Choose date</button></div></section><div class="tiles">'+['habits','todos','events','medicines','groceries','notes'].map(homeTile).join('')+'</div>'}
+function home(){
+let d=new Date(selectedDate),start=new Date(d);start.setDate(d.getDate()-((d.getDay()+6)%7));
+let days='';for(let i=0;i<7;i++){let x=new Date(start);x.setDate(start.getDate()+i);days+='<button class="day '+(x.toDateString()===d.toDateString()?'active':'')+'" data-day="'+dateISO(x)+'"><span>'+x.toLocaleDateString('en',{weekday:'short'}).slice(0,1)+'</span><b>'+x.getDate()+'</b></button>'}
+return header()+'<section class="panel date-panel"><div class="date-head"><button class="icon-btn date-arrow" data-shift="-1" aria-label="Previous day">‹</button><strong>'+d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</strong><button class="icon-btn date-arrow" data-shift="1" aria-label="Next day">›</button></div><div class="week">'+days+'</div><div class="date-links"><button data-today>Today</button><button data-datepick>Choose date <span>⌄</span></button></div></section><div class="tiles">'+['habits','todos','events','medicines','groceries','notes'].map(homeTile).join('')+'</div>';
+}
 function habitList(){
 let d=dateISO(selectedDate),allActive=all('habits').filter(h=>filter==='Paused'?h.status==='paused':filter==='Archived'?h.status==='archived':filter==='Active'?h.status!=='archived'&&h.status!=='paused':h.status!=='archived'&&h.status!=='paused');
 const weeklyCount=h=>(h.logs||[]).filter(v=>{let x=new Date(v+'T12:00:00'),w=new Date(selectedDate);w.setHours(12,0,0,0);let monday=new Date(w);monday.setDate(w.getDate()-((w.getDay()+6)%7));let next=new Date(monday);next.setDate(monday.getDate()+7);return x>=monday&&x<next}).length;
