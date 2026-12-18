@@ -259,3 +259,6 @@ body{margin:0}
  .tile .rows{max-height:144px}
  .habit-date-panel .day{min-height:47px}
 }
+
+.section-home{display:inline-flex;align-items:center;border:0;background:transparent;color:#5575ae;padding:3px 0 8px;font-size:13px;font-weight:750}
+.section-head{margin-top:2px}
