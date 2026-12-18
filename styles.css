@@ -182,3 +182,10 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .fit .ft{min-height:22px;margin-top:0;padding-top:0}
 .fit .nl{height:56px}.fit .nl .row{min-height:24px}
 .fit .chips{max-height:32px}
+
+/* Grocery panel: give the full-width card enough room for several chip rows. */
+.fit .groceries-card{min-height:124px;flex:none}
+.fit .groceries-card .chips{max-height:88px;min-height:54px;overflow-y:auto;align-content:flex-start}
+.fit .groceries-card .chips .chip{flex:0 0 auto;border:1px solid var(--soft);border-radius:16px;background:linear-gradient(#fff,var(--soft));box-shadow:0 3px 8px var(--sh);padding:6px 12px;color:var(--cd);font:600 14px sans-serif;min-height:30px}
+.fit .notes-card{flex:none;min-height:86px}
+.fit .notes-card .nl{height:48px;max-height:48px}
