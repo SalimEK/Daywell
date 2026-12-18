@@ -313,7 +313,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .wp .sp b{font-size:21px}
 .wp .rr{font-size:13px;padding:9px;gap:7px;margin-bottom:6px}
 .wp .rr i{flex:none}
-.wp .wc .rv{padding:8px 9px;font-size:13px;margin-bottom:6px;border-radius:10px}
+.wp .wc .rv{align-items:center;min-height:40px;padding:8px 10px;font-size:16px;line-height:1.35;margin-bottom:6px;border-radius:11px}
 .wp .rv b{min-width:0;overflow-wrap:anywhere}
 .wp .wf button{padding:10px 13px;font-size:14px}
 @media(max-width:350px){#app{padding-left:10px;padding-right:10px}.fit .grid .hd h2{font-size:12px}.fit .grid .hd svg{width:13px;height:13px}.fit .grid .hd b{font-size:11px}}

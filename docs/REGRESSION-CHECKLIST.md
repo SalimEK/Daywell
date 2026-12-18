@@ -37,6 +37,7 @@ python tests/offline-upgrade.py
 python tests/layout-regression.py
 python tests/habit-navigation.py
 python tests/wizard-first-screen.py
+python tests/wizard-review.py
 python tests/browser-smoke.py --url https://salimek.github.io/Daywell/
 ```
 
