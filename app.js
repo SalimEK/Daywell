@@ -74,7 +74,7 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){if(e.target.id==='dpick'&&e.target.value){var p=e.target.value.split('-');sel=new Date(+p[0],+p[1]-1,+p[2]);render()}});
 /* ===== Habits + basic sections ===== */
-var SK='daywell_v4',LK=['To-do','Events','Medicine','Groceries','Notes'];
+var SK='daywell_v4',LK=['To-do','Events','Medicine','Groceries','Notes'],editListId=null;
 var HS={v:1,cats:['Health','Fitness','Home','Personal','Pets','Work'],habits:[],log:{},lists:{}},hbad=false,hq='',hf={c:'',t:'',s:'active'},hfo=false,dr=null,wst=1,editId=null,hdet=null,wmsg='',dar=null;
 try{var _r=localStorage.getItem(SK);if(_r){var _p=JSON.parse(_r);if(_p&&_p.v===1&&Array.isArray(_p.habits)&&_p.log&&typeof _p.log==='object')HS=_p;else hbad=true}}catch(e){hbad=true}
 if(!HS.lists)HS.lists={};LK.forEach(function(k){if(!Array.isArray(HS.lists[k]))HS.lists[k]=[]});if(!Array.isArray(HS.cats))HS.cats=[];
@@ -247,18 +247,31 @@ function lsD(k){var L=HS.lists[k],ds=dk(sel);
   if(k==='Events')return f.map(function(x){return [x.name,x.time?+x.time.slice(0,2)+(+x.time.slice(3,5))/60:0]});
   return f.map(function(x){return [x.name,x.done?1:0]})}
 function real(k){return k==='Habits'?HS.habits.length>0:!!(HS.lists[k]&&HS.lists[k].length)}
-function gv(k){var L=HS.lists[k],ds=dk(sel),dt=isDT(k),s=SEC[k],f=dt?L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1}):L,dn=f.filter(function(x){return x.done}).length;
+function gv(k){
+  var L=HS.lists[k],ds=dk(sel),dt=isDT(k),s=SEC[k],f=dt?L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1}):L,dn=f.filter(function(x){return x.done}).length;
   var tag=k==='Notes'?f.length+' notes':k==='Events'?f.length+' on this day':dn+' of '+f.length+(k==='Groceries'?' bought':' done');
   var dp=dt?'<div class="dp"><div class="dn"><button data-step="-1" aria-label="Previous day">‹</button><b>'+sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'</b><button data-step="1" aria-label="Next day">›</button></div><div class="lk"><button data-today="1">Today</button><span></span></div></div>':'';
-  var rows=f.length?f.map(function(x){return '<div class="gr" style="background:'+s.c+'">'+(k==='Events'?'':'<button class="gk'+(x.done?' on':'')+'" style="--ac:'+s.a+'" data-a="gt" data-i="'+k+'|'+x.id+'" aria-label="Toggle '+esc(x.name)+'"></button>')+'<div class="hm"><b style="font-size:17px;'+(x.done?'text-decoration:line-through;color:var(--mut)':'')+'">'+esc(x.name)+'</b>'+(x.time?'<span>'+f12(x.time)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div><button class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+k+'|'+x.id+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'}).join(''):'<p class="empty">Nothing here yet.</p>';
-  var form='<div class="wc" style="margin-top:12px"><h3>Add '+(k==='Notes'?'note':k==='Groceries'?'item':k==='To-do'?'task':k==='Events'?'event':'medicine')+'</h3><input id="gn" maxlength="80" placeholder="'+(k==='Notes'?'Title':'Name')+'" aria-label="Name">'+(k==='Events'||k==='Medicine'?'<label for="gt" class="hp" style="display:block;margin-top:10px">Time (optional)</label><input id="gt" type="time">':'')+(k==='Notes'?'<textarea id="gb" rows="3" placeholder="Note" aria-label="Note" style="width:100%;margin-top:10px;font:inherit;padding:12px;border:1.5px solid #dcdcec;border-radius:14px"></textarea>':'')+'<button class="add" style="margin:12px 0 0" data-a="ga" data-i="'+k+'">Add</button></div>';
-  return '<div class="sv" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><div class="hh"><div><button class="ib" data-go="Home" style="padding:0 0 4px">‹ Home</button><h1>'+k+'</h1><p class="tag">'+tag+'</p></div></div>'+dp+rows+form+'</div>'}
-function gact(a,i){var p=i.split('|'),k=p[0],L=HS.lists[k];
-  if(a==='gt'){L.forEach(function(x){if(x.id===p[1])x.done=!x.done})}
-  else if(a==='gd'){if(dar===p[1]){HS.lists[k]=L.filter(function(x){return x.id!==p[1]});dar=null}else{dar=p[1];render();return}}
-  else if(a==='ga'){var n=document.getElementById('gn').value.trim();if(!n)return;var t=document.getElementById('gt'),b=document.getElementById('gb');L.push({id:uid(),name:n,time:t?t.value:'',body:b?b.value.trim():'',date:isDT(i)?dk(sel):'',done:false})}
-  else return;
-  hsave();render()}
+  var editing=editListId?L.find(function(x){return x.id===editListId}):null;
+  var rows=f.length?f.map(function(x){return '<div class="gr" style="background:'+s.c+'">'+(k==='Events'?'':'<button class="gk'+(x.done?' on':'')+'" style="--ac:'+s.a+'" data-a="gt" data-i="'+k+'|'+x.id+'" aria-label="Toggle '+esc(x.name)+'"></button>')+'<div class="hm"><b style="font-size:16px;'+(x.done?'text-decoration:line-through;color:var(--mut)':'')+'">'+esc(x.name)+'</b>'+(x.time?'<span>'+f12(x.time)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+(x.quantity?'<span>'+esc(x.quantity)+'</span>':'')+'</div><button class="hv" data-a="ge" data-i="'+k+'|'+x.id+'" aria-label="Edit">✎</button><button class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+k+'|'+x.id+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'}).join(''):'<p class="empty">Nothing here yet.</p>';
+  var form='<div class="wc" style="margin-top:12px"><h3>'+(editing?'Edit ':'Add ')+(k==='Notes'?'note':k==='Groceries'?'item':k==='To-do'?'task':k==='Events'?'event':'medicine')+'</h3><input id="gn" maxlength="80" placeholder="'+(k==='Notes'?'Title':'Name')+'" aria-label="Name" value="'+esc(editing?editing.name:'')+'">'+(dt?'<label for="gdte" class="hp" style="display:block;margin-top:10px">Date</label><input id="gdte" type="date" value="'+esc(editing?editing.date:dk(sel))+'">':'')+(k==='Events'||k==='Medicine'?'<label for="gt" class="hp" style="display:block;margin-top:10px">Time (optional)</label><input id="gt" type="time" value="'+esc(editing?editing.time:'')+'">':'')+(k==='Groceries'?'<label for="gq" class="hp" style="display:block;margin-top:10px">Quantity (optional)</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(editing?editing.quantity:'')+'">':'')+(k==='Medicine'?'<label for="gq" class="hp" style="display:block;margin-top:10px">Dose / frequency</label><input id="gq" placeholder="e.g. 1 tablet · Daily" value="'+esc(editing?([editing.dose,editing.frequency].filter(Boolean).join(' · ')):'')+'">':'')+(k==='Notes'||k==='To-do'?'<textarea id="gb" rows="3" placeholder="Details / notes" aria-label="Details" style="width:100%;margin-top:10px;font:inherit;padding:12px;border:1.5px solid #dcdcec;border-radius:14px">'+esc(editing?editing.body:'')+'</textarea>':'')+'<button class="add" style="margin:12px 0 0" data-a="ga" data-i="'+k+'">'+(editing?'Save changes':'Add')+'</button>'+(editing?'<button class="bk" data-a="gx">Cancel edit</button>':'')+'</div>';
+  return '<div class="sv" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><div class="hh"><div><button class="ib" data-go="Home" style="padding:0 0 4px">‹ Home</button><h1>'+k+'</h1><p class="tag">'+tag+'</p></div></div>'+dp+rows+form+'</div>'
+}
+function gact(a,i){
+ var p=(i||'').split('|'),k=p[0]||view,L=HS.lists[k]||[];
+ if(a==='gt'){L.forEach(function(x){if(x.id===p[1])x.done=!x.done})}
+ else if(a==='gd'){if(dar===p[1]){HS.lists[k]=L.filter(function(x){return x.id!==p[1]});dar=null}else{dar=p[1];render();return}}
+ else if(a==='ge'){editListId=p[1];render();return}
+ else if(a==='gx'){editListId=null;render();return}
+ else if(a==='ga'){
+  var n=document.getElementById('gn').value.trim();if(!n)return;
+  var t=document.getElementById('gt'),b=document.getElementById('gb'),dt=document.getElementById('gdte'),q=document.getElementById('gq'),old=editListId?L.find(function(x){return x.id===editListId}):null;
+  var item={id:editListId||uid(),name:n,time:t?t.value:(old?old.time||'':''),body:b?b.value.trim():(old?old.body||'':''),date:dt?dt.value:(isDT(k)?dk(sel):''),done:old?old.done:false};
+  if(old){item=Object.assign({},old,item);HS.lists[k]=L.map(function(x){return x.id===editListId?item:x})}else L.push(item);
+  if(q){if(k==='Groceries')item.quantity=q.value.trim();if(k==='Medicine')item.dose=q.value.trim()}
+  editListId=null;
+ }else return;
+ hsave();render()
+}
 /* --- wiring --- */
 document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!t.dataset.a)return;var a=t.dataset.a,i=t.dataset.i;
   if(a!=='hdel'&&a!=='gd'&&dar)dar=null;
