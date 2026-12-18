@@ -15,11 +15,11 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function svg(k,s){return '<svg width="'+(s||22)+'" height="'+(s||22)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SEC[k].i+'</svg>'}
 function tm(h){var H=Math.floor(h),m=Math.round((h-H)*60),ap=H>=12?'PM':'AM',h12=H%12||12;return h12+':'+(m<10?'0':'')+m+' '+ap}
 function rows(k,isT){
-  var L=D[k];if(!isT)return '';
-  var nowH=new Date().getHours()+new Date().getMinutes()/60;
-  return L.map(function(x){
-    if(k==='Events')return '<div class="row"><span>'+esc(x[0])+'</span><em>'+tm(x[1])+'</em></div>';
-    return '<div class="row"><i class="ck'+(x[1]?' on':'')+'"></i><span>'+esc(x[0])+'</span></div>'}).join('');
+  if(!isT)return '';
+  if(k==='Habits')return HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel),done=s.done||s.sk;return '<div class="row"><button class="ck'+(done?' on':'')+'" data-a="ht" data-i="'+h.id+'" aria-label="Toggle '+esc(h.name)+'">'+(done?'✓':'')+'</button><span>'+esc(h.name)+'</span></div>'}).join('');
+  if(k==='To-do')return HS.lists[k].filter(function(x){return !x.date||x.date<=dk(sel)}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+x.id+'" aria-label="Toggle '+esc(x.name)+'">'+(x.done?'✓':'')+'</button><span>'+esc(x.name)+'</span></div>'}).join('');
+  if(k==='Medicine')return HS.lists[k].filter(function(x){return x.status!=='archived'&&x.status!=='inactive'}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="Medicine|'+x.id+'" aria-label="Toggle '+esc(x.name)+'">'+(x.done?'✓':'')+'</button><span>'+esc(x.name)+'</span></div>'}).join('');
+  return D[k].map(function(x){if(k==='Events')return '<div class="row"><span>'+esc(x[0])+'</span><em>'+tm(x[1])+'</em></div>';return '<div class="row"><span>'+esc(x[0])+'</span></div>'}).join('')
 }
 function count(k,isT){
   if(!isT)return '0/0';var L=D[k],n=0,nowH=new Date().getHours()+new Date().getMinutes()/60;
@@ -34,9 +34,10 @@ function card(k,isT){
   return '<section class="card" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+count(k,isT)+'</b></button>'+body+'</section>'}
 function wide(k,isT){
   var s=SEC[k],n=D[k].length,inner;
-  if(k==='Groceries')inner='<div class="chips">'+D[k].map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div>';
+  if(k==='Groceries'){var items=HS.lists[k].filter(function(x){return !x.done});n=items.length;inner='<div class="chips">'+items.map(function(x){return '<button class="chip" data-a="gt" data-i="Groceries|'+x.id+'">'+esc(x.name)+'</button>'}).join('')+'</div>'}
   else inner='<div class="nl">'+D[k].map(function(x){return '<div class="row"><span>'+esc(x)+'</span></div>'}).join('')+'</div>';
-  return '<section class="card" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+n+'</b></button>'+inner+'</section>'}
+  return '<section class="card" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+n+'</b></button>'+inner+'</section>'
+}
 function progress(isT){
   if(!isT)return [0,0];var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 function home(){
@@ -261,7 +262,7 @@ function gact(a,i){var p=i.split('|'),k=p[0],L=HS.lists[k];
 /* --- wiring --- */
 document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!t.dataset.a)return;var a=t.dataset.a,i=t.dataset.i;
   if(a!=='hdel'&&a!=='gd'&&dar)dar=null;
-  if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1)gact(a,i);else if(view==='Settings')settingsAct(a)});
+  if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1)gact(a,i);else if(view==='Settings')settingsAct(a);else if(view==='home'){if(a==='ht')act('tick',i);else gact(a,i)}});
 document.addEventListener('change',function(e){if(e.target.id==='restore'&&e.target.files&&e.target.files[0])restoreBackup(e.target.files[0])});
 document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   if(id==='hsq'){hq=x.value;document.getElementById('hl').innerHTML=hlist();return}
