@@ -133,3 +133,9 @@ body{background:#dcecff}
 .habit-footer{display:flex;justify-content:center;margin:18px 0}
 .add-habit{min-width:160px;min-height:45px}
 @media(max-width:390px){.wizard-section{padding:12px}.frequency-option{gap:8px;padding:11px 8px}.frequency-copy small{font-size:10.5px}.preferred-times{gap:5px}.time-choice{font-size:10px}.two-fields{gap:7px}}
+
+/* Home card overflow and touch behaviour */
+.tile .rows{max-height:176px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.groceries .chips{max-height:78px;overflow-y:auto;overscroll-behavior:contain;align-content:flex-start;padding-right:2px;scrollbar-width:thin}
+.notes .note-row{max-height:62px;overflow:hidden}
+.tile-open,.arrow,.medicine-show,.day,.chip,.check,.more-btn{touch-action:manipulation}
