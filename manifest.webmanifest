@@ -1,0 +1,10 @@
+{
+  "name": "Daywell",
+  "short_name": "Daywell",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dceaff",
+  "theme_color": "#dceaff",
+  "description": "Your day, organised."
+}
