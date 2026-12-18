@@ -42,8 +42,7 @@ function progress(isT){
 function home(){
   if(HS.habits.length)D.Habits=HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel);return [h.name,s.done||s.sk?1:0]});LK.forEach(function(k){if(HS.lists[k].length)D[k]=lsD(k)});var isT=same(sel,today),p=progress(isT),mon=addD(sel,-((sel.getDay()+6)%7)),wk='';
   for(var i=0;i<7;i++){var d=addD(mon,i);wk+='<button data-day="'+i+'" class="'+(same(d,sel)?'on':'')+'" aria-label="'+d.toDateString()+'"><span>'+'MTWTFSS'.charAt(i)+'</span><b>'+d.getDate()+'</b></button>'}
-  return 
-  '<div class="hdr"><div><h1>Daywell</h1><p class="tag">Your day, organised.</p></div><div class="rt"><div class="cap"><b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>'+p[0]+'/'+p[1]+'</b><div class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></div></div><button class="ib" data-go="Settings" aria-label="Settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div></div>'+
+  return '<div class="hdr"><div><h1>Daywell</h1><p class="tag">Your day, organised.</p></div><div class="rt"><div class="cap"><b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>'+p[0]+'/'+p[1]+'</b><div class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></div></div><button class="ib" data-go="Settings" aria-label="Settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div></div>'+
   '<div class="dp"><div class="dn"><button data-step="-1" aria-label="Previous day">‹</button><b>'+sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</b><button data-step="1" aria-label="Next day">›</button></div><div class="wk">'+wk+'</div><div class="lk"><button data-today="1">Today</button><button data-pick="1">Choose date</button></div><input type="date" id="dpick" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" aria-label="Choose date"></div>'+
   '<div class="grid">'+['Habits','To-do','Events','Medicine'].map(function(k){return card(k,real(k)||isT)}).join('')+'</div>'+
   '<div style="height:12px"></div>'+wide('Groceries')+wide('Notes')}
@@ -238,15 +237,16 @@ function wact(a,i){var h=dr;
   render()}
 /* --- basic sections --- */
 function f12(t){if(!t)return '';var H=+t.slice(0,2),m=t.slice(3,5);return (H%12||12)+':'+m+' '+(H>=12?'PM':'AM')}
-function isDT(k){return k!=='Groceries'&&k!=='Notes'}
+function isDT(k){return k==='To-do'||k==='Events'}
 function lsD(k){var L=HS.lists[k],ds=dk(sel);
   if(k==='Groceries')return L.filter(function(x){return !x.done}).map(function(x){return x.name});
   if(k==='Notes')return L.map(function(x){return x.name});
-  var f=L.filter(function(x){return x.date===ds}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1});
+  if(k==='Medicine')return L.filter(function(x){return x.status!=='archived'&&x.status!=='inactive'}).map(function(x){return [x.name,x.done?1:0]});
+  var f=L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1});
   if(k==='Events')return f.map(function(x){return [x.name,x.time?+x.time.slice(0,2)+(+x.time.slice(3,5))/60:0]});
   return f.map(function(x){return [x.name,x.done?1:0]})}
 function real(k){return k==='Habits'?HS.habits.length>0:!!(HS.lists[k]&&HS.lists[k].length)}
-function gv(k){var L=HS.lists[k],ds=dk(sel),dt=isDT(k),s=SEC[k],f=dt?L.filter(function(x){return x.date===ds}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1}):L,dn=f.filter(function(x){return x.done}).length;
+function gv(k){var L=HS.lists[k],ds=dk(sel),dt=isDT(k),s=SEC[k],f=dt?L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1}):L,dn=f.filter(function(x){return x.done}).length;
   var tag=k==='Notes'?f.length+' notes':k==='Events'?f.length+' on this day':dn+' of '+f.length+(k==='Groceries'?' bought':' done');
   var dp=dt?'<div class="dp"><div class="dn"><button data-step="-1" aria-label="Previous day">‹</button><b>'+sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'</b><button data-step="1" aria-label="Next day">›</button></div><div class="lk"><button data-today="1">Today</button><span></span></div></div>':'';
   var rows=f.length?f.map(function(x){return '<div class="gr" style="background:'+s.c+'">'+(k==='Events'?'':'<button class="gk'+(x.done?' on':'')+'" style="--ac:'+s.a+'" data-a="gt" data-i="'+k+'|'+x.id+'" aria-label="Toggle '+esc(x.name)+'"></button>')+'<div class="hm"><b style="font-size:17px;'+(x.done?'text-decoration:line-through;color:var(--mut)':'')+'">'+esc(x.name)+'</b>'+(x.time?'<span>'+f12(x.time)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div><button class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+k+'|'+x.id+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'}).join(''):'<p class="empty">Nothing here yet.</p>';
