@@ -139,3 +139,87 @@ body{background:#dcecff}
 .groceries .chips{max-height:78px;overflow-y:auto;overscroll-behavior:contain;align-content:flex-start;padding-right:2px;scrollbar-width:thin}
 .notes .note-row{max-height:62px;overflow:hidden}
 .tile-open,.arrow,.medicine-show,.day,.chip,.check,.more-btn{touch-action:manipulation}
+
+/* Approved Daywell Home screen — final visual layer */
+:root{font-family:"Avenir Next",Avenir,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#293956;background:#dceaff}
+html,body{min-height:100%;background:linear-gradient(158deg,#d9eaff 0%,#e4eafa 58%,#eee8fb 100%);background-attachment:fixed}
+body{margin:0}
+#app{width:100%;max-width:520px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 5px) 15px calc(26px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:11px;padding:12px 2px 15px;min-height:68px}
+.brand-home{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:1px;border:0;background:transparent;padding:0;text-align:left}
+.brand{font-size:29px;line-height:1.08;letter-spacing:-.9px;font-weight:850;color:#3565c7}
+.top .tagline{font-size:11.5px;color:#657793;letter-spacing:.08px}
+.progress{min-width:91px;padding:8px 11px 7px;border:1px solid #d7e3f4;border-radius:15px;background:#fff;box-shadow:0 4px 12px #5577a51c}
+.progress-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.progress-line strong{font-size:19px;line-height:1.1;color:#3d65b4}
+.progress-line span{font-size:10px;color:#73829a;font-weight:700}
+.progress .bar{height:5px;background:#e8eef8;border-radius:10px;margin-top:6px;overflow:hidden}
+.progress .bar i{background:#6e91df;border-radius:10px}
+.settings-btn{width:39px;height:39px;padding:0;display:grid;place-items:center;border-radius:13px;background:#fff;border:1px solid #d8e4f4;color:#49658f;box-shadow:0 3px 10px #5577a51a;font-size:17px}
+.date-panel{background:#fff;border:1px solid #d4e1f2;border-radius:21px;padding:12px 13px 10px;margin:0 0 13px;box-shadow:0 6px 18px #456b9b1b}
+.date-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:31px;font-size:13px;color:#314565}
+.date-head strong{font-size:13px;font-weight:800;text-align:center;flex:1}
+.date-arrow{width:29px;height:29px;min-width:29px;padding:0;border:0;border-radius:10px;background:#f1f5fc;color:#5575ae;box-shadow:none;font-size:21px;line-height:1}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0 9px}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:51px;padding:5px 1px;border:1px solid #e5ebf5;border-radius:12px;background:#f7f9fd;color:#8491a6;font-size:10px;font-weight:650}
+.day b{font-size:15px;line-height:1.05;color:#354967;font-weight:750}
+.day.active{background:#e8f0ff;border:1.5px solid #91b2ed;color:#416bc0}
+.day.active b{color:#315fba}
+.date-links{display:flex;justify-content:space-between;align-items:center;padding:1px 2px 0}
+.date-links button{border:0;background:transparent;padding:5px 2px;color:#4e73bd;font-size:11px;font-weight:750}
+.date-links button span{font-size:12px;margin-left:2px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-items:stretch}
+.tile{display:flex;flex-direction:column;min-width:0;min-height:213px;padding:10px 10px 8px;border:1px solid #dce5f2;border-radius:18px;background:#fff!important;box-shadow:0 5px 15px #426a9c20;overflow:hidden}
+.tile-head{height:5px;flex:0 0 5px;border-radius:8px;margin:-1px 0 10px;background:var(--accent)}
+.habits{--accent:#27a879;--tint:#eaf8f1;--line:#d0ebdd}
+.todos{--accent:#4779df;--tint:#edf3ff;--line:#d8e4fa}
+.events{--accent:#e6a044;--tint:#fff6e9;--line:#f2e3c9}
+.medicines{--accent:#d95d91;--tint:#fff0f6;--line:#f2d8e4}
+.groceries{--accent:#24aeb3;--tint:#eaf9f9;--line:#d0eeee}
+.notes{--accent:#9271dc;--tint:#f4f0ff;--line:#e4dcf7}
+.tile-title{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:26px;margin:0 0 9px}
+.tile-open{display:inline-flex;align-items:center;gap:6px;min-width:0;border:0;background:transparent;padding:0;color:#2f405e;font-size:14px;font-weight:800;letter-spacing:-.18px;text-align:left}
+.tile-open>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-icon{width:23px;height:23px;flex:0 0 23px;display:grid;place-items:center;border-radius:8px;background:var(--tint);color:var(--accent);font-size:13px;line-height:1}
+.tile-title .count{flex:0 0 auto;color:var(--accent);font-size:15px;font-weight:850;letter-spacing:-.2px}
+.tile-content{display:flex;flex:1;flex-direction:column;min-height:0}
+.tile .rows{display:flex;flex-direction:column;gap:5px;max-height:145px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 1px 1px 0}
+.item-row{display:flex;align-items:center;gap:7px;min-height:31px;margin:0;padding:6px 7px;border:1px solid var(--line);border-radius:9px;background:var(--tint);font-size:11.5px;line-height:1.25}
+.item-row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3b4b67}
+.item-row.is-checked .grow{color:#75839a}
+.check{width:18px;height:18px;flex:0 0 18px;border:1.7px solid var(--accent);border-radius:50%;background:#fff;display:grid;place-items:center;padding:0;color:#fff;font-size:11px;font-weight:900;line-height:1}
+.check.done{background:var(--accent);border-color:var(--accent);color:#fff}
+.row-sub{display:block;margin-top:2px;color:#7b879a;font-size:9.5px;line-height:1.2}
+.event-row{justify-content:space-between;gap:5px}
+.event-time{flex:0 0 auto;white-space:nowrap;font-size:10.5px;font-weight:800;color:#a86c1c;margin-left:auto}
+.arrow-row{display:flex;justify-content:flex-end;align-items:center;margin-top:auto;padding-top:2px;min-height:17px}
+.arrow{display:grid;place-items:center;width:25px;height:20px;border:0;border-radius:7px;background:transparent;color:var(--accent);font-size:19px;font-weight:700;line-height:1;padding:0}
+.home-empty{display:flex;flex:1;align-items:center;justify-content:center;min-height:90px;padding:10px 5px;color:#8996aa;font-size:11px;text-align:center;line-height:1.4}
+.medicine-show{display:flex;flex:1;align-items:center;justify-content:center;width:100%;min-height:100px;border:1px solid var(--line);border-radius:11px;background:var(--tint);color:var(--accent);font-size:13px;font-weight:800}
+.medicine-show span{display:inline-flex;align-items:center;justify-content:center;min-width:60px;min-height:30px}
+.tile-content.collapsed-medicine{min-height:125px}
+.groceries,.notes{grid-column:1/-1;min-height:116px}
+.groceries .chips{display:flex;flex-wrap:wrap;align-content:flex-start;gap:7px;max-height:70px;overflow-y:auto;overscroll-behavior:contain;padding:1px 1px 3px;scrollbar-width:thin}
+.groceries .chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:30px;padding:6px 10px;border:1px solid var(--line);border-radius:18px;background:var(--tint);color:#3a5965;font-size:11.5px;font-weight:650;white-space:nowrap}
+.chip-dot{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--accent)}
+.groceries .chip small{font-size:10px;color:#778995}
+.note-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.notes .note-row{min-width:0;max-height:68px;overflow:hidden;padding:8px 9px;border:1px solid var(--line);border-radius:11px;background:var(--tint);font-size:11.5px;color:#3f4d68}
+.notes .note-row b{display:block;margin-bottom:4px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notes .note-row .meta{font-size:10px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.notes .home-empty{min-height:65px}
+.tile-open:focus-visible,.brand-home:focus-visible,.day:focus-visible,.date-links button:focus-visible,.medicine-show:focus-visible,.arrow:focus-visible{outline:3px solid #91b3ed;outline-offset:2px}
+@media(max-width:390px){
+ #app{padding-left:12px;padding-right:12px}
+ .tiles{gap:9px}
+ .tile{min-height:205px;padding:9px 8px 7px;border-radius:16px}
+ .tile-open{font-size:13px;gap:5px}
+ .tile-icon{width:21px;height:21px;flex-basis:21px}
+ .tile-title .count{font-size:14px}
+ .tile .rows{max-height:142px}
+ .item-row{gap:6px;padding:5px 6px;font-size:10.5px}
+ .event-time{font-size:9.5px}
+ .groceries,.notes{min-height:108px}
+ .note-previews{gap:6px}
+}
+@media(min-width:600px){#app{max-width:520px}}
