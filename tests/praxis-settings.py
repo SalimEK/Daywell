@@ -33,6 +33,10 @@ with sync_playwright() as play:
         page.goto(url,wait_until='domcontentloaded')
         page.get_by_role('button',name='Settings',exact=True).click()
         page.get_by_role('heading',name='Backup & restore').wait_for()
+        heading = page.get_by_role('heading', name='Settings', exact=True).bounding_box()
+        home = page.locator('.settings-page [data-go="Home"]')
+        home_box = home.bounding_box()
+        assert home_box['x'] > heading['x'] + heading['width'] and abs(home_box['y'] - heading['y']) <= 7, (width, heading, home_box)
         export = page.get_by_role('button',name='Export JSON backup')
         verify = page.get_by_role('button',name='I verified my copy in Files')
         restore = page.locator('.settings-restore')
@@ -50,6 +54,8 @@ with sync_playwright() as play:
         assert page.evaluate("localStorage.getItem('daywell_v4')") is None
         if width==430:
             page.screenshot(path='/tmp/praxis-settings-verified.png',full_page=True)
+        home.click()
+        page.get_by_role('heading', name='Praxis', exact=True).wait_for()
         context.close()
     browser.close()
 if server: server.shutdown()

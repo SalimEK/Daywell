@@ -52,7 +52,7 @@ function home(){
   '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')}
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- return '<div class="sv settings-page"><div class="hh"><div><button class="ib" data-go="Home">‹ Home</button><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3><button class="settings-action" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
+ return '<div class="sv settings-page"><div class="hh"><div><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3><button class="settings-action" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
