@@ -63,3 +63,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Section headers: Home is a 44px accessible button at top right on all six sections and Settings. The progress bubble is below it. Test correct per-section counts after a toggle or date change; Notes shows a count only. Home and Settings leave stored records unchanged unless explicitly edited.
 
 - Habits, To-do, Events, Medicine, Groceries, and Notes use the same navy section title. The three date-based sections share Home’s seven-day strip, day navigation, Today and Choose date, and selected-date styling. Undated sections do not gain a date filter.
+
+- Becoming: the Home progress bubble opens the weekly review without changing its layout. Check past weeks, explicit reflection saves, actual dated statistics, To-do handoff and prefilled habit creation. Reviews must survive reload and JSON backup/restore. An old backup with no review section keeps existing reviews with notice; a backup containing reviews replaces them after confirmation.

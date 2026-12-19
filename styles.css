@@ -768,3 +768,29 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app:not(.fit) .praxis-calendar .wk b { font-size:16px; }
 #app:not(.fit) .praxis-calendar .lk { margin-top:0; }
 #app:not(.fit) .praxis-calendar .lk button { padding:2px;font-size:13px; }
+
+/* Becoming reuses the existing progress bubble without moving Home. */
+.becoming-entry { appearance:none; position:relative; }
+.becoming-entry .bar { display:block; }
+.becoming-entry::after { content:'›';position:absolute;top:2px;right:6px;color:#385e84;font-size:15px;line-height:1; }
+.becoming-entry:focus-visible { outline:2px solid #1a578b;outline-offset:3px; }
+.becoming { max-width:600px;margin:auto; }
+.becoming .rv-card { margin:12px 0;padding:15px; }
+.becoming .rv-card h2 { font-size:1.1rem;margin:0;color:#203951; }
+.becoming .rv-card p { margin:4px 0;color:#3b526b;font-size:.875rem; }
+.becoming .rv-nav { display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:4px;text-align:center; }
+.becoming .rv-nav button { min-height:44px;border:1px solid #cbd9ec;border-radius:12px;background:#f6faff;font-size:1.25rem; }
+.becoming button:disabled { opacity:.55;cursor:default; }
+.becoming .rv-stats { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px; }
+.becoming .rv-stats div { min-width:0;background:#eef5fe;border:1px solid #dbe7f6;border-radius:13px;padding:10px; }
+.becoming .rv-stats :is(strong,span,small) { display:block; }
+.becoming .rv-stats strong { color:#234e79;font-size:1.2rem; }
+.becoming .rv-stats span { color:#263e58;font-size:.875rem;font-weight:650; }
+.becoming .rv-stats small { margin-top:3px;color:#3b526b;line-height:1.25; }
+.becoming label { display:block;margin:12px 0 4px;color:#263e58;font-size:.9rem;font-weight:650; }
+.becoming label span { font-weight:400; }
+.becoming :is(input,textarea,select) { display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #bacce2;border-radius:10px;background:#f9fcff;color:#203951;padding:8px 10px;font:inherit;font-size:16px; }
+.becoming textarea { resize:vertical; }
+.becoming .rv-actions { display:flex;flex-wrap:wrap;gap:6px;margin-top:12px; }
+.becoming .rv-actions button { flex:1 0 auto;min-height:44px;padding:9px 12px; }
+.becoming .rv-card .rv-message { margin-top:10px; }

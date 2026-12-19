@@ -45,7 +45,7 @@ function progress(isT){
   if(!isT)return [0,0];var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 function home(){
   D.Habits=HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel);return [h.name,s.done||s.sk?1:0]});LK.forEach(function(k){D[k]=lsD(k)});var isT=same(sel,today),p=progress(isT);
-  return '<div class="hdr"><div class="home-brand"><img class="home-brand-mark" src="./assets/praxis-circle-mark.svg" width="42" height="42" alt=""><div><h1 class="home-wordmark">Praxis</h1><p class="tag home-tagline">Your life, in every tense.</p></div></div><div class="rt"><div class="cap"><b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>'+p[0]+'/'+p[1]+'</b><div class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></div></div><button class="ib" data-go="Settings" aria-label="Settings"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="praxis-cog-face" x1="0%" y1="0%" x2="36%" y2="100%"><stop offset="0%" stop-color="#fff"/><stop offset="34%" stop-color="#f7fbff"/><stop offset="54%" stop-color="#ccd9e7"/><stop offset="73%" stop-color="#9cb0c7"/><stop offset="100%" stop-color="#eef5ff"/></linearGradient><linearGradient id="praxis-cog-rim" x1="8%" y1="0%" x2="30%" y2="100%"><stop offset="0%" stop-color="#8295ad"/><stop offset="33%" stop-color="#b9c7d7"/><stop offset="100%" stop-color="#415875"/></linearGradient></defs><path d="M9.5 2.5h5l.5 2.7 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.5 2.7h-5L9 18.8l-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.4 9.5l2.5-4.3 2.6.9L9 5.2z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0z" fill="#5b708b" stroke="#526984" stroke-width=".55" stroke-linejoin="round" fill-rule="evenodd" transform="translate(0 .75)"/><path d="M9.5 2.5h5l.5 2.7 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.5 2.7h-5L9 18.8l-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.4 9.5l2.5-4.3 2.6.9L9 5.2z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0z" fill="url(#praxis-cog-face)" stroke="url(#praxis-cog-rim)" stroke-width=".72" stroke-linejoin="round" fill-rule="evenodd"/><path d="M9.9 3.1H14m-8.6 3 2.1.7m9.2 0 2.1-.7" stroke="#fff" stroke-width=".55" stroke-linecap="round" fill="none"/></svg></button></div></div>'+
+  return '<div class="hdr"><div class="home-brand"><img class="home-brand-mark" src="./assets/praxis-circle-mark.svg" width="42" height="42" alt=""><div><h1 class="home-wordmark">Praxis</h1><p class="tag home-tagline">Your life, in every tense.</p></div></div><div class="rt"><button type="button" class="cap becoming-entry" data-go="Becoming" title="Open Becoming" aria-label="Open Becoming, daily progress '+p[0]+' of '+p[1]+'"><b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>'+p[0]+'/'+p[1]+'</b><span class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></span></button><button class="ib" data-go="Settings" aria-label="Settings"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="praxis-cog-face" x1="0%" y1="0%" x2="36%" y2="100%"><stop offset="0%" stop-color="#fff"/><stop offset="34%" stop-color="#f7fbff"/><stop offset="54%" stop-color="#ccd9e7"/><stop offset="73%" stop-color="#9cb0c7"/><stop offset="100%" stop-color="#eef5ff"/></linearGradient><linearGradient id="praxis-cog-rim" x1="8%" y1="0%" x2="30%" y2="100%"><stop offset="0%" stop-color="#8295ad"/><stop offset="33%" stop-color="#b9c7d7"/><stop offset="100%" stop-color="#415875"/></linearGradient></defs><path d="M9.5 2.5h5l.5 2.7 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.5 2.7h-5L9 18.8l-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.4 9.5l2.5-4.3 2.6.9L9 5.2z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0z" fill="#5b708b" stroke="#526984" stroke-width=".55" stroke-linejoin="round" fill-rule="evenodd" transform="translate(0 .75)"/><path d="M9.5 2.5h5l.5 2.7 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.5 2.7h-5L9 18.8l-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.4 9.5l2.5-4.3 2.6.9L9 5.2z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0z" fill="url(#praxis-cog-face)" stroke="url(#praxis-cog-rim)" stroke-width=".72" stroke-linejoin="round" fill-rule="evenodd"/><path d="M9.9 3.1H14m-8.6 3 2.1.7m9.2 0 2.1-.7" stroke="#fff" stroke-width=".55" stroke-linecap="round" fill="none"/></svg></button></div></div>'+
   dpanel()+
   '<div class="grid">'+['Habits','To-do','Events','Medicine'].map(function(k){return card(k,real(k)||isT)}).join('')+'</div>'+
   '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')}
@@ -139,6 +139,13 @@ function restoreBackup(file){
     }catch(e){alert('Restore cancelled: '+e.message);return}
     var count=incoming.habits.length+LK.reduce(function(n,k){return n+incoming.lists[k].length},0);
     var details=version===2?' Undated habit history stays in the archive. Schedules with missing details are paused for review.':'';
+    if(incoming.reviews===undefined&&HS.reviews&&Object.keys(HS.reviews).length){
+      incoming=Object.assign({},incoming,{reviews:HS.reviews});
+      details+=' This backup has no weekly review section. Your existing reviews will stay on this device.';
+    }else if(incoming.reviews!==undefined){
+      var nReviews=Object.keys(incoming.reviews).length;
+      details+=' Weekly reviews will also be replaced with the '+nReviews+' in this backup.';
+    }
     if(!confirm('Replace the records on this device with '+count+' records from the backup? Praxis will keep a local copy of the prior data when available.'+details))return;
     if(!writeState(incoming,true)){alert(storageIssue);render();return}
     try{localStorage.removeItem(BK);localStorage.removeItem(BK+'-since');localStorage.removeItem(BK+'-pending')}catch(ignore){}
@@ -241,7 +248,7 @@ function refreshHomeOverflow(){
   });
 }
 function render(){
-  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='wiz'?wz():LK.indexOf(view)>-1?gv(view):placeholder(view);
+  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?gv(view):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
   if(view==='home')refreshHomeOverflow();
@@ -269,7 +276,7 @@ document.addEventListener('scroll',function(e){if(e.target.classList&&(e.target.
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){editListId=null;view=h.dataset.go;render();window.scrollTo(0,0)}}return}
   var d=t.dataset;
-  if(d.go){editListId=null;view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
+  if(d.go){if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){sel=today;render()}
@@ -322,6 +329,7 @@ function loadPraxis(){
     }
   }catch(e){hbad=true;storageIssue='Existing Praxis data could not be read. Preserve it in Settings before restoring a backup.'}
 }
+var REVIEW_FIELDS=['worked','blocked','change','focus','action'];
 loadPraxis();
 try{var previousExport=localStorage.getItem(BK+'-pending');if(previousExport&&Number.isFinite(Date.parse(previousExport)))pendingBackup=previousExport}catch(ignore){}
 noteBackupSince();
@@ -358,7 +366,7 @@ function validState(d) {
       return validDay(day)&&Array.isArray(xs)&&xs.every(function(x){return ['skip','x','done'].includes(x)||slots.includes(x)})
     })
   });
-  if(!ok)throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
+  if(!ok||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
   return d
 }
 function prepareBackup(p){
@@ -636,10 +644,89 @@ function gact(a,i){
  }else return;
  hsave();render()
 }
+/* --- Becoming: local weekly review --- */
+var reviewOffset=0,reviewMessage='';
+function validReviews(rs){
+  return validObject(rs)&&Object.keys(rs).every(function(day){
+    var r=rs[day];
+    return validDay(day)&&pd(day).getDay()===1&&validObject(r)&&REVIEW_FIELDS.every(function(k){
+      return typeof r[k]==='string'&&r[k].length<=(k==='action'?80:1200)
+    })&&['','Body','Mind','Growth'].includes(r.focus)&&
+    (r.taskId===undefined||safeId(r.taskId));
+  })
+}
+function reviewWeek(){return addD(mw(today),reviewOffset*7)}
+function reviewStats(start,end){
+  var first=dk(start),last=dk(end),now=dk(today),habitDays=0,loggedDays=new Set();
+  HS.habits.forEach(function(h){
+    var log=HS.log[h.id]||{};
+    Object.keys(log).forEach(function(day){
+      if(day<first||day>last||day>now||!log[day].some(function(x){return x==='done'||x==='x'||SLK.includes(x)}))return;
+      habitDays++;loggedDays.add(day);
+    });
+  });
+  var tasks=HS.lists['To-do'].filter(function(t){return t.date&&t.date>=first&&t.date<=last});
+  return {habitDays:habitDays,days:loggedDays.size,tasks:tasks.length,done:tasks.filter(function(t){return t.done}).length};
+}
+function reviewField(id,label,val){
+  return '<label for="rv-'+id+'">'+label+'</label><textarea id="rv-'+id+'" rows="2" maxlength="1200">'+esc(val||'')+'</textarea>';
+}
+function reviewScreen(){
+  var week=reviewWeek(),end=addD(week,6),key=dk(week),r=(HS.reviews||{})[key]||{},s=reviewStats(week,end);
+  var dformat={day:'numeric',month:'short'},ef={day:'numeric',month:'short',year:'numeric'};
+  var here=reviewOffset===0?'This week':reviewOffset===-1?'Last week':'Week of '+week.toLocaleDateString('en-GB',dformat);
+  var next=addD(mw(today),7).toLocaleDateString('en-GB',dformat);
+  var taskExists=!!r.taskId&&HS.lists['To-do'].some(function(t){return t.id===r.taskId});
+  return '<div class="sv becoming">'+sectionHeader('Becoming','Look back. Choose what comes next.')+''+
+    '<section class="wc rv-card" aria-labelledby="rv-week"><div class="rv-nav"><button type="button" data-a="rv-prev" aria-label="Previous week">‹</button><div><h2 id="rv-week">'+here+'</h2><p>'+week.toLocaleDateString('en-GB',dformat)+' – '+end.toLocaleDateString('en-GB',ef)+'</p></div><button type="button" data-a="rv-next" aria-label="Next week"'+(reviewOffset===0?' disabled':'')+'>›</button></div>'+
+    '<div class="rv-stats"><div><strong>'+s.habitDays+'</strong><span>Habit check-ins</span><small>Across '+s.days+' '+(s.days===1?'day':'days')+'; max one per habit per day</small></div><div><strong>'+s.done+'/'+s.tasks+'</strong><span>Tasks due that week</span><small>Currently marked done</small></div></div></section>'+
+    '<section class="wc rv-card"><h2>Weekly reflection</h2><p>Two minutes. Start wherever you like.</p>'+
+    reviewField('worked','What worked?',r.worked)+reviewField('blocked','What got in the way?',r.blocked)+reviewField('change',"What's one change worth trying next week?",r.change)+
+    '<label for="rv-focus">Focus <span>(optional)</span></label><select id="rv-focus"><option value="">No focus</option>'+['Body','Mind','Growth'].map(function(f){return '<option'+(r.focus===f?' selected':'')+'>'+f+'</option>'}).join('')+'</select>'+
+    '<label for="rv-action">One action <span>(optional)</span></label><input id="rv-action" maxlength="80" value="'+esc(r.action||'')+'" placeholder="e.g. Try two shorter workouts">'+
+    '<p class="rv-action-note">New actions start the week of '+next+'.</p><div class="rv-actions"><button class="pr" type="button" data-a="rv-save">Save review</button><button type="button" class="bk" data-a="rv-task"'+(taskExists?' disabled':'')+'>'+(taskExists?'Added to To-do':'Add to To-do')+'</button><button type="button" class="bk" data-a="rv-habit">Set up a habit</button></div>'+
+    '<p class="rv-message" role="status">'+esc(reviewMessage||(HS.reviews&&HS.reviews[key]?'Saved on this device.':'Reviews stay on this device and are included in JSON backups.'))+'</p></section></div>';
+}
+function reviewDraft(){
+  var out={};
+  REVIEW_FIELDS.forEach(function(k){out[k]=document.getElementById('rv-'+k).value.trim()});
+  return out;
+}
+function leaveReview(){
+  var saved=(HS.reviews||{})[dk(reviewWeek())]||{},draft=reviewDraft();
+  return REVIEW_FIELDS.every(function(k){return draft[k]===(saved[k]||'')})||confirm('Leave this review without saving your changes?');
+}
+function reviewAct(a){
+  if(a==='rv-prev'||a==='rv-next'){
+    if(!leaveReview())return;
+    reviewOffset=Math.min(0,reviewOffset+(a==='rv-prev'?-1:1));reviewMessage='';renderAtTop();return
+  }
+  if(!['rv-save','rv-task','rv-habit'].includes(a))return;
+  var key=dk(reviewWeek()),r=reviewDraft(),old=(HS.reviews||{})[key];
+  var message=document.querySelector('.rv-message');
+  if(a!=='rv-save'&&!r.action){message.textContent='Enter one action first.';document.getElementById('rv-action').focus();return}
+  if(!old&&!REVIEW_FIELDS.some(function(k){return r[k]})){message.textContent='Write something before saving your review.';return}
+  var start=dk(addD(mw(today),7)),task;
+  if(old&&old.taskId)r.taskId=old.taskId;
+  if(a==='rv-task'){
+    if(r.taskId&&HS.lists['To-do'].some(function(t){return t.id===r.taskId}))return;
+    task={id:uid(),name:r.action,time:'',body:'',date:start,done:false};
+    r.taskId=task.id;
+  }
+  var candidate=Object.assign({},HS,{reviews:Object.assign({},HS.reviews,{[key]:r})});
+  if(task)candidate.lists=Object.assign({},HS.lists,{'To-do':HS.lists['To-do'].concat(task)});
+  if(!writeState(candidate,false)){message.textContent=storageIssue;return}
+  reviewMessage=task?'Review saved and action added to To-do for '+pd(start).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'.':'Review saved on this device.';
+  if(a==='rv-habit'){
+    dr=newDraft();dr.name=r.action;dr.start=start;editId=null;wst=1;wmsg='';view='wiz';renderAtTop();return;
+  }
+  message.textContent=reviewMessage;
+  if(task){var button=document.querySelector('[data-a="rv-task"]');button.disabled=true;button.textContent='Added to To-do'}
+}
 /* --- wiring --- */
 document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!t.dataset.a)return;var a=t.dataset.a,i=t.dataset.i;
   if(a!=='hdel'&&a!=='gd'&&dar)dar=null;
-  if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1)gact(a,i);else if(view==='Settings')settingsAct(a);else if(view==='home'){if(a==='ht')act('homeTick',i);else gact(a,i)}});
+  if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1)gact(a,i);else if(view==='Settings')settingsAct(a);else if(view==='Becoming')reviewAct(a);else if(view==='home'){if(a==='ht')act('homeTick',i);else gact(a,i)}});
 document.addEventListener('change',function(e){if(e.target.id==='restore'&&e.target.files&&e.target.files[0]){var file=e.target.files[0];e.target.value='';restoreBackup(file)}});
 document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   if(id==='hsq'){hq=x.value;document.getElementById('hl').innerHTML=hlist();return}
