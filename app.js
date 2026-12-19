@@ -24,12 +24,12 @@ function rows(k,isT){
     return '<button type="button" class="row home-habit-row" data-a="ht" data-i="'+esc(h.id)+'" aria-label="Toggle '+esc(h.name)+'" aria-pressed="'+checked+'"'+(canTap?'':' disabled')+'><span class="ck'+(checked?' on':'')+'" aria-hidden="true"></span><span>'+esc(h.name)+'</span></button>'
   }).join('');
   if(k==='To-do')return HS.lists[k].filter(function(x){return !x.date||x.date<=dk(sel)}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span></div>'}).join('');
-  if(k==='Medicine')return HS.lists[k].filter(function(x){return x.status!=='archived'&&x.status!=='inactive'}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="Medicine|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span>'+((x.dose||x.frequency)?'<small class="med-dose">'+esc([x.dose,x.frequency].filter(Boolean).join(' · '))+'</small>':'')+'</div>'}).join('');
+  if(k==='Medicine')return HS.lists[k].filter(visibleMedicine).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="Medicine|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span>'+((x.dose||x.frequency)?'<small class="med-dose">'+esc([x.dose,x.frequency].filter(Boolean).join(' · '))+'</small>':'')+'</div>'}).join('');
   return D[k].map(function(x){if(k==='Events')return '<div class="row"><svg class="event-clock" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>'+esc(x[0])+'</span>'+(x[1]===null?'':'<em>'+tm(x[1])+'</em>')+'</div>';return '<div class="row"><span>'+esc(x[0])+'</span></div>'}).join('')
 }
 function count(k,isT){
-  if(!isT)return '0/0';var L=D[k],n=0,now=new Date(),day=dk(now),chosen=dk(sel),nowH=now.getHours()+now.getMinutes()/60;
-  L.forEach(function(x){if(k==='Events'?(x[1]!==null&&(chosen<day||(chosen===day&&x[1]<nowH))):x[1])n++});return n+'/'+L.length}
+  if(!isT)return '0/0';var L=D[k];
+  return L.filter(function(x){return k==='Events'?x[2]==='completed':x[1]}).length+'/'+L.length}
 function card(k,isT){
   var s=SEC[k],body;
   var ft='<div class="ft"><span></span><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div>';
@@ -62,19 +62,12 @@ function sectionProgress(label,done,total){
   return '<div class="hcap section-progress" role="group" aria-label="'+esc(label+': '+done+' of '+total)+'">'+
     '<span>'+sectionChart+esc(label)+' · '+done+'/'+total+'</span><div class="bar" aria-hidden="true"><i style="width:'+(total?100*done/total:0)+'%"></i></div></div>';
 }
-function listSectionProgress(k,records,day){
+function listSectionProgress(k,records,now){
   if(k==='Notes'){
     return '<div class="hcap section-progress section-count"><span>'+svg('Notes',13)+records.length+(records.length===1?' note':' notes')+'</span></div>';
   }
-  if(k==='Events'){
-    var now=new Date(), todayKey=dk(now);
-    var time=(('0'+now.getHours()).slice(-2))+':'+(('0'+now.getMinutes()).slice(-2));
-    var passed=records.filter(function(r){
-      return /^(?:[01]\d|2[0-3]):[0-5]\d/.test(r.time||'') && (day<todayKey||(day===todayKey&&r.time.slice(0,5)<time));
-    }).length;
-    return sectionProgress('Passed',passed,records.length);
-  }
-  var visible=k==='Medicine'?records.filter(function(r){return r.status!=='archived'&&r.status!=='inactive'}):records;
+  if(k==='Events')return sectionProgress('Passed',records.filter(function(r){return eventState(r,now)==='completed'}).length,records.length);
+  var visible=k==='Medicine'?records.filter(visibleMedicine):records;
   var label=k==='Groceries'?'Bought':k==='Medicine'?'Taken':'Done';
   return sectionProgress(label,visible.filter(function(r){return r.done}).length,visible.length);
 }
@@ -320,7 +313,7 @@ function fitWideScreen(){
     }else{
       var labels={'To-do':'Tasks',Events:'Schedule',Medicine:'Medicine list',Groceries:'Shopping list',Notes:'Saved notes'};
       list.append(node('h2','desktop-list-title',labels[view]||view));
-      root.querySelectorAll(':scope > .gr, :scope > .empty').forEach(function(el){move(el,list)});
+      root.querySelectorAll(':scope > .list-groups').forEach(function(el){move(el,list)});
       move(root.querySelector(':scope > [data-a="gnew"]'),date?edit:list);
       if(!date)edit.parentElement.classList.add('desktop-list-only');
     }
@@ -342,6 +335,7 @@ if(wideScreen){
 }
 function render(){
   undoWideLayout=null;
+  if((view==='Events'||view==='home')&&!listEditorOpen)eventViewStamp=eventClockStamp();
   var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):gv(view)):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
@@ -598,7 +592,7 @@ function hlist(){
   if(hf.s!=='active'){return L.length?L.map(function(h){return '<div class="hc o"><div class="hr"><div class="hm"><b>'+esc(h.name)+'</b><span>'+esc(ord(h))+' · '+esc(h.status)+'</span></div>'+chev(h)+'</div>'+exb(h)+'</div>'}).join(''):'<p class="empty">No '+hf.s+' habits.</p>'}
   var dl=L.filter(function(h){return due(h,sel)}),inc=dl.filter(function(h){var s=st(h,sel);return !s.done&&!s.sk}),com=dl.filter(function(h){var s=st(h,sel);return s.done||s.sk}),oth=L.filter(function(h){return !due(h,sel)}).map(function(h){return{h:h,next:nxt(h,sel)}}).sort(function(a,b){return (a.next?a.next.getTime():Infinity)-(b.next?b.next.getTime():Infinity)||0});
   out+='<div class="hs">'+(same(sel,today)?'Today\'s habits':'Habits for this day')+'</div>'+(inc.length?inc.map(hc).join(''):'<p class="empty">'+(dl.length?'All done.':'Nothing due.')+'</p>');
-  if(com.length)out+='<div class="hs s">Completed</div>'+com.map(hc).join('');
+  out+='<div class="hs s">Completed</div>'+(com.length?com.map(hc).join(''):'<p class="empty">Nothing completed yet.</p>');
   if(oth.length)out+='<div class="hs">Another day</div>'+oth.map(function(entry){var h=entry.h,next=nxtTxt(h,entry.next);return '<div class="hc o"><div class="hr"><div class="hm"><b>'+esc(h.name)+'</b><span>'+esc(ord(h))+(next?' · '+esc(next):'')+'</span></div>'+chev(h)+'</div>'+exb(h)+'</div>'}).join('');
   if(!L.length)out+='<p class="empty">No habits yet. Tap Add Habit to create one.</p>';
   return out}
@@ -706,21 +700,81 @@ function wact(a,i){var h=dr;
 /* --- basic sections --- */
 function f12(t){if(!t)return '';var H=+t.slice(0,2),m=t.slice(3,5);return (H%12||12)+':'+m+' '+(H>=12?'PM':'AM')}
 function isDT(k){return k==='To-do'||k==='Events'}
-function lsD(k){var L=HS.lists[k],ds=dk(sel);
+function eventState(event,now){
+  if(/^cancell?ed$/i.test(event.status||''))return 'cancelled';
+  if(!event.date)return 'open';
+  var day=dk(now);
+  if(event.date!==day)return event.date<day?'completed':'open';
+  if(!event.time)return 'open'; // All-day events pass at the next local midnight.
+  return new Date(event.date+'T'+event.time)<=now?'completed':'open'
+}
+function eventRecords(day){
+  return HS.lists.Events.filter(function(x){return !x.date||x.date===day}).sort(function(a,b){
+    return (a.time||'99').localeCompare(b.time||'99')
+  })
+}
+function visibleMedicine(x){return x.status!=='archived'&&x.status!=='inactive'}
+function tasksByDate(a,b){
+  return (a.date||'').localeCompare(b.date||'')||(a.time||'99').localeCompare(b.time||'99')
+}
+function lsD(k){
+  var L=HS.lists[k],ds=dk(sel);
   if(k==='Groceries')return L.filter(function(x){return !x.done}).map(function(x){return x.name});
   if(k==='Notes')return L.map(function(x){return x.name});
-  if(k==='Medicine')return L.filter(function(x){return x.status!=='archived'&&x.status!=='inactive'}).map(function(x){return [x.name,x.done?1:0]});
-  var f=L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1});
-  if(k==='Events')return f.map(function(x){return [x.name,/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.time||'')?+x.time.slice(0,2)+(+x.time.slice(3,5))/60:null]});
-  return f.map(function(x){return [x.name,x.done?1:0]})}
+  if(k==='Medicine')return L.filter(visibleMedicine).map(function(x){return [x.name,x.done?1:0]});
+  if(k==='Events'){
+    var now=new Date();
+    return eventRecords(ds).map(function(x){return [x.name,x.time?Number(x.time.slice(0,2))+Number(x.time.slice(3,5))/60:null,eventState(x,now)]})
+  }
+  return L.filter(function(x){return !x.date||x.date<=ds}).sort(tasksByDate).map(function(x){return [x.name,x.done?1:0]})
+}
 function real(k){return k==='Habits'?HS.habits.length>0:!!(HS.lists[k]&&HS.lists[k].length)}
+var EVENT_CLOCK='<svg class="event-clock" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+function groupRow(k,x,state){
+  var done=state==='completed'||(state==='upcoming'&&!!x.done),toggle=k!=='Events'&&state!=='inactive',key=esc(k+'|'+x.id);
+  var indicator=toggle?'<button type="button" class="gk'+(done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+done+'">'+(done?checkedCircle():'')+'</button>':k==='Events'?(done?'<span class="passed-mark">'+checkedCircle()+'</span>':EVENT_CLOCK):'';
+  var date=k==='To-do'&&x.date&&x.date!==dk(sel)?pd(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+  var detail=[date,x.time?f12(x.time):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.quantity].filter(Boolean).join(' · ');
+  return '<div class="gr" data-state="'+state+'">'+indicator+
+    '<div class="hm"><b>'+esc(x.name)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div>'+
+    (toggle&&done?'<button type="button" class="un list-undo" data-a="gt" data-i="'+key+'" aria-label="Undo '+esc(x.name)+'">Undo</button>':'')+
+    '<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="Edit">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+key+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'
+}
+function listGroup(k,label,state,items,empty){
+  return '<section class="list-group" aria-label="'+esc(label)+'" data-group="'+state+'"><h2 class="hs'+(state==='completed'?' s':'')+'">'+esc(label)+'</h2>'+
+    (items.length?items.map(function(x){return groupRow(k,x,state)}).join(''):'<p class="empty">'+esc(empty)+'</p>')+'</section>'
+}
 function gv(k){
-  var L=HS.lists[k],ds=dk(sel),dt=isDT(k),s=SEC[k],f=dt?L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1}):L;
+  var L=HS.lists[k],ds=dk(sel),now=new Date(),isToday=ds===dk(now),f=L;
   var subtitle={'To-do':'Tasks due by this day',Events:'Events for this day',Medicine:'Your medicine list',Groceries:'Your shopping list',Notes:'Your notes'}[k];
-  var dp=dt?dpanel():'';
-  var rows=f.length?f.map(function(x){return '<div class="gr" style="background:'+s.c+'">'+(k==='Events'?'':'<button class="gk'+(x.done?' on':'')+'" style="--ac:'+s.a+'" data-a="gt" data-i="'+k+'|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'">'+(x.done?checkedCircle():'')+'</button>')+'<div class="hm"><b style="font-size:16px;'+(x.done?'text-decoration:line-through;color:var(--mut)':'')+'">'+esc(x.name)+'</b>'+(x.time?'<span>'+esc(f12(x.time))+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+(x.quantity?'<span>'+esc(x.quantity)+'</span>':'')+'</div><button class="hv" data-a="ge" data-i="'+k+'|'+esc(x.id)+'" aria-label="Edit">✎</button><button class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+k+'|'+esc(x.id)+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'}).join(''):'<p class="empty">Nothing here yet.</p>';
-  return listSectionStart(k)+sectionHeader(k,subtitle,listSectionProgress(k,f,ds))+dp+rows+
-    '<button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
+  var heading={'To-do':isToday?'Tasks due by today':'Tasks due by this day',Events:isToday?'Upcoming today':'Scheduled',Medicine:'To take',Groceries:'To buy',Notes:'Active notes'}[k];
+  var open=[],completed=[],later=[],other=[];
+  if(k==='To-do'){
+    later=L.filter(function(x){return x.date&&x.date>ds}).sort(tasksByDate);
+    f=L.filter(function(x){return !x.date||x.date<=ds}).sort(tasksByDate)
+  }else if(k==='Events')f=eventRecords(ds);
+  f.forEach(function(x){
+    var state=k==='Events'?eventState(x,now):k==='Medicine'&&!visibleMedicine(x)?'inactive':x.done?'completed':'open';
+    if(state==='completed')completed.push(x);
+    else if(state==='inactive'||state==='cancelled')other.push(x);
+    else open.push(x)
+  });
+  var groups=listGroup(k,heading,'open',open,k==='Events'?'No upcoming events for this day.':'Nothing pending.')+
+    listGroup(k,'Completed','completed',completed,'Nothing completed yet.');
+  if(later.length)groups+=listGroup(k,'Upcoming tasks','upcoming',later,'');
+  if(other.length)groups+=listGroup(k,k==='Events'?'Cancelled':'Inactive',k==='Events'?'cancelled':'inactive',other,'');
+  return listSectionStart(k)+sectionHeader(k,subtitle,listSectionProgress(k,f,now))+(isDT(k)?dpanel():'')+
+    '<div class="list-groups">'+groups+'</div><button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
+}
+// Re-check the visible schedule as time passes or the app returns from the background.
+// Never change stored records, interrupt an editor, or close a pending delete confirmation.
+var eventViewStamp='';
+function eventClockStamp(){
+  var now=new Date(),ds=dk(sel);
+  return dk(now)+'|'+eventRecords(ds).map(function(x){return eventState(x,now)}).join(',')
+}
+function refreshEventClock(){
+  if((view==='Events'||view==='home')&&!listEditorOpen&&!dar&&document.visibilityState!=='hidden'&&eventClockStamp()!==eventViewStamp)render()
 }
 var LIST_ITEM_KIND={'To-do':'task',Events:'event',Medicine:'medicine',Groceries:'item',Notes:'note'};
 function listSectionStart(k,extra){
@@ -885,6 +939,13 @@ document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 render();
 window.__praxisStarted=true;
+if(typeof window.setTimeout==='function'){
+  (function scheduleEventClock(){
+    window.setTimeout(function(){refreshEventClock();scheduleEventClock()},60000-Date.now()%60000+50)
+  })();
+  document.addEventListener('visibilitychange',refreshEventClock);
+  window.addEventListener('pageshow',refreshEventClock)
+}
 checkStorageProtection();
 
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(function(){})})}

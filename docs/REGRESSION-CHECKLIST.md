@@ -48,6 +48,7 @@ python tests/wizard-review.py
 python tests/habits-colors.py
 python tests/wide-layout.py
 python tests/section-palettes.py
+python tests/section-completion.py
 python tests/browser-smoke.py --url https://salimek.github.io/Daywell/
 ```
 
@@ -78,3 +79,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - To-do, Events, Medicine, Groceries, and Notes open dedicated Add and Edit screens. Lists and calendars are absent while editing. Back discards unsaved input, Save returns to the section, and dated sections keep the selected day. Verify field values, blank-name validation, and desktop resizing without losing a draft.
 
 - Checked items inside To-do, Medicine, Groceries, and Notes reuse the green Habits check-in-circle. Home To-do and Medicine use the same compact tick as Home Habits. Unchecked states, Events clocks, and the hiding of purchased Grocery chips on Home stay unchanged.
+
+- Main section lists show open items before Completed, with a green check and Undo for manual lists. To-do future tasks are separate from items due by the selected day; inactive medicine is excluded from completion counts. Events auto-group and turn green at their local start time (end of the date for untimed events); cancelled events remain separate, undated events never auto-complete, and clock changes must not write stored data or erase an editor draft.

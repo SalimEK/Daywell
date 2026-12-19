@@ -916,10 +916,6 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .sv[data-section] .gk:not(.on) {border-color:var(--section-accent);box-shadow:none}
 #app > .sv[data-section] .gk.on {display:grid;place-items:center;background:transparent;border:0}
 #app > .sv[data-section] .gk.on svg {display:block;width:100%;height:100%}
-#app > .sv[data-section]:not([data-section="Notes"]) .gr:has(.gk.on) {
-  background:#f9fbfa!important;border-color:#e0eae4;border-left-color:#83a993;
-}
-#app > .sv[data-section] .gr:has(.gk.on) .hm b {text-decoration:none!important;color:#21394e!important}
 #app > .sv[data-section] .wc {
   background:#fcfdff;border-color:var(--section-line);border-top-color:var(--section-edge);box-shadow:0 5px 13px rgba(47,56,77,.07);
 }
@@ -985,3 +981,17 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .sv .list-open {margin-top:16px}
 #app.wide-view .desktop-list-only {grid-template-columns:minmax(0,1fr)}
 #app.wide-view .desktop-list-only > .desktop-editor:empty {display:none}
+
+/* Use the Habits list hierarchy on the other sections. */
+#app .list-group > .hs { margin:14px 0 8px; }
+#app .list-group > .empty { margin:0 0 10px; }
+#app .list-group .gr .hm { min-width:0; overflow-wrap:anywhere; }
+#app .list-group .gr .hm b { font-size:16px; }
+#app .list-group .gr :is(.passed-mark,.event-clock) { flex:none; color:var(--section-accent); }
+#app .list-group .gr .passed-mark svg { display:block; }
+#app .list-group .gr .list-undo { color:#397153; font-size:13px; min-height:32px; padding:4px 2px; }
+#app > .sv[data-section] .gr[data-state="completed"] {
+  background:#f9fbfa!important;border-color:#e0eae4;border-left-color:#83a993;
+}
+#app > .sv[data-section] .gr[data-state="completed"] .hm b { color:#21394e; }
+#app > .sv[data-section] .gr[data-state="upcoming"] { border-left-color:#d49a7b; }

@@ -59,9 +59,9 @@ with sync_playwright() as p:
                 scope=q.locator('.sv[data-section="'+name+'"]')
                 assert scope.locator('.gr').count()>0
                 for row in scope.locator('.gr').all():
-                    done = name != 'Notes' and row.locator('.gk.on').count()>0
+                    state = row.get_attribute('data-state')
                     assert row.evaluate('e=>getComputedStyle(e).borderLeftWidth')==width
-                    assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==('rgb(131, 169, 147)' if done else border)
+                    assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==('rgb(131, 169, 147)' if state=='completed' else 'rgb(212, 154, 123)' if state=='upcoming' else border)
 
 
             bright,dark=sorted((luminance(fill),luminance(fg)),reverse=True)
