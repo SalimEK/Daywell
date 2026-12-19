@@ -57,3 +57,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Responsive Home: keep four rows and existing spacing on tall phones. Shorter viewports tighten gaps, then show three complete rows at 870px or less; lists and arrows still reach the remaining items. At 310px wide or less, stack cards with page scrolling. Check resizing without reload and allow page scrolling on very short screens.
 
 - Settings sample items: nothing is seeded on launch. Explicitly adding samples populates all six sections on this device without changing existing records or duplicating matching entries. Confirm Medicine starts hidden, sample events are dated today, and reloading preserves the saved state.
+
+- Simpler Home cards: remove row and grocery-pill outlines only on Home. Keep names and event times navy, calendar actions slate, and all click targets, visible row counts, scroll affordances, and Medicine privacy intact.

@@ -689,3 +689,24 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 @media (max-width: 310px) and (max-height: 870px) {
   #app.fit > .grid { grid-auto-rows: 139px; }
 }
+
+/* Calm Home cards: retain the actual click targets and list geometry. */
+#app.fit .grid .card .row,
+#app.fit .notes-card .nl .row,
+#app.fit .groceries-card .chips .chip {
+  border-color:transparent;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+#app.fit .grid .card .row em,
+#app.fit .grid .card .row .med-dose,
+#app.fit .groceries-card .chips .chip { color: var(--ink); }
+#app.fit .dp .lk button { color:#395574; }
+#app.fit .dp .lk button:focus-visible { outline:2px solid #395574; outline-offset:1px; }
+#app.fit .grid .card button.row:focus-visible,
+#app.fit .groceries-card button.chip:focus-visible {
+  outline:2px solid var(--cd);
+  outline-offset:-2px;
+}
+#app.fit .groceries-card .chips { column-gap:4px; padding-inline-start:5px; }
+#app.fit .groceries-card .chips .chip { padding-inline:5px; }

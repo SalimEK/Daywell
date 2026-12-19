@@ -25,6 +25,14 @@ with sync_playwright() as p:
       }
       render();
     }""")
+    assert page.evaluate("""()=>{
+       const style=s=>getComputedStyle(document.querySelector(s));
+       return ['#l-Habits .row','#l-Events .row','#l-Notes .row','#l-Groceries .chip']
+         .every(s=>style(s).backgroundImage==='none'&&style(s).borderTopColor==='rgba(0, 0, 0, 0)')
+         && style('#l-Events .row em').color===style('#l-Groceries .chip').color
+         && style('.fit .dp .lk button').color==='rgb(57, 85, 116)'
+         && style('#l-Groceries .chip').paddingInlineStart==='5px';
+    }""")
     events = []
     page.on('pageerror', lambda error: events.append(str(error)))
     listbox = page.locator('#l-Habits')
@@ -82,6 +90,9 @@ with sync_playwright() as p:
     layout(290,700,1,3,80)
     layout(430,932,2,4,111,True)
     arrow.wait_for(state='hidden')
+    old=page.locator('#l-Groceries .chip').count()
+    page.locator('#l-Groceries .chip').first.click()
+    assert page.locator('#l-Groceries .chip').count()==old-1
     assert not events, events
     context.close()
     browser.close()
