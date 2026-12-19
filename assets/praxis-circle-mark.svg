@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148"><defs><linearGradient id="paper" x2="0%" y2="100%"><stop stop-color="#cbdef7"/><stop offset="1" stop-color="#edf4fc"/></linearGradient>
+<linearGradient id="night" x2="100%" y2="100%"><stop stop-color="#5d80a8"/><stop offset="1" stop-color="#243e5e"/></linearGradient>
+<linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="106"><stop stop-color="#fff"/><stop offset=".4" stop-color="#eff6ff"/><stop offset="1" stop-color="#b7cce2"/></linearGradient>
+<linearGradient id="word" gradientUnits="userSpaceOnUse" x1="0" y1="740" x2="0" y2="0"><stop stop-color="#fff"/><stop offset=".43" stop-color="#f8fbff"/><stop offset="1" stop-color="#a7b6c8"/></linearGradient></defs><rect width="148" height="148" rx="32" fill="url(#night)"/>
+<rect x="1" y="1" width="146" height="146" rx="31" fill="none" stroke="#b7cce2" stroke-opacity=".4"/>
+<circle cx="74" cy="74" r="61" fill="none" stroke="#b0c7e0" stroke-width="4.8"/>
+<path d="M37 105H49Q55 105 55 99V87Q55 81 61 81H87Q93 81 93 75V63Q93 57 99 57H110" fill="none" stroke="#162e4d" stroke-width="14" stroke-linecap="round" transform="translate(0 2)"/>
+<path d="M37 105H49Q55 105 55 99V87Q55 81 61 81H87Q93 81 93 75V63Q93 57 99 57H110" fill="none" stroke="url(#pearl)" stroke-width="11" stroke-linecap="round"/>
+<circle cx="37" cy="105" r="6.4" fill="#bed1e5"/>
+<circle cx="74" cy="81" r="6.5" fill="#ffffff" stroke="#9ab1cb" stroke-width="1"/>
+<circle cx="110" cy="57" r="7.8" fill="#45688d" stroke="#f1f6fc" stroke-width="3.9"/></svg>

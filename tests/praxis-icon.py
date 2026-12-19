@@ -35,16 +35,16 @@ with sync_playwright() as play:
         if width == 430:
             notes = page.locator('.notes-card').bounding_box()
             assert notes['y'] + notes['height'] <= 898, notes
-            assert page.locator('link[rel=apple-touch-icon]').get_attribute('href')=='./assets/praxis-icon-180.png'
+            assert page.locator('link[rel=apple-touch-icon]').get_attribute('href')=='./assets/praxis-circle-icon-180.png'
             manifest = page.evaluate("fetch('./manifest.webmanifest').then(r=>r.json())")
             assert manifest['scope'] == manifest['start_url'] == './'
-            for p,n in [('./assets/praxis-icon-180.png',180),*((i['src'],int(i['sizes'].split('x')[0])) for i in manifest['icons'])]:
+            for p,n in [('./assets/praxis-circle-icon-180.png',180),*((i['src'],int(i['sizes'].split('x')[0])) for i in manifest['icons'])]:
                 assert page.evaluate("""(src)=>new Promise((success,failure)=>{const im=new Image();im.onload=()=>success([im.naturalWidth,im.naturalHeight]);im.onerror=failure;im.src=src})""",p)==[n,n]
             page.evaluate('navigator.serviceWorker.ready.then(()=>true)')
             page.reload(wait_until='domcontentloaded')
             page.wait_for_function('!!navigator.serviceWorker.controller')
             assert page.evaluate("""caches.keys().then(async keys=> {
-                for(const key of keys) if(key.startsWith('daywell-shell:') && await (await caches.open(key)).match(new URL('./assets/praxis-mark.svg',location.href))) return true;
+                for(const key of keys) if(key.startsWith('daywell-shell:') && await (await caches.open(key)).match(new URL('./assets/praxis-circle-mark.svg',location.href))) return true;
                 return false;
             })""")
         context.close()
