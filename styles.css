@@ -710,3 +710,14 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 }
 #app.fit .groceries-card .chips { column-gap:4px; padding-inline-start:5px; }
 #app.fit .groceries-card .chips .chip { padding-inline:5px; }
+
+/* A consistent reading weight for Home items, without changing their size. */
+#app.fit .grid .card .row > span:not(.ck),
+#app.fit .notes-card .nl .row > span,
+#app.fit .grid .card .row em,
+#app.fit .grid .card .row .med-dose,
+#app.fit .groceries-card .chips .chip {
+  font-weight:500;
+  -webkit-text-stroke:.13px currentColor;
+}
+#app.fit .groceries-card .chips .chip { font-family:inherit; }

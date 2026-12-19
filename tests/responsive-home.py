@@ -33,6 +33,11 @@ with sync_playwright() as p:
          && style('.fit .dp .lk button').color==='rgb(57, 85, 116)'
          && style('#l-Groceries .chip').paddingInlineStart==='5px';
     }""")
+    assert page.evaluate("""() => {
+      return ['#l-Habits .row span:not(.ck)','#l-To-do .row span','#l-Events .row span',
+        '#l-Events .row em','#l-Groceries .chip','#l-Notes .row span'].every(s=>
+          getComputedStyle(document.querySelector(s)).fontWeight==='500');
+    }""")
     events = []
     page.on('pageerror', lambda error: events.append(str(error)))
     listbox = page.locator('#l-Habits')
