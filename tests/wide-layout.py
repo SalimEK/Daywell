@@ -61,6 +61,8 @@ with sync_playwright() as p:
         assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
         home()
     q.locator('.hd[data-go="To-do"]').click()
+    q.locator('[data-a=gnew]').click()
+    expect(q.locator('#list-editor-form')).to_be_visible()
     q.locator('#gn').fill('Desktop resize draft')
     q.locator('#gb').fill('Text remains while resizing')
     for width in (999,1000,700,1240):

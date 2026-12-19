@@ -111,6 +111,24 @@ with sync_playwright() as play:
     for section in SECTIONS:
         go(page, section)
         title = 'QA ' + section
+        assert page.locator('#gn').count() == 0
+        if section in ('To-do','Events'):
+            page.get_by_role('button', name='Next day').click()
+            selected_date = page.locator('#dpick').input_value()
+        act(page, 'gnew', section)
+        assert page.locator('#list-editor-form').count() == 1 and section_rows(page).count() == 0
+        if section in ('To-do','Events'):
+            assert page.locator('#gdte').input_value() == selected_date
+        # Back discards a draft without a write.
+        field(page, '#gn', 'QA unsaved draft')
+        act(page, 'gx')
+        assert page.locator('#gn').count() == 0
+        assert page.get_by_text('QA unsaved draft', exact=True).count() == 0
+        act(page, 'gnew', section)
+        assert page.locator('#gn').input_value() == ''
+        field(page, '#gn', '   ')
+        act(page, 'ga', section)
+        assert page.get_by_role('alert').filter(has_text='Enter a').is_visible()
         field(page, '#gn', title)
         if section in ('Medicine', 'Events'):
             field(page, '#gt', '08:00')
@@ -120,6 +138,8 @@ with sync_playwright() as play:
             field(page, '#gb', 'QA details')
         act(page, 'ga', section)
         assert title in section_rows(page).first.inner_text()
+        if section in ('To-do','Events'):
+            assert page.locator('#dpick').input_value() == selected_date
         act(page, 'ge')
         field(page, '#gn', title + ' revised')
         act(page, 'ga', section)
@@ -127,12 +147,15 @@ with sync_playwright() as play:
         if section != 'Events':
             act(page, 'gt')
             assert section_rows(page).first.locator('.gk.on').count() == 1
+        act(page, 'gnew', section)
         field(page, '#gn', 'QA item to delete')
         act(page, 'ga', section)
         doomed = section_rows(page).filter(has_text='QA item to delete')
         doomed.get_by_role('button', name='Delete', exact=True).click()
         doomed.get_by_role('button', name='Delete', exact=True).click()
         assert doomed.count() == 0
+        if section in ('To-do','Events'):
+            page.get_by_role('button', name='Today', exact=True).click()
         go(page, 'Home')
     assert page.get_by_text('QA Medicine revised', exact=True).count() == 0
     page.get_by_role('button', name='Show', exact=True).click()

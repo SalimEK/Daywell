@@ -74,3 +74,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Match the 2px Home stripe thickness on colored section and wizard borders without changing their hue.
 
 - Wizard panel and field accents match the blue edge on due Habits rows. Heading labels have no separate colored line; selected frequency keeps its blush fill and checkmark.
+
+- To-do, Events, Medicine, Groceries, and Notes open dedicated Add and Edit screens. Lists and calendars are absent while editing. Back discards unsaved input, Save returns to the section, and dated sections keep the selected day. Verify field values, blank-name validation, and desktop resizing without losing a draft.

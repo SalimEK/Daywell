@@ -300,7 +300,7 @@ function fitWideScreen(){
       }else move(cards[1],second);
       move(cards[0],first);
     }
-  }else{
+  }else if(!listEditorOpen){
     var root=app.querySelector(':scope > .sv')||app,head=root.querySelector(':scope > .section-header');
     if(!head)return;
     var list=node('div',view==='Habits'||LK.indexOf(view)>=0?'desktop-list':'desktop-editor');
@@ -318,7 +318,8 @@ function fitWideScreen(){
       var labels={'To-do':'Tasks',Events:'Schedule',Medicine:'Medicine list',Groceries:'Shopping list',Notes:'Saved notes'};
       list.append(node('h2','desktop-list-title',labels[view]||view));
       root.querySelectorAll(':scope > .gr, :scope > .empty').forEach(function(el){move(el,list)});
-      move(root.querySelector(':scope > .wc'),edit);
+      move(root.querySelector(':scope > [data-a="gnew"]'),date?edit:list);
+      if(!date)edit.parentElement.classList.add('desktop-list-only');
     }
   }
   app.classList.add('wide-view');
@@ -338,13 +339,13 @@ if(wideScreen){
 }
 function render(){
   undoWideLayout=null;
-  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?gv(view):placeholder(view);
+  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):gv(view)):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
   fitWideScreen();
   if(view==='home')refreshHomeOverflow();
   else document.querySelectorAll('.list, .home-tail').forEach(upd);
-  document.title=view==='home'?'Praxis':'Praxis · '+view}
+  document.title=view==='home'?'Praxis':'Praxis · '+(listEditorOpen?listEditorTitle(view):view)}
 function renderAtTop(){
   var currentView=view,currentStep=wst,active=document.activeElement;
   if(active&&typeof active.blur==='function')active.blur();
@@ -365,9 +366,9 @@ if(typeof window.addEventListener==='function')window.addEventListener('resize',
 });
 document.addEventListener('scroll',function(e){if(e.target.classList&&(e.target.classList.contains('list')||e.target.classList.contains('home-tail')))upd(e.target)},true);
 document.addEventListener('click',function(e){
-  var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){editListId=null;view=h.dataset.go;render();window.scrollTo(0,0)}}return}
+  var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){editListId=null;listEditorOpen=false;view=h.dataset.go;render();window.scrollTo(0,0)}}return}
   var d=t.dataset;
-  if(d.go){if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
+  if(d.go){if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){sel=today;render()}
@@ -379,7 +380,7 @@ document.addEventListener('change',function(e){if(e.target.id==='dpick'&&e.targe
 /* ===== Habits + basic sections ===== */
 // Compatibility identifiers: keep existing device records and backup files readable.
 var BACKUP_APP='Daywell';
-var SK='daywell_v4',PK=SK+'_pre_restore',BK=SK+'_backup_copy',LK=['To-do','Events','Medicine','Groceries','Notes'],editListId=null;
+var SK='daywell_v4',PK=SK+'_pre_restore',BK=SK+'_backup_copy',LK=['To-do','Events','Medicine','Groceries','Notes'],editListId=null,listEditorOpen=false;
 var HS=freshStore(),hbad=false,hq='',hf={c:'',t:'',s:'active'},hfo=false,dr=null,wst=1,editId=null,hdet=null,wmsg='',dar=null;
 var committedRaw=null,committedState=JSON.stringify(HS),storageIssue='',pendingBackup='',recoveryRaw=null,recoveryKey=SK;
 function failWrite(message){
@@ -714,26 +715,78 @@ function gv(k){
   var L=HS.lists[k],ds=dk(sel),dt=isDT(k),s=SEC[k],f=dt?L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1}):L;
   var subtitle={'To-do':'Tasks due by this day',Events:'Events for this day',Medicine:'Your medicine list',Groceries:'Your shopping list',Notes:'Your notes'}[k];
   var dp=dt?dpanel():'';
-  var editing=editListId?L.find(function(x){return x.id===editListId}):null;
   var rows=f.length?f.map(function(x){return '<div class="gr" style="background:'+s.c+'">'+(k==='Events'?'':'<button class="gk'+(x.done?' on':'')+'" style="--ac:'+s.a+'" data-a="gt" data-i="'+k+'|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'"></button>')+'<div class="hm"><b style="font-size:16px;'+(x.done?'text-decoration:line-through;color:var(--mut)':'')+'">'+esc(x.name)+'</b>'+(x.time?'<span>'+esc(f12(x.time))+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+(x.quantity?'<span>'+esc(x.quantity)+'</span>':'')+'</div><button class="hv" data-a="ge" data-i="'+k+'|'+esc(x.id)+'" aria-label="Edit">✎</button><button class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+k+'|'+esc(x.id)+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'}).join(''):'<p class="empty">Nothing here yet.</p>';
-  var form='<div class="wc" style="margin-top:12px"><h3>'+(editing?'Edit ':'Add ')+(k==='Notes'?'note':k==='Groceries'?'item':k==='To-do'?'task':k==='Events'?'event':'medicine')+'</h3><input id="gn" maxlength="80" placeholder="'+(k==='Notes'?'Title':'Name')+'" aria-label="Name" value="'+esc(editing?editing.name:'')+'">'+(dt?'<label for="gdte" class="hp" style="display:block;margin-top:10px">Date</label><input id="gdte" type="date" value="'+esc(editing?editing.date:dk(sel))+'">':'')+(k==='Events'||k==='Medicine'?'<label for="gt" class="hp" style="display:block;margin-top:10px">Time (optional)</label><input id="gt" type="time" value="'+esc(editing?editing.time:'')+'">':'')+(k==='Groceries'?'<label for="gq" class="hp" style="display:block;margin-top:10px">Quantity (optional)</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(editing?editing.quantity:'')+'">':'')+(k==='Medicine'?'<label for="gq" class="hp" style="display:block;margin-top:10px">Dose / frequency</label><input id="gq" placeholder="e.g. 1 tablet · Daily" value="'+esc(editing?([editing.dose,editing.frequency].filter(Boolean).join(' · ')):'')+'">':'')+(k==='Notes'||k==='To-do'?'<textarea id="gb" rows="3" placeholder="Details / notes" aria-label="Details" style="width:100%;margin-top:10px;font:inherit;padding:12px;border:1.5px solid #dcdcec;border-radius:14px">'+esc(editing?editing.body:'')+'</textarea>':'')+'<button class="add" style="margin:12px 0 0" data-a="ga" data-i="'+k+'">'+(editing?'Save changes':'Add')+'</button>'+(editing?'<button class="bk" data-a="gx">Cancel edit</button>':'')+'</div>';
-  return '<div class="sv" data-section="'+esc(k)+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'">'+sectionHeader(k,subtitle,listSectionProgress(k,f,ds))+dp+rows+form+'</div>'
+  return listSectionStart(k)+sectionHeader(k,subtitle,listSectionProgress(k,f,ds))+dp+rows+
+    '<button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
 }
+var LIST_ITEM_KIND={'To-do':'task',Events:'event',Medicine:'medicine',Groceries:'item',Notes:'note'};
+function listSectionStart(k,extra){
+  var s=SEC[k];
+  return '<div class="sv'+(extra?' '+extra:'')+'" data-section="'+esc(k)+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'">'
+}
+function listEditorTitle(k){return (editListId?'Edit ':'New ')+LIST_ITEM_KIND[k]}
+function listEditor(k){
+  var editing=editListId?HS.lists[k].find(function(x){return x.id===editListId}):null;
+  var x=editing||{},title=listEditorTitle(k),nameLabel=k==='Notes'?'Title':'Name';
+  var dose=[x.dose,x.frequency].filter(Boolean).join(' · ');
+  return listSectionStart(k,'list-editor')+
+    '<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>'+esc(k)+'</p></header>'+
+    '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
+    '<label for="gn">'+nameLabel+'</label><input id="gn" maxlength="80" required placeholder="'+nameLabel+'" value="'+esc(x.name||'')+'">'+
+    (isDT(k)?'<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'">':'')+
+    (k==='Events'||k==='Medicine'?'<label for="gt">Time <span>(optional)</span></label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
+    (k==='Groceries'?'<label for="gq">Quantity <span>(optional)</span></label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
+    (k==='Medicine'?'<label for="gq">Dose / frequency</label><input id="gq" placeholder="e.g. 1 tablet · Daily" value="'+esc(dose)+'">':'')+
+    (k==='Notes'||k==='To-do'?'<label for="gb">Details <span>(optional)</span></label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
+    '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
+    '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div></form></div>'
+}
+function focusListScreen(id){
+  var target=document.getElementById(id);
+  if(target&&typeof target.focus==='function')target.focus({preventScroll:true})
+}
+function listEditorError(message){
+  var err=document.getElementById('list-editor-error');
+  if(err){err.hidden=false;err.textContent=message}
+}
+document.addEventListener('submit',function(e){
+  if(e.target.id!=='list-editor-form')return;
+  e.preventDefault();
+  if(listEditorOpen)gact('ga',view)
+});
 function gact(a,i){
- var p=(i||'').split('|'),k=p[0]||view,L=HS.lists[k]||[];
+ var p=(i||'').split('|'),k=p[0]||view;
+ if(LK.indexOf(k)<0)return;
+ var L=HS.lists[k];
  if(a==='gt'){L.forEach(function(x){if(x.id===p[1])x.done=!x.done})}
  else if(a==='gd'){if(dar===p[1]){HS.lists[k]=L.filter(function(x){return x.id!==p[1]});dar=null}else{dar=p[1];render();return}}
- else if(a==='ge'){editListId=p[1];render();return}
- else if(a==='gx'){editListId=null;render();return}
+ else if(a==='gnew'||a==='ge'){
+  if(view!==k||listEditorOpen||(a==='ge'&&!L.some(function(x){return x.id===p[1]})))return;
+  editListId=a==='ge'?p[1]:null;listEditorOpen=true;dar=null;renderAtTop();focusListScreen('list-editor-title');return
+ }
+ else if(a==='gx'){
+  editListId=null;listEditorOpen=false;renderAtTop();focusSectionAdd();return
+ }
  else if(a==='ga'){
-  var n=document.getElementById('gn').value.trim();if(!n)return;
+  if(!listEditorOpen||view!==k)return;
+  var input=document.getElementById('gn'),n=input.value.trim();
+  if(!n){listEditorError('Enter a '+(k==='Notes'?'title':'name')+'.');input.focus();return}
   var t=document.getElementById('gt'),b=document.getElementById('gb'),dt=document.getElementById('gdte'),q=document.getElementById('gq'),old=editListId?L.find(function(x){return x.id===editListId}):null;
-  var item={id:old?old.id:uid(),name:n,time:t?t.value:(old?old.time||'':''),body:b?b.value.trim():(old?old.body||'':''),date:dt?dt.value:(isDT(k)?dk(sel):''),done:old?old.done:false};
-  if(old){item=Object.assign({},old,item);HS.lists[k]=L.map(function(x){return x.id===editListId?item:x})}else L.push(item);
-  if(q){if(k==='Groceries')item.quantity=q.value.trim();if(k==='Medicine')item.dose=q.value.trim()}
-  editListId=null;
+  var item={id:old?old.id:uid(),name:n,time:t?t.value:(old?old.time||'':''),body:b?b.value.trim():(old?old.body||'':''),date:dt?dt.value:(old?old.date||'':''),done:old?old.done:false};
+  if(old)item=Object.assign({},old,item);
+  if(q&&k==='Groceries')item.quantity=q.value.trim();
+  if(q&&k==='Medicine'&&(!old||q.value.trim()!==[old.dose,old.frequency].filter(Boolean).join(' · '))){
+    item.dose=q.value.trim();delete item.frequency
+  }
+  HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
+  if(!hsave()){listEditorError(storageIssue);return}
+  editListId=null;listEditorOpen=false;renderAtTop();focusSectionAdd();return
  }else return;
  hsave();render()
+}
+function focusSectionAdd(){
+  var button=document.querySelector?.('#app [data-a="gnew"]');
+  if(button)button.focus({preventScroll:true})
 }
 /* --- Becoming: local weekly review --- */
 var reviewOffset=0,reviewMessage='';
@@ -817,7 +870,7 @@ function reviewAct(a){
 /* --- wiring --- */
 document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!t.dataset.a)return;var a=t.dataset.a,i=t.dataset.i;
   if(a!=='hdel'&&a!=='gd'&&dar)dar=null;
-  if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1)gact(a,i);else if(view==='Settings')settingsAct(a);else if(view==='Becoming')reviewAct(a);else if(view==='home'){if(a==='ht')act('homeTick',i);else gact(a,i)}});
+  if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1){if(a!=='ga')gact(a,i)}else if(view==='Settings')settingsAct(a);else if(view==='Becoming')reviewAct(a);else if(view==='home'){if(a==='ht')act('homeTick',i);else gact(a,i)}});
 document.addEventListener('change',function(e){if(e.target.id==='restore'&&e.target.files&&e.target.files[0]){var file=e.target.files[0];e.target.value='';restoreBackup(file)}});
 document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   if(id==='hsq'){hq=x.value;document.getElementById('hl').innerHTML=hlist();return}

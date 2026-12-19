@@ -45,7 +45,7 @@ with sync_playwright() as p:
             width=entry.evaluate("e=>getComputedStyle(e.closest('.card')).borderTopWidth")
             assert width=="2px"
             entry.click()
-            button=q.locator('[data-a=new]' if name=='Habits' else '[data-a=ga]')
+            button=q.locator('[data-a=new]' if name=='Habits' else '[data-a=gnew]')
             fg,fill=button.evaluate('e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]')
             assert fill==f"rgb({tints[name]})", (name,fill,border)
             assert button.evaluate("e=>e.getBoundingClientRect().height")>=44
@@ -62,11 +62,7 @@ with sync_playwright() as p:
                     done = name != 'Notes' and row.locator('.gk.on').count()>0
                     assert row.evaluate('e=>getComputedStyle(e).borderLeftWidth')==width
                     assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==('rgb(131, 169, 147)' if done else border)
-                assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopColor')==border
-                assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopWidth')==width
-                for field in scope.locator('.wc input').all():
-                    assert field.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
-                    assert field.evaluate('e=>getComputedStyle(e).borderLeftWidth')==width
+
 
             bright,dark=sorted((luminance(fill),luminance(fg)),reverse=True)
             assert (bright+.05)/(dark+.05)>=4.5,(name,fg,fill)
@@ -80,9 +76,22 @@ with sync_playwright() as p:
                 ring=q.locator('.gr .gk:not(.on)').first
                 assert ring.evaluate('e=>[getComputedStyle(e).borderColor,getComputedStyle(e).boxShadow]')==['rgb(165, 130, 54)','none']
             assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            if name != 'Habits':
+                assert scope.locator('#list-editor-form').count()==0
+                button.click()
+                assert scope.locator('#list-editor-form').count()==1
+                assert scope.locator('.gr').count()==0
+                assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopColor')==border
+                assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopWidth')==width
+                for field in scope.locator('.wc :is(input,textarea)').all():
+                    assert field.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
+                    assert field.evaluate('e=>getComputedStyle(e).borderLeftWidth')==width
+                assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                scope.locator('[data-a=gx]').click()
             home()
     assert q.evaluate("localStorage.getItem('daywell_v4')")==initial
     q.locator('.hd[data-go=Notes]').click()
+    q.locator('[data-a=gnew]').click()
     q.locator('#gn').fill('Gold preview test note')
     q.locator('[data-a=ga]').click()
     q.get_by_text('Gold preview test note',exact=True).wait_for()
