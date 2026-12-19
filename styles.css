@@ -470,9 +470,17 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .fit .grid { grid-template-rows: repeat(2, 170px); gap: 10px; }
 .fit .grid + .home-card-spacer { height: var(--home-wide-gap) !important; flex: none; }
 .fit .groceries-card { margin-bottom: var(--home-wide-gap); }
-/* Home card palette only. Leave section views and data untouched. */
+/* Reuse each Home top-border color for its section Add button. */
+:root {
+  --home-habits-accent:#3A7BF0;
+  --home-todo-accent:#8B67F0;
+  --home-events-accent:#e49b79;
+  --home-medicine-accent:#EC4E86;
+  --home-groceries-accent:#19B37A;
+  --home-notes-accent:#d6b35e;
+}
 .fit .card:has([data-go="Habits"]) {
-  --c: #3A7BF0 !important;
+  --c: var(--home-habits-accent) !important;
   --cd: #1F55C7 !important;
   --soft: #E3EDFE !important;
   --sh: rgba(58,123,240,.2) !important;
@@ -481,7 +489,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   --tint-end: #f2f6ff;
 }
 .fit .card:has([data-go="To-do"]) {
-  --c: #8B67F0 !important;
+  --c: var(--home-todo-accent) !important;
   --cd: #5B3FC4 !important;
   --soft: #ECE6FD !important;
   --sh: rgba(139,103,240,.2) !important;
@@ -490,7 +498,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   --tint-end: #f6f1fc;
 }
 .fit .card:has([data-go="Events"]) {
-  --c: #e49b79 !important;
+  --c: var(--home-events-accent) !important;
   --cd: #8d4a32 !important;
   --soft: #fae6dd !important;
   --sh: rgba(202,121,84,.16) !important;
@@ -500,7 +508,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   background: #fcf0e9 !important;
 }
 .fit .card:has([data-go="Medicine"]) {
-  --c: #EC4E86 !important;
+  --c: var(--home-medicine-accent) !important;
   --cd: #B8235E !important;
   --soft: #FCE3EE !important;
   --sh: rgba(236,78,134,.2) !important;
@@ -509,7 +517,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   --tint-end: #fef4f8;
 }
 .fit .card.groceries-card {
-  --c: #19B37A !important;
+  --c: var(--home-groceries-accent) !important;
   --cd: #0B7A52 !important;
   --soft: #DDF6EC !important;
   --sh: rgba(25,179,122,.2) !important;
@@ -519,7 +527,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   background: linear-gradient(105deg,#eaf7ee 0%,#eff9f2 57%,#f7fcf8 100%) !important;
 }
 #app.fit .card.notes-card {
- --c:#d6b35e!important;--cd:#65501c!important;--soft:#f7edc9!important;--sh:rgba(132,100,25,.14)!important;
+  --c: var(--home-notes-accent)!important;--cd:#65501c!important;--soft:#f7edc9!important;--sh:rgba(132,100,25,.14)!important;
  background:linear-gradient(105deg,#fcf0c8 0%,#fff9e6 54%,#fffdf7 100%)!important;
 }
 #app.fit .notes-card .hd {border-bottom-color:#ecdcab}
@@ -929,4 +937,18 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .sv[data-section="Notes"] .add {
   background:linear-gradient(#ffe9a8,#f1d475);color:#263651;border:1px solid #dfbd60;
   box-shadow:inset 0 1px 0 #fff6cf,0 4px 10px rgba(100,79,30,.14);
+}
+
+
+/* Add button fills use the same swatch, not a darker gradient. */
+#app:has(#hl) button.add[data-a="new"] {--add-accent:var(--home-habits-accent)}
+#app > .sv[data-section="To-do"] button.add {--add-accent:var(--home-todo-accent)}
+#app > .sv[data-section="Events"] button.add {--add-accent:var(--home-events-accent)}
+#app > .sv[data-section="Medicine"] button.add {--add-accent:var(--home-medicine-accent)}
+#app > .sv[data-section="Groceries"] button.add {--add-accent:var(--home-groceries-accent)}
+#app > .sv[data-section="Notes"] button.add {--add-accent:var(--home-notes-accent)}
+#app:has(#hl) button.add[data-a="new"],
+#app > .sv[data-section] button.add {
+  background:var(--add-accent);color:#0b1323;border-color:var(--add-accent);
+  box-shadow:0 5px 12px rgba(47,56,77,.15);
 }

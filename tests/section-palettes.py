@@ -1,5 +1,6 @@
 """Verify that the shared blue backdrop and section accent styling stay in scope."""
 import argparse
+import re
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
@@ -14,6 +15,12 @@ if not args.url:
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=Path(__file__).resolve().parents[1]))
     Thread(target=server.serve_forever,daemon=True).start()
 url=args.url or f'http://127.0.0.1:{server.server_port}/'
+
+def luminance(rgb):
+    vals=[int(x)/255 for x in re.findall(r'\d+',rgb)[:3]]
+    assert len(vals)==3, rgb
+    vals=[x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in vals]
+    return sum(x*w for x,w in zip(vals,[.2126,.7152,.0722]))
 with sync_playwright() as p:
     b=p.webkit.launch()
     q=b.new_page(viewport={'width':430,'height':932},service_workers='block')
@@ -32,7 +39,14 @@ with sync_playwright() as p:
     for w in (430,320,1240):
         q.set_viewport_size({'width':w,'height':932})
         for name in ['Habits',*accents]:
-            q.locator('.hd[data-go="'+name+'"]').click()
+            entry=q.locator('.hd[data-go="'+name+'"]')
+            border=entry.evaluate("e=>getComputedStyle(e.closest('.card')).borderTopColor")
+            entry.click()
+            button=q.locator('[data-a=new]' if name=='Habits' else '[data-a=ga]')
+            fg,fill=button.evaluate('e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]')
+            assert fill==border, (name,fill,border)
+            bright,dark=sorted((luminance(fill),luminance(fg)),reverse=True)
+            assert (bright+.05)/(dark+.05)>=4.5,(name,fg,fill)
             assert q.evaluate('getComputedStyle(document.body).backgroundImage')==bg
             if name in ('Habits','To-do','Events'):
                 assert q.locator('.praxis-calendar .wk .on b').evaluate('e=>getComputedStyle(e).color')=='rgb(16, 54, 107)'
@@ -42,9 +56,6 @@ with sync_playwright() as p:
             if name=='Notes':
                 ring=q.locator('.gr .gk:not(.on)').first
                 assert ring.evaluate('e=>[getComputedStyle(e).borderColor,getComputedStyle(e).boxShadow]')==['rgb(165, 130, 54)','none']
-                add=q.locator('[data-a=ga]')
-                assert add.evaluate('e=>getComputedStyle(e).color')=='rgb(38, 54, 81)'
-                assert '241, 212, 117' in add.evaluate('e=>getComputedStyle(e).backgroundImage')
             assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
             home()
     assert q.evaluate("localStorage.getItem('daywell_v4')")==initial
