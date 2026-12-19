@@ -42,6 +42,8 @@ with sync_playwright() as p:
         for name in ['Habits',*accents]:
             entry=q.locator('.hd[data-go="'+name+'"]')
             border=entry.evaluate("e=>getComputedStyle(e.closest('.card')).borderTopColor")
+            width=entry.evaluate("e=>getComputedStyle(e.closest('.card')).borderTopWidth")
+            assert width=="2px"
             entry.click()
             button=q.locator('[data-a=new]' if name=='Habits' else '[data-a=ga]')
             fg,fill=button.evaluate('e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]')
@@ -51,16 +53,20 @@ with sync_playwright() as p:
                 assert q.locator('#hl .hc').count()>0
                 for row in q.locator('#hl .hc').all():
                     expected = row.evaluate("e=>e.classList.contains('g')?'rgb(131, 169, 147)':e.classList.contains('o')?'rgb(212, 154, 123)':'rgb(120, 157, 206)'")
+                    assert row.evaluate('e=>getComputedStyle(e).borderLeftWidth')==width
                     assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==expected
             else:
                 scope=q.locator('.sv[data-section="'+name+'"]')
                 assert scope.locator('.gr').count()>0
                 for row in scope.locator('.gr').all():
                     done = name != 'Notes' and row.locator('.gk.on').count()>0
+                    assert row.evaluate('e=>getComputedStyle(e).borderLeftWidth')==width
                     assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==('rgb(131, 169, 147)' if done else border)
                 assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopColor')==border
+                assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopWidth')==width
                 for field in scope.locator('.wc input').all():
                     assert field.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
+                    assert field.evaluate('e=>getComputedStyle(e).borderLeftWidth')==width
 
             bright,dark=sorted((luminance(fill),luminance(fg)),reverse=True)
             assert (bright+.05)/(dark+.05)>=4.5,(name,fg,fill)

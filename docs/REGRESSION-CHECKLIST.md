@@ -70,3 +70,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Becoming: the Home progress bubble opens the weekly review without changing its layout. Check past weeks, explicit reflection saves, actual dated statistics, To-do handoff and prefilled habit creation. Reviews must survive reload and JSON backup/restore. An old backup with no review section keeps existing reviews with notice; a backup containing reviews replaces them after confirmation.
 
 - Interior row edges follow their fill when it changes by state (blue due habits, sage completed, peach upcoming). Other rows and form accents keep their section color. Add buttons use softer Home-color tints and retain readable dark labels. Wizard selection remains distinct and action buttons keep a 44px minimum height.
+
+- Match the 2px Home stripe thickness on colored section and wizard borders without changing their hue.
