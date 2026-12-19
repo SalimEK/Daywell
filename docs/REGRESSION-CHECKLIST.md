@@ -41,6 +41,7 @@ python tests/offline-upgrade.py
 # For the name change, pass a checkout of the last Daywell release:
 python tests/praxis-rebrand.py /path/to/legacy-checkout
 python tests/layout-regression.py
+python tests/praxis-settings.py
 python tests/habit-navigation.py
 python tests/wizard-first-screen.py
 python tests/wizard-review.py

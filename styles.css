@@ -503,3 +503,50 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 
 /* Bring the tagline a touch closer to the wordmark without shifting the dashboard. */
 .fit .home-tagline { position: relative; top: -2px; }
+
+/* Settings are not section-themed; set explicit foreground/background pairs. */
+#app .settings-page .wc {
+  --c: #3a7bf0;
+  --soft: #d8e5f7;
+  --sh: rgba(38, 76, 135, .13);
+  padding: 14px 12px;
+}
+.settings-page .settings-backup-status { color: #244970; font-weight: 650; }
+.settings-page .settings-actions { display: grid; gap: 8px; margin-top: 10px; }
+.settings-page .settings-action {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #9cb6d9;
+  border-radius: 10px;
+  background: #f3f7fd;
+  color: #193b64;
+  text-align: center;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: normal;
+  cursor: pointer;
+}
+.settings-page .settings-action-primary { background: #214e9c; border-color: #214e9c; color: #fff; }
+.settings-page .settings-action:focus-visible,
+.settings-page .settings-restore:focus-within { outline: 2px solid #163a71; outline-offset: 2px; }
+.settings-page .settings-restore { position: relative; }
+#app .settings-page .settings-restore input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.settings-page .settings-restore-help { margin: 8px 0 0; }

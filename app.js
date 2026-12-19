@@ -52,7 +52,7 @@ function home(){
   '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')}
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- return '<div class="sv"><div class="hh"><div><button class="ib" data-go="Home">‹ Home</button><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3><button class="bk" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="bk" data-a="catadd">Add category</button></div></div>'
+ return '<div class="sv settings-page"><div class="hh"><div><button class="ib" data-go="Home">‹ Home</button><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3><button class="settings-action" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -124,12 +124,14 @@ function restoreBackup(file){
 function backupSettings(){
   var s=backupStatus(),snapshot=false;
   try{snapshot=localStorage.getItem(PK)!==null}catch(ignore){}
-  return '<h3>Backup & restore</h3><p class="hp">'+esc(s.label)+'</p>'+(s.warning?'<p class="hp">'+esc(s.warning)+'</p>':'')+
-    '<p class="hp">Export JSON, then move or copy the downloaded file to a private folder in Files, such as iCloud Drive. Open Files and verify it is there. Praxis cannot sync or verify that copy for you. JSON is not encrypted; do not share it.</p>'+
-    (hbad?'<button class="add" data-a="raw-recovery">Save unreadable data</button>':'<button class="add" data-a="export">Export JSON backup</button>')+
-    (pendingBackup?'<button class="bk" data-a="confirm-copy">I verified my copy in Files</button>':'')+
-    (snapshot?'<button class="bk" data-a="prior-backup">Download copy from before last restore</button>':'')+
-    '<label class="add" style="display:block;text-align:center;margin-top:9px">Restore backup<input id="restore" type="file" accept="application/json,.json" hidden></label>'
+  return '<h3>Backup &amp; restore</h3><p class="hp settings-backup-status" role="status">'+esc(s.label)+'</p>'+(s.warning?'<p class="hp">'+esc(s.warning)+'</p>':'')+
+    '<p class="hp">Export a JSON backup, then open it in Files to verify it was saved. Keep it in a private folder, such as iCloud Drive. Praxis cannot save or verify that copy for you. The file is not encrypted.</p>'+
+    '<div class="settings-actions">'+
+    (hbad?'<button type="button" class="settings-action settings-action-primary" data-a="raw-recovery">Save unreadable data</button>':'<button type="button" class="settings-action settings-action-primary" data-a="export">Export JSON backup</button>')+
+    (pendingBackup?'<button type="button" class="settings-action" data-a="confirm-copy">I verified my copy in Files</button>':'')+
+    (snapshot?'<button type="button" class="settings-action" data-a="prior-backup">Download copy from before last restore</button>':'')+
+    '<label class="settings-action settings-restore"><span>Restore backup</span><input id="restore" type="file" accept="application/json,.json" aria-describedby="settings-restore-help"></label></div>'+
+    '<p class="hp settings-restore-help" id="settings-restore-help">Restoring replaces records on this device only after you confirm.</p>'
 }
 function settingsAct(a){if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='persist'){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(function(v){alert(v?'Persistent storage granted. This is not a backup.':'Not granted. Export a backup to Files.')} ).catch(function(){alert('Could not check persistent storage on this device.')});else alert('Not available in this browser.')}else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
 
