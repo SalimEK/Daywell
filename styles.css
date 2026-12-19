@@ -500,3 +500,6 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   .fit .home-brand-mark { width: 33px; height: 33px; }
   .fit .home-tagline { font-size: 11px; }
 }
+
+/* Bring the tagline a touch closer to the wordmark without shifting the dashboard. */
+.fit .home-tagline { position: relative; top: -2px; }
