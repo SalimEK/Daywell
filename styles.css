@@ -794,3 +794,32 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .becoming .rv-actions { display:flex;flex-wrap:wrap;gap:6px;margin-top:12px; }
 .becoming .rv-actions button { flex:1 0 auto;min-height:44px;padding:9px 12px; }
 .becoming .rv-card .rv-message { margin-top:10px; }
+
+/* Approved Habits and wizard colors; no layout changes. */
+#app:has(#hl) .hc.b {--c:#668dc5;--cd:#315b90;--soft:#dfe9f7;--sh:rgba(49,78,118,.06);background:#f8fbff;border-left-color:#a9c2df}
+#app:has(#hl) .hc.g {--c:#54866d;--cd:#38634e;--soft:#dcebe3;--sh:rgba(38,81,57,.05);background:#f8fcfa;border-left-color:#b1cbbd}
+#app:has(#hl) .hc.o {--c:#a56d47;--cd:#805337;--soft:#f0e4da;--sh:rgba(104,72,42,.055);background:#fffaf6;border-left-color:#d8bfa6}
+#app:has(#hl) .sr :is(input,button), #app:has(#hl) .fp {box-shadow:0 3px 10px rgba(48,79,121,.06)}
+#app:has(#hl) .rp.on {background:#e1eee6;color:#27533c;border-color:#caddd2}
+#app .wp {--c:#b9cfe8;--cd:#365980;--sh:rgba(46,77,111,.07);--soft:#e1eaf6;--rc:#b54852;--rcd:#8c303a;--rs:#fcf0f1;--rsh:rgba(140,48,58,.05)}
+#app .wp .wt h1 {color:#172949;-webkit-text-fill-color:#172949}
+#app .wp .bd {background:#e1ecfb;color:#2f537f;box-shadow:none}
+#app .wp .sg i.on {background:#94b5df;border-color:#94b5df}
+#app .wp .wc {background:#fcfdff;box-shadow:0 4px 14px var(--sh)}
+#app .wp :is(.fo,.wc input,.wc select,.ch button,.rr,.sp button,.bk,.wc .rv) {background:#f8faff;box-shadow:none}
+#app .wp .rd {border-color:#7394b8}
+#app .wp .fo.on {background:var(--rs);border-color:#e2bbc0;border-left-color:#e2bbc0!important;box-shadow:none}
+#app .wp .fo.on .rd {background:#a63a45;border-color:#a63a45;box-shadow:none;display:grid;place-content:center}
+#app .wp .fo.on .rd::after {content:"";width:6px;height:3px;transform:translateY(-1px) rotate(-45deg);border:solid white;border-width:0 0 2px 2px}
+#app .wp .ch button.on {background:#ddeaff;border-color:#a7c0df;color:#244d7c}
+#app .wp .ch.t .on svg {color:#244d7c!important}
+#app .wp .rr.on {background:#e7effb}
+#app .wp .rr.on i {background:#658bb9}
+#app .wp .pr, #app:has(#hl) .add {background:linear-gradient(180deg,#3c73c7,#315da6);box-shadow:0 5px 11px rgba(39,81,146,.17)}
+/* Darken left borders independently so top edges and fills remain unchanged. */
+#app .wp :is(.fo,.wc input,.wc select,.ch button,.rr,.sp button,.wc .rv) {border-left-color:#9ebbdc!important}
+#app .wp .fo.on {border-left-color:#d2a0a7!important}
+/* Soft peach for upcoming habits only; archived/paused retain the earlier tint. */
+#app #hl .hc.o:where(.hs:not(.s) ~ .hc.o) {
+  --c:#ad6e50;--cd:#82543e;--soft:#f6e0d5;background:#fff2eb;border-left-color:#e4b6a1;
+}
