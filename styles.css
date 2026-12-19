@@ -1006,3 +1006,18 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .med-editor .med-slot {margin:10px 0;padding:9px;border:1px solid var(--section-line);border-left:var(--section-accent-width) solid var(--section-edge);border-radius:10px;background:#fff9fc}
 #app .med-editor .med-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #app .med-editor :is(input[type="date"],input[type="time"]) {appearance:none}
+
+/* Medicine opens with the same choose-first pattern as the Habits wizard. */
+#app .med-editor .med-field-caption {border:0;padding:0;margin:15px 0 3px;font-size:15px;color:#172949}
+#app .med-editor .med-choice-help {margin:0 0 9px}
+#app .med-editor .med-choices {display:grid;gap:7px}
+#app .med-editor .med-choice {
+  width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) 18px;gap:8px;align-items:center;text-align:left;
+  min-height:52px;padding:7px 8px;border:1px solid var(--section-line);border-left:var(--section-accent-width) solid var(--section-edge);
+  border-radius:11px;background:#fcf8fa;color:var(--ink);font:inherit;
+}
+#app .med-editor .med-choice[aria-pressed="true"] {background:#f9dce8;border-color:var(--section-accent);border-left-color:var(--section-edge)}
+#app .med-editor .med-choice:focus-visible {outline:2px solid var(--section-accent);outline-offset:1px}
+#app .med-editor :is(.med-choice-num,.med-choice-mark) {color:var(--section-dark);font-weight:700;text-align:center}
+#app .med-editor .med-choice b {display:block;font-size:15px}
+#app .med-editor .med-choice small {display:block;margin-top:2px;font-size:12px;line-height:1.25;color:#43546c}

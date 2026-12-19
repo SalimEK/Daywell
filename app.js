@@ -833,11 +833,14 @@ function gact(a,i){
  var p=(i||'').split('|'),k=p[0]||view;
  if(LK.indexOf(k)<0)return;
  var L=HS.lists[k];
- if(a==='mday'||a==='mback'){
+ if(a==='mday'||a==='mback'||a==='mkind'){
   if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
   syncMedDraft();
   if(a==='mback'){medStep=1;renderAtTop();focusListScreen('list-editor-title');return}
-  var d=Number(p[1]);medDraft.days=medDraft.days.includes(d)?medDraft.days.filter(function(x){return x!==d}):medDraft.days.concat(d);
+  if(a==='mkind'){selectMedKind(p[1]);return}
+  var d=Number(p[1]);if(!Number.isInteger(d)||d<0||d>6||medStep!==2)return;
+  if(medDraft.kind==='weekly')medDraft.weeklyDay=d;
+  else medDraft.days=medDraft.days.includes(d)?medDraft.days.filter(function(x){return x!==d}):medDraft.days.concat(d);
   render();document.querySelector('[data-a="mday"][data-i="Medicine|'+d+'"]')?.focus({preventScroll:true});return
  }
  if(a==='gt'){
@@ -880,9 +883,10 @@ function validMedRecord(x){
   if(!Array.isArray(plans)||!plans.length||!plans.every(function(p,i){
     return validObject(p)&&validDay(p.effective)&&(!i||p.effective>plans[i-1].effective)&&validDay(p.start)&&
       (p.end===''||(validDay(p.end)&&p.end>=p.start))&&typeof p.dose==='string'&&p.dose.length<=160&&
-      ['daily','weekdays'].includes(p.kind)&&Array.isArray(p.days)&&p.days.every(function(d){return Number.isInteger(d)&&d>=0&&d<7})&&
-      new Set(p.days).size===p.days.length&&(p.kind==='daily'?p.days.length===0:p.days.length>0)&&
-      Array.isArray(p.slots)&&p.slots.length>=1&&p.slots.length<=12&&p.slots.every(function(slot){
+      ['daily','weekdays','monthly'].includes(p.kind)&&Array.isArray(p.days)&&p.days.every(function(d){return Number.isInteger(d)&&d>=0&&d<7})&&
+      new Set(p.days).size===p.days.length&&(p.kind==='weekdays'?p.days.length>0:p.days.length===0)&&
+      (p.kind!=='monthly'||(Number.isInteger(p.monthDay)&&p.monthDay>=1&&p.monthDay<=31))&&
+      Array.isArray(p.slots)&&p.slots.length>=1&&p.slots.length<=12&&(p.kind!=='monthly'||p.slots.length===1)&&p.slots.every(function(slot){
         return validObject(slot)&&Object.hasOwnProperty.call(MED_TIMES,slot.when)&&
           (slot.when==='exact'?/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time):slot.time==='')
       })
@@ -900,16 +904,10 @@ function medicinePlan(x,day){
 }
 function medDue(plan,day){
   return !!plan&&day>=plan.start&&(!plan.end||day<=plan.end)&&
-    (plan.kind==='daily'||plan.days.includes((pd(day).getDay()+6)%7))
+    (plan.kind==='daily'||(plan.kind==='monthly'?Number(day.slice(-2))===plan.monthDay:plan.days.includes((pd(day).getDay()+6)%7)))
 }
 function medDayText(day){return pd(day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
 function medSlotText(slot){return slot.when==='exact'?f12(slot.time):MED_TIMES[slot.when]}
-function medWeekText(p){
-  if(p.kind==='legacy')return 'No structured schedule';
-  var days=p.kind==='daily'?7:p.days.length;
-  return (p.kind==='daily'?'Every day':p.days.map(function(d){return MED_DAYS[d]}).join(', '))+
-    ' · '+p.slots.length+(p.slots.length===1?' dose':' doses')+' per scheduled day · '+days*p.slots.length+' per week'
-}
 function medEntries(ds){
   var entries=[];
   HS.lists.Medicine.filter(visibleMedicine).forEach(function(x){
@@ -946,38 +944,74 @@ function beginMedDraft(x){
   var p=x&&x.medPlans&&x.medPlans[x.medPlans.length-1];
   medStep=1;
   medDraft={name:x?x.name:'',dose:p?p.dose:(x?[x.dose,x.frequency].filter(Boolean).join(' · '):''),
-    kind:p?p.kind:(x?'legacy':'daily'),days:p?p.days.slice():[],start:p?p.start:dk(new Date()),end:p?p.end:'',
+    kind:p?(p.kind==='weekdays'&&p.days.length===1&&p.slots.length===1?'weekly':p.kind):(x?'legacy':''),
+    days:p?p.days.slice():[],weeklyDay:p&&p.days.length===1?p.days[0]:null,monthDay:p&&p.monthDay||null,start:p?p.start:dk(new Date()),end:p?p.end:'',
     slots:p?p.slots.map(function(s){return Object.assign({},s)}):[{when:x&&x.time?'exact':'any',time:x&&x.time||''}]}
 }
 function medOptions(values,chosen){
   return Object.keys(values).map(function(v){return '<option value="'+esc(v)+'"'+(v===chosen?' selected':'')+'>'+esc(values[v])+'</option>'}).join('')
 }
+var MED_CHOICES={
+  daily:['Every day','One or more doses each day.'],
+  weekly:['Once a week','One dose on a fixed weekday.'],
+  weekdays:['Specific weekdays','Select the days and set the doses for each of those days.'],
+  monthly:['Once a month','One dose on the same calendar date each month.'],
+  legacy:['Keep without a schedule','Keep the existing entry and check as they are.']
+};
 function medEditor(){
-  var x=medDraft,stepOne=medStep===1,schedule=x.kind!=='legacy';
+  var x=medDraft,first=medStep===1,legacy=x.kind==='legacy',single=x.kind==='weekly'||x.kind==='monthly';
   var old=HS.lists.Medicine.find(function(r){return r.id===editListId}),last=Object.keys(old&&old.medTaken||{}).sort().pop();
   var editNote=last&&last>=dk(new Date())?' Schedule changes apply from '+medDayText(dk(addD(pd(last),1)))+' to keep logged doses intact.':'';
-  var kinds={daily:'Every day',weekdays:'Specific weekdays'};
-  if(editListId&&!HS.lists.Medicine.find(function(r){return r.id===editListId&&r.medPlans}))kinds.legacy='Keep without a schedule';
-  var weekdays=MED_DAYS.map(function(d,i){return '<button type="button" data-a="mday" data-i="Medicine|'+i+'" aria-label="'+d+'" aria-pressed="'+x.days.includes(i)+'">'+d.slice(0,2)+'</button>'}).join('');
-  var body=stepOne?'<label for="gn">Medication name</label><input id="gn" maxlength="80" required value="'+esc(x.name)+'">'+
-    '<label for="gq">'+(schedule?'Amount per dose':'Existing dose / frequency')+' <span>(optional)</span></label><input id="gq" maxlength="160" placeholder="'+(schedule?'As prescribed':'')+'" value="'+esc(x.dose)+'">'+
-    '<label for="med-kind">Repeat</label><select id="med-kind">'+medOptions(kinds,x.kind)+'</select>'+
-    (x.kind==='weekdays'?'<div class="med-weekdays" role="group" aria-label="Scheduled weekdays">'+weekdays+'</div>':'')+
-    (schedule?'<label for="med-count">Doses per scheduled day</label><select id="med-count">'+Array.from({length:12},function(_,i){return '<option'+(i+1===x.slots.length?' selected':'')+'>'+(i+1)+'</option>'}).join('')+'</select>':
-    '<p class="hp">Your existing check stays as it was. Choose a schedule to start logging individual doses by date.</p>'):
-    '<p class="hp med-summary">'+esc(medWeekText(x))+'</p>'+x.slots.map(function(slot,i){return '<div class="med-slot"><label for="med-when-'+i+'">Dose '+(i+1)+' timing</label><select id="med-when-'+i+'" data-med-slot="'+i+'">'+medOptions(MED_TIMES,slot.when)+'</select>'+
+  var kinds=['daily','weekly','weekdays','monthly'];
+  if(old&&!old.medPlans)kinds.push('legacy');
+  var choices=kinds.map(function(k,i){
+    var entry=MED_CHOICES[k];
+    return '<button type="button" id="med-choice-'+k+'" class="med-choice" data-a="mkind" data-i="Medicine|'+k+'" aria-label="'+entry[0]+'" aria-pressed="'+(x.kind===k)+'"><span class="med-choice-num" aria-hidden="true">'+(i+1)+'</span><span><b>'+entry[0]+'</b><small>'+entry[1]+'</small></span><span class="med-choice-mark" aria-hidden="true">'+(x.kind===k?'✓':'')+'</span></button>'
+  }).join('');
+  var weekdays=(x.kind==='weekly'||x.kind==='weekdays')?'<h3 class="med-field-caption">'+(single?'Choose the weekday':'Choose the weekdays')+'</h3><div class="med-weekdays" role="group" aria-label="Scheduled weekdays">'+MED_DAYS.map(function(d,i){
+    return '<button type="button" data-a="mday" data-i="Medicine|'+i+'" aria-label="'+d+'" aria-pressed="'+(single?x.weeklyDay===i:x.days.includes(i))+'">'+d.slice(0,2)+'</button>'
+  }).join('')+'</div>':'';
+  var monthly=x.kind==='monthly'?'<label for="med-month-day">Day of the month</label><select id="med-month-day" required><option value="">Choose the calendar date</option>'+
+    Array.from({length:31},function(_,i){var day=i+1;return '<option value="'+day+'"'+(day===x.monthDay?' selected':'')+'>'+day+'</option>'}).join('')+'</select>'+
+    '<p class="hp">If a month doesn’t have that date, Praxis won’t move or schedule a dose for that month.</p>':'';
+  var count=!single?'<label for="med-count">Doses per scheduled day</label><select id="med-count">'+Array.from({length:12},function(_,i){return '<option'+(i+1===x.slots.length?' selected':'')+'>'+(i+1)+'</option>'}).join('')+'</select>':'';
+  var selection=first?'<label for="gn">Medication name</label><input id="gn" maxlength="80" required value="'+esc(x.name)+'">'+
+    '<label for="gq">'+(legacy?'Existing dose / frequency':'Amount per dose')+' <span>(optional)</span></label><input id="gq" maxlength="160" placeholder="'+(legacy?'':'As prescribed')+'" value="'+esc(x.dose)+'">'+
+    '<h3 class="med-field-caption">How often?</h3><p class="hp med-choice-help">Choose the schedule you were given.</p><div class="med-choices" role="group" aria-label="How often?">'+choices+'</div>':'';
+  var settings=first?'':'<p class="hp med-summary">'+esc(medDraftSummary(x))+'</p>'+weekdays+monthly+count+
+    (single?x.slots.slice(0,1):x.slots).map(function(slot,i){return '<div class="med-slot"><label for="med-when-'+i+'">Dose '+(i+1)+' timing</label><select id="med-when-'+i+'" data-med-slot="'+i+'">'+medOptions(MED_TIMES,slot.when)+'</select>'+
       (slot.when==='exact'?'<label for="med-time-'+i+'">Time for dose '+(i+1)+'</label><input type="time" id="med-time-'+i+'" value="'+esc(slot.time)+'" required>':'')+'</div>'}).join('')+
     '<div class="med-dates"><div><label for="med-start">Start date</label><input type="date" id="med-start" value="'+esc(x.start)+'" required></div><div><label for="med-end">End date <span>(optional)</span></label><input type="date" id="med-end" value="'+esc(x.end)+'"></div></div>'+
-    '<p class="hp">Use the schedule you were given. Times are for tracking in Praxis, not phone alerts.'+esc(editNote)+'</p>';
-  return listSectionStart('Medicine','list-editor med-editor')+'<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+(editListId?'Edit medicine':'New medicine')+'</h1><p>Step '+medStep+' of 2 · '+(stepOne?'Details &amp; days':'Dose times &amp; dates')+'</p></header>'+
-    '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+body+'</div><p id="list-editor-error" role="alert" class="ms" hidden></p>'+
-    '<div class="list-editor-actions"><button type="button" class="bk" data-a="'+(stepOne?'gx':'mback')+'" data-i="Medicine">‹ Back</button>'+
-    '<button type="submit" class="add" data-a="ga" data-i="Medicine">'+(stepOne&&schedule?'Continue →':editListId?'Save changes':'Save medicine')+'</button></div></form></div>'
+    '<p class="hp">Times are for tracking in Praxis, not phone alerts.'+esc(editNote)+'</p>';
+  return listSectionStart('Medicine','list-editor med-editor')+'<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+(editListId?'Edit medicine':'New medicine')+'</h1><p>Step '+medStep+' of 2 · '+(first?'Choose a schedule':'Schedule details')+'</p></header>'+
+    '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+selection+settings+'</div><p id="list-editor-error" role="alert" class="ms" hidden></p>'+
+    '<div class="list-editor-actions"><button type="button" class="bk" data-a="'+(first?'gx':'mback')+'" data-i="Medicine">‹ Back</button>'+
+    '<button type="submit" class="add" data-a="ga" data-i="Medicine">'+(first&&!legacy?'Continue →':editListId?'Save changes':'Save medicine')+'</button></div></form></div>'
+}
+function medDraftSummary(x){
+  if(x.kind==='monthly')return x.monthDay?'Once a month · Day '+x.monthDay:'Once a month';
+  if(x.kind==='weekly')return x.weeklyDay===null?'Once a week':'Once a week · '+MED_DAYS[x.weeklyDay];
+  if(x.kind==='weekdays'&&!x.days.length)return 'Specific weekdays';
+  var days=x.kind==='daily'?7:x.days.length;
+  return (x.kind==='daily'?'Every day':x.days.map(function(d){return MED_DAYS[d]}).join(', '))+
+    ' · '+x.slots.length+(x.slots.length===1?' dose':' doses')+' per scheduled day · '+days*x.slots.length+' per week'
+}
+function selectMedKind(kind){
+  if(medStep!==1||!Object.hasOwnProperty.call(MED_CHOICES,kind))return;
+  var old=HS.lists.Medicine.find(function(x){return x.id===editListId&&!x.medPlans});
+  if(kind==='legacy'&&!old)return;
+  if(old){
+    var combined=[old.dose,old.frequency].filter(Boolean).join(' · ');
+    if(medDraft.kind==='legacy'&&kind!=='legacy'&&medDraft.dose===combined)medDraft.dose=old.dose||'';
+    else if(kind==='legacy'&&medDraft.dose===(old.dose||''))medDraft.dose=combined
+  }
+  medDraft.kind=kind;redrawMed('med-choice-'+kind)
 }
 function syncMedDraft(){
   var get=function(id){return document.getElementById(id)};
   if(medStep===1){medDraft.name=get('gn').value;medDraft.dose=get('gq').value}
   else{
+    var month=get('med-month-day');if(month)medDraft.monthDay=Number(month.value)||null;
     medDraft.start=get('med-start').value;medDraft.end=get('med-end').value;
     medDraft.slots.forEach(function(s,i){var t=get('med-time-'+i);if(t)s.time=t.value})
   }
@@ -989,7 +1023,7 @@ function medSubmit(){
   syncMedDraft();
   var x=medDraft,L=HS.lists.Medicine,old=L.find(function(r){return r.id===editListId});
   if(!x.name.trim()){listEditorError('Enter a medication name.');focusListScreen('gn');return}
-  if(x.kind==='weekdays'&&!x.days.length){listEditorError('Choose at least one weekday.');return}
+  if(!x.kind){listEditorError('Choose a schedule.');focusListScreen('med-choice-daily');return}
   if(medStep===1&&x.kind!=='legacy'){medStep=2;renderAtTop();focusListScreen('list-editor-title');return}
   var item=Object.assign({id:uid(),done:false},old,{name:x.name.trim()});
   if(x.kind==='legacy'){
@@ -997,11 +1031,17 @@ function medSubmit(){
       item.dose=x.dose.trim();delete item.frequency
     }
   }else{
+    if(x.kind==='weekdays'&&!x.days.length){listEditorError('Choose at least one weekday.');return}
+    if(x.kind==='weekly'&&x.weeklyDay===null){listEditorError('Choose the weekday.');return}
+    if(x.kind==='monthly'&&!x.monthDay){listEditorError('Choose the day of the month.');focusListScreen('med-month-day');return}
+    var slots=x.kind==='weekly'||x.kind==='monthly'?x.slots.slice(0,1):x.slots;
     if(!validDay(x.start)||(x.end&&(!validDay(x.end)||x.end<x.start))){listEditorError('End date cannot be before the start date.');return}
-    if(x.slots.some(function(s){return s.when==='exact'&&!s.time})){listEditorError('Enter a time for every dose set to Specific time.');return}
+    if(slots.some(function(s){return s.when==='exact'&&!s.time})){listEditorError('Enter a time for every dose set to Specific time.');return}
     var now=dk(new Date()),plans=item.medPlans||[],prev=plans[plans.length-1];
-    var plan={effective:now,start:x.start,end:x.end,kind:x.kind,days:x.kind==='daily'?[]:x.days.slice().sort(),
-      dose:x.dose.trim(),slots:x.slots.map(function(s){return {when:s.when,time:s.when==='exact'?s.time:''}})};
+    var plan={effective:now,start:x.start,end:x.end,kind:x.kind==='weekly'?'weekdays':x.kind,
+      days:x.kind==='weekly'?[x.weeklyDay]:x.kind==='weekdays'?x.days.slice().sort():[],
+      dose:x.dose.trim(),slots:slots.map(function(s){return {when:s.when,time:s.when==='exact'?s.time:''}})};
+    if(x.kind==='monthly')plan.monthDay=x.monthDay;
     if(!prev)plan.effective=x.start<now?x.start:now;
     var latestLog=Object.keys(item.medTaken||{}).sort().pop();
     if(prev&&latestLog&&latestLog>=now)plan.effective=dk(addD(pd(latestLog),1));
@@ -1016,16 +1056,7 @@ function medSubmit(){
 document.addEventListener('change',function(e){
   if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
   var t=e.target,id=t.id;
-  if(id==='med-kind'){
-    syncMedDraft();
-    var old=HS.lists.Medicine.find(function(x){return x.id===editListId&&!x.medPlans});
-    if(old){
-      var combined=[old.dose,old.frequency].filter(Boolean).join(' · ');
-      if(medDraft.kind==='legacy'&&t.value!=='legacy'&&medDraft.dose===combined)medDraft.dose=old.dose||'';
-      else if(t.value==='legacy'&&medDraft.dose===(old.dose||''))medDraft.dose=combined
-    }
-    medDraft.kind=t.value;redrawMed(id)
-  }
+  if(id==='med-month-day'){syncMedDraft();document.querySelector('.med-summary').textContent=medDraftSummary(medDraft)}
   else if(id==='med-count'){
     syncMedDraft();
     while(medDraft.slots.length<Number(t.value))medDraft.slots.push({when:'any',time:''});
