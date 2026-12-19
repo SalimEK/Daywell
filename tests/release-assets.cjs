@@ -23,4 +23,21 @@ const font = './assets/praxis-wordmark.ttf';
 assert.ok(read('styles.css').includes(font), 'local wordmark is declared');
 assert.ok(worker.includes(font), 'local wordmark is cached for offline use');
 assert.ok(read('.github/workflows/pages.yml').includes(font.slice(2)), 'local wordmark is included in the published artifact');
+const mark = './assets/praxis-mark.svg';
+assert.ok(html.includes(mark), 'favicon references the brand mark');
+assert.ok(read('app.js').includes(mark), 'Home references the same brand mark');
+const touchIcon = './assets/praxis-icon-180.png';
+assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="' + touchIcon + '"'), 'iPhone install icon is linked');
+assert.deepEqual(manifest.icons.map(x => x.sizes), ['192x192', '512x512']);
+for (const url of [mark,touchIcon,...manifest.icons.map(x => x.src)]) {
+  assert.ok(worker.includes(url), 'asset is included in the offline shell: ' + url);
+  assert.ok(read('.github/workflows/pages.yml').includes(url.slice(2)), 'asset is included in the published artifact: ' + url);
+  if (url.endsWith('.png')) {
+    const n = Number(url.match(/-(\d+)\.png$/)[1]);
+    const bytes = readFileSync(join(__dirname, '..', url));
+    assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
+    assert.equal(bytes.readUInt32BE(16), n);
+    assert.equal(bytes.readUInt32BE(20), n);
+  }
+}
 console.log('PASS: versions, scope and startup content policy match the release');

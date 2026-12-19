@@ -15,6 +15,8 @@ Use disposable profiles and synthetic data only. Never put exported records, per
 
 ## 2. Interactions and layout
 
+- [ ] Check that the approved Home mark loads and does not overlap the progress capsule or settings. Validate the linked iPhone icon and manifest icons at the live URL. Check the actual installed icon on iPhone separately; preserve the old install until a backup is verified.
+
 - [ ] Home: changing days and returning to Today updates counts and rows; deleting the last item clears it from Home. Today/Choose date work. Middle cards share a size, show four full rows, clip the fifth until scroll, and show a separate arrow only for overflow. Event name left, time right; no invented time for an untimed event. Medicine starts hidden, Hide works, and expansion does not expose more than four initial rows. Notes and Grocery scroll affordances are conditional.
 - [ ] Habits: create, edit, pause/resume, archive, delete, search, category filter, Today list order, upcoming dates, and date-aware complete/undo/skip. Exercise all five schedules (weekday restrictions, weekly target, last week of short month, 31st clamping, 24+ month interval, daylight-saving boundary), and edits after logging. Do not lose existing logs.
 - [ ] Wizard: back and edit from review retain a draft; selection survives step changes. All controls fit at 320, 375 and 430 CSS pixels. Four time slots on one line; specific time and start/end date fields stay in the card; both Duration layouts have spacing. Compare actual approved references, allowing the user's later corrections to override earlier images.

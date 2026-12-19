@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 148"><defs><linearGradient id="night" x2="100%" y2="100%"><stop stop-color="#5d80a8"/><stop offset="1" stop-color="#243e5e"/></linearGradient><linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="106"><stop stop-color="#fff"/><stop offset=".4" stop-color="#eff6ff"/><stop offset="1" stop-color="#b7cce2"/></linearGradient></defs><rect width="148" height="148" rx="32" fill="url(#night)"/>
+ <rect x="1" y="1" width="146" height="146" rx="31" fill="none" stroke="#b7cce2" stroke-opacity=".4"/>
+ <path d="M37 103C53 56 79 36 111 54" fill="none" stroke="#b1cbe6" stroke-width="4.5" stroke-linecap="round"/>
+ <path d="M37 103H54Q62 103 62 95V86Q62 79 69 79H78Q86 79 86 71V61Q86 54 93 54H111" fill="none" stroke="#1b3554" stroke-width="11" stroke-linecap="round" transform="translate(0 2)"/>
+ <path d="M37 103H54Q62 103 62 95V86Q62 79 69 79H78Q86 79 86 71V61Q86 54 93 54H111" fill="none" stroke="url(#pearl)" stroke-width="9" stroke-linecap="round"/>
+ <circle cx="37" cy="103" r="6.5" fill="#bed1e5"/>
+ <circle cx="70" cy="55.5" r="6.8" fill="#fbfdff"/>
+ <circle cx="111" cy="54" r="6.3" fill="#45688d" stroke="#f1f6fc" stroke-width="2.8"/></svg>

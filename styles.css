@@ -489,3 +489,14 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .fit .grid .card { padding-block: 5px; }
 .fit .grid .card .row { height: 24px; min-height: 24px; }
 .fit .grid .list { flex: 0 0 111px; height: 111px; max-height: 111px; }
+
+/* The approved mark shares the header with the existing pearl wordmark. */
+.fit .hdr { gap: 6px; }
+.fit .home-brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.fit .home-brand-mark { display: block; flex: none; width: 42px; height: 42px; }
+.fit .hdr .rt { flex: none; }
+@media (max-width: 355px) {
+  .fit .home-brand { gap: 6px; }
+  .fit .home-brand-mark { width: 33px; height: 33px; }
+  .fit .home-tagline { font-size: 11px; }
+}
