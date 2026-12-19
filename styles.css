@@ -470,12 +470,64 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .fit .grid { grid-template-rows: repeat(2, 170px); gap: 10px; }
 .fit .grid + .home-card-spacer { height: 14px !important; flex: none; }
 .fit .groceries-card { margin-bottom: 10px; }
-.fit .card:has([data-go="Habits"]) { --tint-card: #eaf7ee; --tint-start: #f7fcf8; --tint-end: #eff9f2; }
-.fit .card:has([data-go="To-do"]) { --tint-card: #ebf2ff; --tint-start: #f8faff; --tint-end: #f2f6ff; }
-.fit .card:has([data-go="Events"]) { --tint-card: #fff2e3; --tint-start: #fffbf5; --tint-end: #fff7ed; }
-.fit .card:has([data-go="Medicine"]) { --tint-card: #fcecf3; --tint-start: #fffbfd; --tint-end: #fef4f8; }
-.fit .groceries-card { --tint-card: #e9f7f8; --tint-start: #f7fdfd; --tint-end: #effafa; }
-.fit .notes-card { --tint-card: #f1ecfa; --tint-start: #faf7fe; --tint-end: #f6f1fc; }
+/* Home card palette only. Leave section views and data untouched. */
+.fit .card:has([data-go="Habits"]) {
+  --c: #3A7BF0 !important;
+  --cd: #1F55C7 !important;
+  --soft: #E3EDFE !important;
+  --sh: rgba(58,123,240,.2) !important;
+  --tint-card: #ebf2ff;
+  --tint-start: #f8faff;
+  --tint-end: #f2f6ff;
+}
+.fit .card:has([data-go="To-do"]) {
+  --c: #8B67F0 !important;
+  --cd: #5B3FC4 !important;
+  --soft: #ECE6FD !important;
+  --sh: rgba(139,103,240,.2) !important;
+  --tint-card: #f1ecfa;
+  --tint-start: #faf7fe;
+  --tint-end: #f6f1fc;
+}
+.fit .card:has([data-go="Events"]) {
+  --c: #e49b79 !important;
+  --cd: #8d4a32 !important;
+  --soft: #fae6dd !important;
+  --sh: rgba(202,121,84,.16) !important;
+  --tint-card: #fceee7;
+  --tint-start: #fffaf7;
+  --tint-end: #fdf3ec;
+  background: #fcf0e9 !important;
+}
+.fit .card:has([data-go="Medicine"]) {
+  --c: #EC4E86 !important;
+  --cd: #B8235E !important;
+  --soft: #FCE3EE !important;
+  --sh: rgba(236,78,134,.2) !important;
+  --tint-card: #fcecf3;
+  --tint-start: #fffbfd;
+  --tint-end: #fef4f8;
+}
+.fit .card.groceries-card {
+  --c: #19B37A !important;
+  --cd: #0B7A52 !important;
+  --soft: #DDF6EC !important;
+  --sh: rgba(25,179,122,.2) !important;
+  --tint-card: #eaf7ee;
+  --tint-start: #f7fcf8;
+  --tint-end: #eff9f2;
+  background: linear-gradient(105deg,#eaf7ee 0%,#eff9f2 57%,#f7fcf8 100%) !important;
+}
+.fit .card.notes-card {
+  --c: #d2aa45 !important;
+  --cd: #795e22 !important;
+  --soft: #f2e7bd !important;
+  --sh: rgba(135,106,46,.16) !important;
+  --tint-card: #fbf3d1;
+  --tint-start: #fffdf0;
+  --tint-end: #fbf5e0;
+  background: linear-gradient(105deg,#fcf6db 0%,#fdf8e7 58%,#fffdf4 100%) !important;
+}
 .fit .card {
   border-top-width: 2px;
   background: color-mix(in srgb, var(--tint-card, var(--soft)) 65%, white) !important;
