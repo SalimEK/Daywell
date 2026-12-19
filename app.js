@@ -52,7 +52,7 @@ function home(){
   '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')}
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- return '<div class="sv settings-page"><div class="hh"><div><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3><button class="settings-action" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
+ return '<div class="sv settings-page"><div class="hh"><div><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -133,7 +133,35 @@ function backupSettings(){
     '<label class="settings-action settings-restore"><span>Restore backup</span><input id="restore" type="file" accept="application/json,.json" aria-describedby="settings-restore-help"></label></div>'+
     '<p class="hp settings-restore-help" id="settings-restore-help">Restoring replaces records on this device only after you confirm.</p>'
 }
-function settingsAct(a){if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='persist'){if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(function(v){alert(v?'Persistent storage granted. This is not a backup.':'Not granted. Export a backup to Files.')} ).catch(function(){alert('Could not check persistent storage on this device.')});else alert('Not available in this browser.')}else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
+// This flag is independent of records and backups.
+var storageAutoKey='praxis_persistence_auto_requested_v1',storageMode='Checking…';
+function storageSettings(){
+  return '<p class="hp" id="settings-storage-status" role="status">Storage Protection Status: '+storageMode+'</p>';
+}
+function setStorageMode(mode){
+  storageMode=mode;
+  var p=document.getElementById('settings-storage-status');
+  if(p)p.textContent='Storage Protection Status: '+mode;
+}
+function inInstalledApp(){
+  return typeof navigator!=='undefined' && (navigator.standalone===true ||
+    (typeof window.matchMedia==='function' && window.matchMedia('(display-mode: standalone)').matches));
+}
+async function checkStorageProtection(){
+  var manager=typeof navigator==='undefined'?null:navigator.storage;
+  if(!manager||typeof manager.persisted!=='function'){setStorageMode('Unavailable');return}
+  try{
+    if(await manager.persisted()){setStorageMode('On');return}
+    if(!inInstalledApp()||typeof manager.persist!=='function'){setStorageMode('Off');return}
+    // If the flag cannot be written, do not risk asking on every launch.
+    try{
+      if(localStorage.getItem(storageAutoKey)!==null){setStorageMode('Off');return}
+      localStorage.setItem(storageAutoKey,'1');
+    }catch(e){setStorageMode('Off');return}
+    setStorageMode(await manager.persist()?'On':'Off');
+  }catch(e){setStorageMode('Could not check')}
+}
+function settingsAct(a){if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
 
 function render(){
   var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='wiz'?wz():LK.indexOf(view)>-1?gv(view):placeholder(view);
@@ -535,5 +563,6 @@ document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 render();
 window.__praxisStarted=true;
+checkStorageProtection();
 
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(function(){})})}

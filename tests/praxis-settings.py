@@ -28,6 +28,7 @@ with sync_playwright() as play:
     browser = play.webkit.launch()
     for width in (320,375,430):
         context = browser.new_context(**{**play.devices['iPhone 15 Pro Max'],'viewport':{'width':width,'height':932}})
+        context.add_init_script("""Object.defineProperty(navigator, "storage", {value:{persisted:async()=>false,persist:async()=>false}}); Object.defineProperty(navigator,"standalone",{value:false})""")
         context.add_init_script("""localStorage.setItem('daywell_v4_backup_copy-pending',new Date().toISOString())""")
         page = context.new_page()
         page.goto(url,wait_until='domcontentloaded')
@@ -40,7 +41,9 @@ with sync_playwright() as play:
         export = page.get_by_role('button',name='Export JSON backup')
         verify = page.get_by_role('button',name='I verified my copy in Files')
         restore = page.locator('.settings-restore')
-        for item in [export,verify,restore,page.get_by_role('button',name='Request persistent storage'),page.get_by_role('button',name='Add category')]:
+        page.get_by_text('Storage Protection Status: Off', exact=True).wait_for()
+        assert page.locator('[data-a=persist]').count()==0
+        for item in [export,verify,restore,page.get_by_role('button',name='Add category')]:
             assert item.is_visible()
             box = item.bounding_box()
             assert box['height']>=44 and 0<box['x'] and box['x']+box['width']<width, (width,box)
