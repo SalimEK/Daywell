@@ -800,9 +800,9 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .becoming .rv-card .rv-message { margin-top:10px; }
 
 /* Approved Habits and wizard colors; no layout changes. */
-#app:has(#hl) .hc.b {--c:#668dc5;--cd:#315b90;--soft:#dfe9f7;--sh:rgba(49,78,118,.06);background:#f8fbff;border-left-color:#a9c2df}
-#app:has(#hl) .hc.g {--c:#54866d;--cd:#38634e;--soft:#dcebe3;--sh:rgba(38,81,57,.05);background:#f8fcfa;border-left-color:#b1cbbd}
-#app:has(#hl) .hc.o {--c:#a56d47;--cd:#805337;--soft:#f0e4da;--sh:rgba(104,72,42,.055);background:#fffaf6;border-left-color:#d8bfa6}
+#app:has(#hl) .hc.b {--c:#668dc5;--cd:#315b90;--soft:#dfe9f7;--sh:rgba(49,78,118,.06);background:#f8fbff;border-left-color:var(--home-habits-accent)}
+#app:has(#hl) .hc.g {--c:#54866d;--cd:#38634e;--soft:#dcebe3;--sh:rgba(38,81,57,.05);background:#f8fcfa;border-left-color:var(--home-habits-accent)}
+#app:has(#hl) .hc.o {--c:#a56d47;--cd:#805337;--soft:#f0e4da;--sh:rgba(104,72,42,.055);background:#fffaf6;border-left-color:var(--home-habits-accent)}
 #app:has(#hl) .sr :is(input,button), #app:has(#hl) .fp {box-shadow:0 3px 10px rgba(48,79,121,.06)}
 #app:has(#hl) .rp.on {background:#e1eee6;color:#27533c;border-color:#caddd2}
 #app .wp {--c:#b9cfe8;--cd:#365980;--sh:rgba(46,77,111,.07);--soft:#e1eaf6;--rc:#b54852;--rcd:#8c303a;--rs:#fcf0f1;--rsh:rgba(140,48,58,.05)}
@@ -825,7 +825,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .wp .fo.on {border-left-color:#d2a0a7!important}
 /* Soft peach for upcoming habits only; archived/paused retain the earlier tint. */
 #app #hl .hc.o:where(.hs:not(.s) ~ .hc.o) {
-  --c:#ad6e50;--cd:#82543e;--soft:#f6e0d5;background:#fff2eb;border-left-color:#e4b6a1;
+  --c:#ad6e50;--cd:#82543e;--soft:#f6e0d5;background:#fff2eb;border-left-color:var(--home-habits-accent);
 }
 
 /* Wide desktop dashboard. Compact and iPad layouts keep their existing rules. */
@@ -896,20 +896,20 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 
 /* The page uses the shared Home background. Only the section controls are tinted. */
 #app > .sv[data-section="To-do"] {
-  --section-accent:#795aa6;--section-dark:#5d4485;--section-row:#faf8fd;--section-line:#e8dff3;--section-edge:#c5b0e2;
+  --section-accent:#795aa6;--section-dark:#5d4485;--section-row:#faf8fd;--section-line:#e8dff3;--section-edge:var(--home-todo-accent);
 }
 #app > .sv[data-section="Events"] {
-  --section-accent:#a85e3e;--section-dark:#87462d;--section-row:#fffaf6;--section-line:#f3dfd3;--section-edge:#e0b8a3;
+  --section-accent:#a85e3e;--section-dark:#87462d;--section-row:#fffaf6;--section-line:#f3dfd3;--section-edge:var(--home-events-accent);
 }
 #app > .sv[data-section="Medicine"] {
-  --section-accent:#ad4f70;--section-dark:#87354f;--section-row:#fff8fa;--section-line:#f3dce4;--section-edge:#dfa7bb;
+  --section-accent:#ad4f70;--section-dark:#87354f;--section-row:#fff8fa;--section-line:#f3dce4;--section-edge:var(--home-medicine-accent);
 }
 #app > .sv[data-section="Groceries"] {
   --section-accent:#3c8261;--section-dark:#2c6449;--section-row:#f7fcf8;--section-line:#d9ece0;
-  --section-edge:#aacfbb;
+  --section-edge:var(--home-groceries-accent);
 }
 #app > .sv[data-section="Notes"] {
-  --section-accent:#a58236;--section-dark:#65501c;--section-row:#fffdf5;--section-line:#f3deb0;--section-edge:#f1d475;
+  --section-accent:#a58236;--section-dark:#65501c;--section-row:#fffdf5;--section-line:#f3deb0;--section-edge:var(--home-notes-accent);
 }
 #app > .sv[data-section] .gr {
   background:var(--section-row)!important;border-color:var(--section-line);border-left-color:var(--section-edge);
@@ -921,7 +921,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .sv[data-section] .gk.on {background:#4b785e;border-color:#4b785e;color:#fff}
 #app > .sv[data-section] .gk.on::before {content:"✓";font-size:12px}
 #app > .sv[data-section]:not([data-section="Notes"]) .gr:has(.gk.on) {
-  background:#f9fbfa!important;border-color:#e0eae4;border-left-color:#b8cec1;
+  background:#f9fbfa!important;border-color:#e0eae4;border-left-color:var(--section-edge);
 }
 #app > .sv[data-section] .gr:has(.gk.on) .hm b {text-decoration:none!important;color:#21394e!important}
 #app > .sv[data-section] .wc {

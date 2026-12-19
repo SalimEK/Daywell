@@ -45,6 +45,19 @@ with sync_playwright() as p:
             button=q.locator('[data-a=new]' if name=='Habits' else '[data-a=ga]')
             fg,fill=button.evaluate('e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]')
             assert fill==border, (name,fill,border)
+            if name=='Habits':
+                assert q.locator('#hl .hc').count()>0
+                for row in q.locator('#hl .hc').all():
+                    assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
+            else:
+                scope=q.locator('.sv[data-section="'+name+'"]')
+                assert scope.locator('.gr').count()>0
+                for row in scope.locator('.gr').all():
+                    assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
+                assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopColor')==border
+                for field in scope.locator('.wc input').all():
+                    assert field.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
+
             bright,dark=sorted((luminance(fill),luminance(fg)),reverse=True)
             assert (bright+.05)/(dark+.05)>=4.5,(name,fg,fill)
             assert q.evaluate('getComputedStyle(document.body).backgroundImage')==bg
