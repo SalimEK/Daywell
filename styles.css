@@ -291,7 +291,6 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .wp .sg{margin:8px 2px;gap:6px}
 .wp .sg i{height:6px}
 #app .wp .fo{padding:8px;gap:7px;margin-bottom:6px;border-radius:10px;border-left:var(--section-accent-width) solid var(--c)!important}
-#app .wp .fo.on{border-left-color:var(--rc)!important}
 .wp .fo>div{flex:1;min-width:0}
 .wp .fo b{font-size:15px}
 .wp .fo span{font-size:12px;line-height:1.35}
@@ -471,6 +470,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 /* Reuse each Home top-border color for its section Add button. */
 :root {
   --section-accent-width:2px;
+  --habit-row-edge:#789dce;
   --home-habits-accent:#3A7BF0;
   --home-todo-accent:#8B67F0;
   --home-events-accent:#e49b79;
@@ -799,7 +799,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .becoming .rv-card .rv-message { margin-top:10px; }
 
 /* Approved Habits and wizard colors; no layout changes. */
-#app:has(#hl) .hc.b {--c:#668dc5;--cd:#315b90;--soft:#dfe9f7;--sh:rgba(49,78,118,.06);background:#f8fbff;border-left-color:#789dce}
+#app:has(#hl) .hc.b {--c:#668dc5;--cd:#315b90;--soft:#dfe9f7;--sh:rgba(49,78,118,.06);background:#f8fbff;border-left-color:var(--habit-row-edge)}
 #app:has(#hl) .hc.g {--c:#54866d;--cd:#38634e;--soft:#dcebe3;--sh:rgba(38,81,57,.05);background:#f8fcfa;border-left-color:#83a993}
 #app:has(#hl) .hc.o {--c:#a56d47;--cd:#805337;--soft:#f0e4da;--sh:rgba(104,72,42,.055);background:#fffaf6;border-left-color:#d49a7b}
 #app:has(#hl) .sr :is(input,button), #app:has(#hl) .fp {box-shadow:0 3px 10px rgba(48,79,121,.06)}
@@ -811,7 +811,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .wp .wc {background:#fcfdff;box-shadow:0 4px 14px var(--sh)}
 #app .wp :is(.fo,.wc input,.wc select,.ch button,.rr,.sp button,.bk,.wc .rv) {background:#f8faff;box-shadow:none}
 #app .wp .rd {border-color:#7394b8}
-#app .wp .fo.on {background:var(--rs);border-color:#e2bbc0;border-left-color:#e2bbc0!important;box-shadow:none}
+#app .wp .fo.on {background:var(--rs);border-color:#e2bbc0;box-shadow:none}
 #app .wp .fo.on .rd {background:#a63a45;border-color:#a63a45;box-shadow:none;display:grid;place-content:center}
 #app .wp .fo.on .rd::after {content:"";width:6px;height:3px;transform:translateY(-1px) rotate(-45deg);border:solid white;border-width:0 0 2px 2px}
 #app .wp .ch button.on {background:#ddeaff;border-color:#a7c0df;color:#244d7c}
@@ -819,9 +819,6 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .wp .rr.on {background:#e7effb}
 #app .wp .rr.on i {background:#658bb9}
 #app .wp .pr, #app:has(#hl) .add {background:linear-gradient(180deg,#3c73c7,#315da6);box-shadow:0 5px 11px rgba(39,81,146,.17)}
-/* Darken left borders independently so top edges and fills remain unchanged. */
-#app .wp :is(.fo,.wc input,.wc select,.ch button,.rr,.sp button,.wc .rv) {border-left-color:#9ebbdc!important}
-#app .wp .fo.on {border-left-color:#d2a0a7!important}
 /* Soft peach for upcoming habits only; archived/paused retain the earlier tint. */
 #app #hl .hc.o:where(.hs:not(.s) ~ .hc.o) {
   --c:#ad6e50;--cd:#82543e;--soft:#f6e0d5;background:#fff2eb;border-left-color:#d49a7b;
@@ -958,7 +955,10 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .wp .wt h1 {font-size:23px}
 #app .wp .wc {box-shadow:0 3px 10px var(--sh)}
 #app .wp .fo {border-left-width:var(--section-accent-width)!important}
-#app .wp .fo.on {background:#fcf2f3;border-left-color:#d6aab0!important}
-#app .wp :is(.fo:not(.on),.wc input,.wc select,.ch button,.rr,.sp button,.wc .rv) {border-left-color:#aac3e0!important}
+#app .wp .fo.on {background:#fcf2f3}
+/* Wizard boxes share the blue edge of a due habit; captions stay plain. */
+#app .wp .wc {border-top-color:var(--habit-row-edge)}
+#app .wp :is(.fo,.wc input,.wc select,.ch button,.rr,.sp button,.wc .rv) {border-left-color:var(--habit-row-edge)!important}
+#app .wp .wc h3 {border-left:0;padding-left:0}
 #app .wp .wf button {min-height:44px;padding-block:9px}
 #app .wp .pr {background:#8aaddc;color:#162b49;box-shadow:0 3px 8px rgba(39,81,146,.11)}

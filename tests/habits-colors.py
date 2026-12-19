@@ -37,31 +37,38 @@ with sync_playwright() as p:
     width = tile.evaluate("e=>getComputedStyle(e.closest('.card')).borderTopWidth")
     assert width == "2px"
     tile.click()
-    expect(page.locator('#hl .hc.b'), 'borderLeftColor', 'rgb(120, 157, 206)')
+    edge = page.locator('#hl .hc.b').evaluate('e=>getComputedStyle(e).borderLeftColor')
+    assert edge == 'rgb(120, 157, 206)'
     expect(page.locator('#hl .hc.o'), 'backgroundColor', 'rgb(255, 242, 235)')
     expect(page.locator('#hl .hc.o'), 'borderLeftColor', 'rgb(212, 154, 123)')
     page.get_by_role('button', name='Complete Today example').click()
     expect(page.locator('#hl .hc.g'), 'borderLeftColor', 'rgb(131, 169, 147)')
     page.locator('[data-a="new"]').click()
-    def wizard_widths():
+    def wizard_edges():
         for panel in page.locator('.wp .wc').all():
             expect(panel, 'borderTopWidth', width)
-        for field in page.locator('.wp :is(.wc h3,.fo,.wc input,.wc select,.ch button,.rr,.sp button,.wc .rv)').all():
+            expect(panel, 'borderTopColor', edge)
+        for caption in page.locator('.wp .wc h3').all():
+            expect(caption, 'borderLeftWidth', '0px')
+            expect(caption, 'paddingLeft', '0px')
+        for field in page.locator('.wp :is(.fo,.wc input,.wc select,.ch button,.rr,.sp button,.wc .rv)').all():
             expect(field, 'borderLeftWidth', width)
+            expect(field, 'borderLeftColor', edge)
 
-    wizard_widths()
+    wizard_edges()
     expect(page.locator('.wp .pr'), 'backgroundColor', 'rgb(138, 173, 220)')
     page.locator('#wn').fill('Test habit')
-    page.locator('[data-a="ftype"][data-i="daily"]').click()
-    expect(page.locator('.fo.on'), 'backgroundColor', 'rgb(252, 242, 243)')
-    expect(page.locator('.fo.on'), 'borderLeftWidth', width)
-    expect(page.locator('.fo.on'), 'borderLeftColor', 'rgb(214, 170, 176)')
+    for mode in ('weekdays','weekly','monthly','interval','daily'):
+        page.locator(f'[data-a="ftype"][data-i="{mode}"]').click()
+        expect(page.locator('.fo.on'), 'backgroundColor', 'rgb(252, 242, 243)')
+        expect(page.locator('.fo.on'), 'borderLeftColor', edge)
+        page.locator('[data-a="next"]').click()
+        wizard_edges()
+        if mode != 'daily':
+            page.locator('[data-a="back"]').click()
     page.locator('[data-a="next"]').click()
-    wizard_widths()
-    expect(page.locator('#wn'), 'borderLeftColor', 'rgb(170, 195, 224)')
-    page.locator('[data-a="next"]').click()
-    wizard_widths()
-    expect(page.locator('.wp .wc .rv').first, 'borderLeftColor', 'rgb(170, 195, 224)')
+    page.locator('.wp .wc .rv').first.wait_for()
+    wizard_edges()
     browser.close()
 if server:
     server.shutdown()

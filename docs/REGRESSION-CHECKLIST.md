@@ -72,3 +72,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Interior row edges follow their fill when it changes by state (blue due habits, sage completed, peach upcoming). Other rows and form accents keep their section color. Add buttons use softer Home-color tints and retain readable dark labels. Wizard selection remains distinct and action buttons keep a 44px minimum height.
 
 - Match the 2px Home stripe thickness on colored section and wizard borders without changing their hue.
+
+- Wizard panel and field accents match the blue edge on due Habits rows. Heading labels have no separate colored line; selected frequency keeps its blush fill and checkmark.
