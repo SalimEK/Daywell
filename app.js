@@ -163,11 +163,22 @@ async function checkStorageProtection(){
 }
 function settingsAct(a){if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
 
+var homeListWasScrollable=new WeakMap();
+function refreshHomeOverflow(){
+  document.querySelectorAll('.fit .list, .fit .home-tail').forEach(function(l){
+    var over=l.scrollHeight>l.clientHeight+2;
+    // WebKit may snap to a lower row when a previously unscrollable list becomes scrollable.
+    if(over&&homeListWasScrollable.get(l)===false)l.scrollTop=0;
+    homeListWasScrollable.set(l,over);
+    upd(l);
+  });
+}
 function render(){
   var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='wiz'?wz():LK.indexOf(view)>-1?gv(view):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
-  document.querySelectorAll('.list, .home-tail').forEach(function(l){upd(l)});
+  if(view==='home')refreshHomeOverflow();
+  else document.querySelectorAll('.list, .home-tail').forEach(upd);
   document.title=view==='home'?'Praxis':'Praxis · '+view}
 function renderAtTop(){
   var currentView=view,currentStep=wst,active=document.activeElement;
@@ -178,6 +189,15 @@ function renderAtTop(){
   });
 }
 function upd(l){var b=l.parentNode.querySelector('.ar');if(!b)return;var over=l.scrollHeight>l.clientHeight+2;b.style.visibility=over?'visible':'hidden';b.classList.toggle('up',l.scrollTop+l.clientHeight>=l.scrollHeight-2)}
+// Recheck overflow after responsive layout changes, without re-rendering or losing list position.
+var homeResizeFrame=0;
+if(typeof window.addEventListener==='function')window.addEventListener('resize',function(){
+  if(view!=='home'||homeResizeFrame)return;
+  homeResizeFrame=window.requestAnimationFrame(function(){
+    homeResizeFrame=0;
+    if(view==='home')refreshHomeOverflow();
+  });
+});
 document.addEventListener('scroll',function(e){if(e.target.classList&&(e.target.classList.contains('list')||e.target.classList.contains('home-tail')))upd(e.target)},true);
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){editListId=null;view=h.dataset.go;render();window.scrollTo(0,0)}}return}
@@ -188,7 +208,7 @@ document.addEventListener('click',function(e){
   else if(d.today){sel=today;render()}
   else if(d.pick){var p=document.getElementById('dpick');try{p.showPicker()}catch(x){p.focus();p.click()}}
   else if(d.med){medHidden=d.med==='hide';render()}
-  else if(d.sc){var l=document.getElementById('l-'+d.sc);if(l){var end=l.scrollTop+l.clientHeight>=l.scrollHeight-2;l.scrollTo({top:end?0:l.scrollTop+112,behavior:'smooth'})}}
+  else if(d.sc){var l=document.getElementById('l-'+d.sc);if(l){var end=l.scrollTop+l.clientHeight>=l.scrollHeight-2;l.scrollTo({top:end?0:l.scrollTop+(l.closest(".fit .grid")?l.clientHeight:112),behavior:'smooth'})}}
 });
 document.addEventListener('change',function(e){if(e.target.id==='dpick'&&e.target.value){var p=e.target.value.split('-');sel=new Date(+p[0],+p[1]-1,+p[2]);render()}});
 /* ===== Habits + basic sections ===== */

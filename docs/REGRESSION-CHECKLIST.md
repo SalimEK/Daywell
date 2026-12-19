@@ -53,3 +53,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Home palette, in screen order: blue Habits, lilac To-do, peach Events, rose Medicine, mint Groceries, pale yellow Notes. Only the two wide cards use gradient backgrounds. Standalone section themes, install metadata, and existing data must remain unchanged.
 
 - Check soft sky-blue date selection and calendar controls. The chrome cog and progress capsule align with the logo center. Etched dividers stay in the gutters, split at the grid center, never intercept taps, and add no height; only the gap under the calendar increases.
+
+- Responsive Home: keep four rows and existing spacing on tall phones. Shorter viewports tighten gaps, then show three complete rows at 870px or less; lists and arrows still reach the remaining items. At 310px wide or less, stack cards with page scrolling. Check resizing without reload and allow page scrolling on very short screens.

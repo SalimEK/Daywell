@@ -659,3 +659,34 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
     var(--etch-vertical-dark) left 0 bottom 10px/1px calc(50% - 15px) no-repeat,
     var(--etch-vertical-light) right 0 bottom 10px/1px calc(50% - 15px) no-repeat;
 }
+
+/* Use the available screen, not the phone model. Keep text and targets full-size. */
+@media (max-width: 600px) and (max-height: 900px) {
+  #app.fit { padding-bottom: 8px; }
+  #app.fit > .dp { margin-bottom: 9px; }
+  #app.fit > .dp::after { top: calc(100% + 4.5px); }
+  #app.fit > .grid { gap: 8px; }
+  #app.fit > .grid::before { background-size: 1px calc(50% - 14px); }
+  #app.fit > .grid + .home-card-spacer { height: 9px !important; }
+  #app.fit > .groceries-card { margin-bottom: 7px; min-height: 116px; }
+  #app.fit > .notes-card::after { top: -5.5px; }
+}
+
+@media (max-width: 600px) and (max-height: 870px) {
+  /* Three complete rows, with the next row a full gap below the viewport. */
+  #app.fit > .grid { grid-template-rows: repeat(2, 139px); }
+  #app.fit > .grid .list { flex-basis: 80px; height: 80px; min-height: 80px; max-height: 80px; }
+}
+
+@media (max-width: 310px) {
+  /* Stack only when there is not enough room for two readable columns. */
+  #app.fit > .hdr { flex-wrap: wrap; }
+  #app.fit > .hdr .rt { margin-inline-start: auto; }
+  #app.fit > .grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: 170px; }
+  #app.fit > .grid::before, #app.fit > .grid::after { content: none; }
+  #app.fit > .grid .hd h2 { font-size: 15px; }
+}
+
+@media (max-width: 310px) and (max-height: 870px) {
+  #app.fit > .grid { grid-auto-rows: 139px; }
+}
