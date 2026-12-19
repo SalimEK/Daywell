@@ -51,3 +51,5 @@ python tests/browser-smoke.py --url https://salimek.github.io/Daywell/
 The browser smoke writes only **synthetic data in its new, disposable profiles**. It covers startup, daily navigation, five habit wizard choices, list operations, JSON transfer between two new profiles, and local warm offline boot. The upgrade test additionally checks two local releases and missing-asset behavior. It does not certify physical iPhone behavior, real user records, iCloud sync, or every legacy migration.
 
 - Home palette, in screen order: blue Habits, lilac To-do, peach Events, rose Medicine, mint Groceries, pale yellow Notes. Only the two wide cards use gradient backgrounds. Standalone section themes, install metadata, and existing data must remain unchanged.
+
+- Check soft sky-blue date selection and calendar controls. The chrome cog and progress capsule align with the logo center. Etched dividers stay in the gutters, split at the grid center, never intercept taps, and add no height; only the gap under the calendar increases.
