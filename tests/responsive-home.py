@@ -41,6 +41,12 @@ with sync_playwright() as p:
           return getComputedStyle(g).gridTemplateColumns.split(' ').length===columns && l.clientHeight===height && l.scrollTop===0;
         }""",arg=[columns,viewport_height])
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        above, below = page.evaluate('''()=>{
+          const box=s=>document.querySelector(s).getBoundingClientRect();
+          const groceries=box('.fit .groceries-card');
+          return [groceries.top-box('.fit .grid').bottom,box('.fit .notes-card').top-groceries.bottom];
+        }''')
+        assert abs(above-below)<.2 and abs(above-(14 if height>900 else 9))<.2,(above,below)
         assert row.evaluate('(e)=>getComputedStyle(e).fontSize') == standard_font
         assert row.bounding_box()['height'] == standard_height
         assert listbox.locator('.row').count()==4
