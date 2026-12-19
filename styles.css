@@ -943,6 +943,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .sv[data-section="Medicine"] button.add {--add-accent:#ef719e}
 #app > .sv[data-section="Groceries"] button.add {--add-accent:#47c295}
 #app > .sv[data-section="Notes"] button.add {--add-accent:#debf7b}
+#app > .sv[data-section="Notes"] button.list-open {--add-accent:#F5DC82}
 #app:has(#hl) button.add[data-a="new"],
 #app > .sv[data-section] button.add {
   background:var(--add-accent);color:#0b1323;border-color:var(--add-accent);

@@ -36,7 +36,7 @@ with sync_playwright() as p:
     home()
     initial=q.evaluate("localStorage.getItem('daywell_v4')")
     accents={'To-do':'#795aa6','Events':'#a85e3e','Medicine':'#ad4f70','Groceries':'#3c8261','Notes':'#a58236'}
-    tints=dict(zip(['Habits',*accents], ['99, 150, 243','163, 131, 243','234, 170, 142','239, 113, 158','71, 194, 149','222, 191, 123']))
+    tints=dict(zip(['Habits',*accents], ['99, 150, 243','163, 131, 243','234, 170, 142','239, 113, 158','71, 194, 149','245, 220, 130']))
     for w in (430,320,1240):
         q.set_viewport_size({'width':w,'height':932})
         for name in ['Habits',*accents]:
@@ -81,6 +81,8 @@ with sync_playwright() as p:
                 button.click()
                 assert scope.locator('#list-editor-form').count()==1
                 assert scope.locator('.gr').count()==0
+                if name=='Notes':
+                    assert scope.locator('[data-a=ga]').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(222, 191, 123)'
                 assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopColor')==border
                 assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopWidth')==width
                 for field in scope.locator('.wc :is(input,textarea)').all():
