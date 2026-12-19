@@ -76,3 +76,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Wizard panel and field accents match the blue edge on due Habits rows. Heading labels have no separate colored line; selected frequency keeps its blush fill and checkmark.
 
 - To-do, Events, Medicine, Groceries, and Notes open dedicated Add and Edit screens. Lists and calendars are absent while editing. Back discards unsaved input, Save returns to the section, and dated sections keep the selected day. Verify field values, blank-name validation, and desktop resizing without losing a draft.
+
+- Checked items inside To-do, Medicine, Groceries, and Notes reuse the green Habits check-in-circle. Home To-do and Medicine use the same compact tick as Home Habits. Unchecked states, Events clocks, and the hiding of purchased Grocery chips on Home stay unchanged.

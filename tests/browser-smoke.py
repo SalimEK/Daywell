@@ -106,6 +106,12 @@ with sync_playwright() as play:
     go(page, 'Home')
     page.get_by_role('button', name='Toggle QA habit daily').click()
     assert page.get_by_role('button', name='Toggle QA habit daily').get_attribute('aria-pressed') == 'true'
+    go(page, 'Habits')
+    habit_mark = page.locator('#hl .hc.g .hr > svg').first
+    habit_mark.wait_for()
+    check_path = habit_mark.locator('path').get_attribute('d')
+    check_stroke = habit_mark.get_attribute('stroke')
+    go(page, 'Home')
     print('PASS: day navigation, five wizard schedules, mobile fields, search, completion', flush=True)
 
     for section in SECTIONS:
@@ -146,7 +152,18 @@ with sync_playwright() as play:
         assert title + ' revised' in section_rows(page).first.inner_text()
         if section != 'Events':
             act(page, 'gt')
-            assert section_rows(page).first.locator('.gk.on').count() == 1
+            check = section_rows(page).first.locator('.gk.on')
+            assert check.count() == 1
+            assert check.get_attribute('aria-pressed') == 'true'
+            assert check.locator('svg').get_attribute('stroke') == check_stroke
+            assert check.locator('path').get_attribute('d') == check_path
+            assert check.locator('circle').count() == 1
+            assert check.evaluate('e=>getComputedStyle(e).backgroundColor') == 'rgba(0, 0, 0, 0)'
+            check.click()
+            assert section_rows(page).first.locator('.gk[aria-pressed=false] svg').count() == 0
+            act(page, 'gt')
+        else:
+            assert section_rows(page).first.locator('.gk').count() == 0
         act(page, 'gnew', section)
         field(page, '#gn', 'QA item to delete')
         act(page, 'ga', section)
@@ -160,6 +177,17 @@ with sync_playwright() as play:
     assert page.get_by_text('QA Medicine revised', exact=True).count() == 0
     page.get_by_role('button', name='Show', exact=True).click()
     assert page.get_by_text('QA Medicine revised', exact=True).count() == 1
+    def home_mark(locator):
+        return locator.evaluate("e=>{const c=getComputedStyle(e,'::after');return [c.content,c.borderBottomWidth,c.borderLeftWidth,c.transform]}")
+    habit_home = home_mark(page.locator('#l-Habits .ck.on').first)
+    med = page.get_by_role('button', name='Toggle QA Medicine revised')
+    assert med.get_attribute('aria-pressed') == 'true' and med.inner_text() == ''
+    assert home_mark(med) == habit_home and habit_home[0] != 'none'
+    page.get_by_role('button', name='Next day').click()
+    todo = page.get_by_role('button', name='Toggle QA To-do revised')
+    assert todo.get_attribute('aria-pressed') == 'true' and todo.inner_text() == ''
+    assert home_mark(todo) == habit_home
+    page.get_by_role('button', name='Today', exact=True).click()
     page.get_by_role('button', name='Hide', exact=True).click()
     assert page.get_by_text('QA Medicine revised', exact=True).count() == 0
     print('PASS: add, edit, delete and applicable toggle in five sections; Medicine privacy', flush=True)
