@@ -604,11 +604,11 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .settings-page .settings-restore-help { margin: 8px 0 0; }
 
 /* Home header refinements. No changes to calendar behavior or section layouts. */
-#app.fit .wk button.on {
+#app .praxis-calendar .wk button.on {
     background:linear-gradient(160deg,#d5e6ff,#c1d8fa);
     box-shadow:0 3px 9px rgba(57,103,175,.17),inset 0 0 0 1px rgba(64,112,181,.17);
   }
-  #app.fit .wk button.on span,#app.fit .wk button.on b { color:#10366b; }
+  #app .praxis-calendar .wk button.on span,#app .praxis-calendar .wk button.on b { color:#10366b; }
 #app.fit .hdr .cap {
     background:linear-gradient(155deg,#fbfdff 10%,#e7edf6 56%,#d6e1f0 100%);
     box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(40,65,99,.14);
@@ -701,8 +701,8 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app.fit .grid .card .row em,
 #app.fit .grid .card .row .med-dose,
 #app.fit .groceries-card .chips .chip { color: var(--ink); }
-#app.fit .dp .lk button { color:#395574; }
-#app.fit .dp .lk button:focus-visible { outline:2px solid #395574; outline-offset:1px; }
+#app .praxis-calendar .lk button { color:#395574; }
+#app .praxis-calendar .lk button:focus-visible { outline:2px solid #395574; outline-offset:1px; }
 #app.fit .grid .card button.row:focus-visible,
 #app.fit .groceries-card button.chip:focus-visible {
   outline:2px solid var(--cd);
@@ -751,3 +751,20 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .section-header .section-progress span { display:flex;gap:6px;align-items:center;font-weight:650; }
 .section-header .section-progress .bar { background:#c9d7ea; }
 .section-header .section-progress .bar i { background:linear-gradient(90deg,#355777,#6387ad); }
+
+/* Section titles and calendar controls match the Home palette and hierarchy. */
+#app > .section-header h1,
+#app > .sv:not(.settings-page) > .section-header h1 {
+  color:#16254a;font-size:22px;background:none;-webkit-text-fill-color:currentColor;
+}
+#app:not(.fit) .praxis-calendar {
+  margin:8px 0;padding:6px 10px;border-radius:16px;
+  box-shadow:0 8px 22px rgba(47,111,228,.18);
+}
+#app:not(.fit) .praxis-calendar .dn b { font-size:15px; }
+#app:not(.fit) .praxis-calendar .dn button { padding:0 10px;font-size:20px;line-height:1; }
+#app:not(.fit) .praxis-calendar .wk { margin-top:2px; }
+#app:not(.fit) .praxis-calendar .wk button { padding:3px 0;border-radius:10px;gap:2px; }
+#app:not(.fit) .praxis-calendar .wk b { font-size:16px; }
+#app:not(.fit) .praxis-calendar .lk { margin-top:0; }
+#app:not(.fit) .praxis-calendar .lk button { padding:2px;font-size:13px; }

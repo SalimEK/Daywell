@@ -24,6 +24,21 @@ with sync_playwright() as p:
    page.locator('.fit .hd[data-go="'+section+'"]').click()
    title=page.get_by_role('heading',name=section,exact=True)
    title.wait_for()
+   assert title.evaluate('(e)=>[getComputedStyle(e).color,getComputedStyle(e).fontSize]')==['rgb(22, 37, 74)','22px']
+   if section in ('Habits','To-do','Events'):
+    assert page.locator('.praxis-calendar .wk button').count()==7
+    assert page.locator('.praxis-calendar .wk .on b').evaluate('(e)=>getComputedStyle(e).color')=='rgb(16, 54, 107)'
+    choose=page.get_by_role('button',name='Choose date',exact=True)
+    assert choose.evaluate('(e)=>getComputedStyle(e).color')=='rgb(57, 85, 116)'
+    selected=page.locator('.wk .on').get_attribute('aria-label')
+    page.get_by_role('button',name='Previous day').click()
+    assert page.locator('.wk .on').get_attribute('aria-label')!=selected
+    page.locator('#dpick').evaluate("(e)=>{e.value='2026-11-05';e.dispatchEvent(new Event('change',{bubbles:true}));}")
+    assert page.locator('.wk .on b').inner_text()=='5'
+    page.get_by_role('button',name='Today',exact=True).click()
+    assert page.locator('.wk .on').get_attribute('aria-label')==selected
+   else:
+    assert page.locator('.praxis-calendar').count()==0
    box=home().bounding_box()
    progress=page.locator('.section-progress')
    assert box['width']==44 and box['height']==44
