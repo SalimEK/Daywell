@@ -25,11 +25,33 @@ with sync_playwright() as p:
     assert abs(box('.desktop-rail-card')['y']-box('.grid .card')['y'])<1
     assert box('.desktop-overview')['y']<box('.desktop-sidebar .dp')['y']
     assert q.locator('.desktop-dashboard .card').count()==6
+    def same_tail_size():
+        g,n=box('.groceries-card'),box('.notes-card')
+        for k in ('y','width','height'):
+            assert abs(g[k]-n[k])<.1,(g,n)
+        assert abs(box('.groceries-card .wide-ft')['y']-box('.notes-card .wide-ft')['y'])<.1
+    same_tail_size()  # empty state
     def home(): q.get_by_role('button',name='Home',exact=True).click()
     q.get_by_role('button',name='Settings',exact=True).click()
     assert q.locator('.desktop-split .wc').count()==4
     q.get_by_role('button',name='Add sample items').click()
     home()
+    same_tail_size()
+    for w in (1000,1600,1240):
+        q.set_viewport_size({'width':w,'height':850})
+        same_tail_size()
+    q.evaluate('''() => {
+        for(const list of ['Groceries','Notes']){
+            HS.lists[list].push(...Array.from({length:20},(_,i)=>({id:list+'-overflow-'+i,name:'Example '+list+' item '+i})));
+        }
+        render();
+    }''')
+    same_tail_size()
+    for k in ('Groceries','Notes'):
+        q.get_by_role('button',name='Scroll '+k+' list').click()
+        expect(q.locator('#l-'+k)).to_be_visible()
+        assert q.locator('#l-'+k).evaluate('(e)=>e.scrollHeight>e.clientHeight')
+
     q.locator('.grid [data-med=show]').click()
     q.locator('.grid [data-med=hide]').click()
     for section in ('Habits','To-do','Events','Medicine','Groceries','Notes'):

@@ -855,9 +855,15 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app.fit.wide-view :is(.grid .card .row,.notes-card .row,.groceries-card .chips .chip) {font-size:13px}
 #app.fit.wide-view .grid .row em {font-size:12px}
 #app.fit.wide-view .desktop-tails {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-#app.fit.wide-view .wide-card {min-height:105px;min-width:0;padding:8px 12px 5px;margin:14px 0 0}
-#app.fit.wide-view .groceries-card .chips {min-height:28px;max-height:46px}
-#app.fit.wide-view .notes-card .nl {min-height:46px}
+/* Both desktop cards share the same box and scroll space, regardless of content. */
+#app.fit.wide-view .desktop-tails > .wide-card {
+  box-sizing:border-box;width:100%;height:114px;min-width:0;min-height:0;
+  margin:14px 0 0;padding:8px 12px 5px;overflow:hidden;
+  display:grid;grid-template-rows:29px 48px 14px;align-content:start;row-gap:3px;
+}
+#app.fit.wide-view .desktop-tails .wide-card .home-tail {
+  height:48px;min-height:0;max-height:48px;margin:0;overflow-y:auto;
+}
 #app.fit.wide-view .notes-card .row {margin-bottom:3px}
 #app.fit.wide-view > .home-card-spacer {display:none}
 
