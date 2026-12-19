@@ -824,3 +824,63 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app #hl .hc.o:where(.hs:not(.s) ~ .hc.o) {
   --c:#ad6e50;--cd:#82543e;--soft:#f6e0d5;background:#fff2eb;border-left-color:#e4b6a1;
 }
+
+/* Wide desktop dashboard. Compact and iPad layouts keep their existing rules. */
+#app.fit.wide-view {display:block;width:min(1140px,calc(100% - 80px));max-width:none;margin:0 auto;padding:26px 0 30px;height:auto}
+#app.fit.wide-view > .hdr {margin:0 0 22px;padding:0 2px 18px;border-bottom:1px solid rgba(100,133,177,.26)}
+#app.fit.wide-view .home-wordmark {font-size:41px}
+#app.fit.wide-view .home-brand-mark {width:51px;height:51px}
+#app.fit.wide-view .home-tagline {font-size:13px}
+#app.fit.wide-view .home-brand {gap:13px}
+#app.fit.wide-view .hdr .ib[data-go="Settings"] {width:44px;height:44px}
+#app.fit.wide-view .desktop-overview {padding:0 0 14px 2px;font-size:22px;color:#16254a;margin:0}
+#app.fit.wide-view .desktop-columns {display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
+#app.fit.wide-view .desktop-rail-card {background:rgba(253,254,255,.84);border:1px solid #d5e1f2;border-radius:19px;padding:15px;margin:0 0 16px;box-shadow:0 5px 18px rgba(47,77,121,.08)}
+#app.fit.wide-view .dp {margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+#app.fit.wide-view .dp .dn b {font-size:14px}
+#app.fit.wide-view .dp .wk {margin:8px 0 3px}
+#app.fit.wide-view .dp .wk b {font-size:15px}
+#app.fit.wide-view .dp .lk button {font-size:12px}
+#app.fit.wide-view .desktop-eyebrow {margin:0 0 7px;color:#466384;font-size:11px;font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+#app.fit.wide-view .desktop-progress-line {display:flex;align-items:center;gap:9px;margin-top:7px}
+#app.fit.wide-view .desktop-progress-line strong {font-size:17px;color:#16254a}
+#app.fit.wide-view .desktop-progress-line .cap {min-width:84px;cursor:pointer;margin-left:auto}
+#app.fit.wide-view .desktop-quiet {margin:9px 0 0;color:#475d79;font-size:13px}
+#app.fit.wide-view .grid {grid-template-rows:repeat(2,176px);gap:14px}
+#app.fit.wide-view .grid .card {padding:9px 12px 7px}
+#app.fit.wide-view .grid .hd {height:32px;gap:7px}
+#app.fit.wide-view :is(.grid,.wide-card) .hd h2 {font-size:17px}
+#app.fit.wide-view .grid .hd b {font-size:13px}
+#app.fit.wide-view .grid .list {margin-top:4px}
+#app.fit.wide-view :is(.grid .card .row,.notes-card .row,.groceries-card .chips .chip) {font-size:13px}
+#app.fit.wide-view .grid .row em {font-size:12px}
+#app.fit.wide-view .desktop-tails {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#app.fit.wide-view .wide-card {min-height:105px;min-width:0;padding:8px 12px 5px;margin:14px 0 0}
+#app.fit.wide-view .groceries-card .chips {min-height:28px;max-height:46px}
+#app.fit.wide-view .notes-card .nl {min-height:46px}
+#app.fit.wide-view .notes-card .row {margin-bottom:3px}
+#app.fit.wide-view > .home-card-spacer {display:none}
+
+#app.wide-view:not(.fit) {max-width:1100px;width:calc(100% - 80px);padding:28px 0;margin:auto}
+#app.wide-view:not(.fit) .section-header {padding-bottom:14px;margin-bottom:20px;border-bottom:1px solid #b8cde6}
+#app.wide-view:not(.fit) .section-header h1 {font-size:27px}
+#app.wide-view .desktop-split {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;align-items:start}
+#app.wide-view .desktop-split > * {min-width:0}
+#app.wide-view .desktop-list-title {font-size:18px;color:#18294a;margin:0 0 12px}
+#app.wide-view .desktop-split .wc {margin-top:0!important;margin-bottom:0}
+#app.wide-view .desktop-split .wc+.wc {margin-top:14px!important}
+#app.wide-view .desktop-list {padding:16px 17px 11px;background:#fbfdff;border:1px solid #d3e1f3;border-radius:18px;box-shadow:0 5px 16px rgba(30,64,100,.08)}
+#app.wide-view .desktop-list .gr {box-shadow:none;border-left-width:3px;margin-bottom:7px}
+#app.wide-view .desktop-editor :is(input,textarea) {box-sizing:border-box}
+#app.wide-view .desktop-editor .wc {--sh:rgba(40,70,110,.08)}
+#app.wide-view .desktop-editor > .dp {margin:0 0 14px;padding:10px 13px}
+#app.wide-view #hl .hc {margin-bottom:8px}
+#app.wide-view .desktop-editor .sr {margin:0 0 12px}
+#app.wide-view .desktop-editor > .add {margin:15px 0}
+#app.wide-view .becoming .desktop-split {grid-template-columns:minmax(280px,1fr) minmax(0,1.55fr)}
+#app.wide-view .wp {max-width:986px;margin:auto}
+#app.wide-view .wp .desktop-split {grid-template-columns:repeat(2,minmax(0,1fr))}
+#app.wide-view .wp .w1-content {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:start;max-height:none;overflow:visible}
+#app.wide-view .wp .sg {margin-bottom:16px}
+#app.wide-view .wp .wf {margin-top:12px}
+#app.wide-view .wp .wc {margin:0}

@@ -247,10 +247,101 @@ function refreshHomeOverflow(){
     upd(l);
   });
 }
+// The wide view rearranges existing controls; it never replaces drafts or touches saved data.
+var wideScreen=typeof window.matchMedia==='function'?window.matchMedia('(min-width: 1000px)'):null;
+var touchTablet=typeof navigator!=='undefined'&&(/iPad/.test(navigator.userAgent||'')||
+  (/Mac/.test(navigator.platform||navigator.userAgent||'')&&navigator.maxTouchPoints>1));
+var undoWideLayout=null;
+function fitWideScreen(){
+  var app=document.getElementById('app');
+  if(!wideScreen||!app||typeof document.createComment!=='function')return;
+  if(touchTablet||!wideScreen.matches){
+    if(undoWideLayout){undoWideLayout();undoWideLayout=null}
+    return;
+  }
+  if(undoWideLayout)return;
+  var saved=[],made=[],focus=document.activeElement;
+  function node(tag,cls,label){
+    var el=document.createElement(tag);if(cls)el.className=cls;if(label)el.textContent=label;made.push(el);return el;
+  }
+  function move(el,dest){
+    if(!el)return;
+    var spot=document.createComment('compact layout position');
+    el.before(spot);saved.push([el,spot]);dest.append(el);
+  }
+  function split(parent,first,second,anchor){
+    var el=node('div','desktop-split');
+    if(anchor)parent.insertBefore(el,anchor);else parent.append(el);
+    el.append(first,second);
+  }
+  if(view==='home'){
+    var hdr=app.querySelector('.hdr');
+    var title=node('h2','desktop-overview','Daily overview');
+    var rail=node('aside','desktop-sidebar'),dashboard=node('div','desktop-dashboard');
+    var calendar=node('div','desktop-rail-card'),progressPanel=node('div','desktop-rail-card');
+    var line=node('div','desktop-progress-line'),tails=node('div','desktop-tails');
+    var cols=node('div','desktop-columns');app.append(title,cols);
+    cols.append(rail,dashboard);rail.append(calendar,progressPanel);
+    move(app.querySelector('.dp'),calendar);
+    progressPanel.append(node('p','desktop-eyebrow','Daily progress'),line,node('p','desktop-quiet','Look back. Choose what comes next.'));
+    line.append(node('strong','','Becoming'));move(hdr.querySelector('.cap'),line);
+    move(app.querySelector('.grid'),dashboard);
+    dashboard.append(tails);move(app.querySelector('.groceries-card'),tails);move(app.querySelector('.notes-card'),tails);
+  }else if(view==='wiz'){
+    // The first step is a CSS grid; split the existing inputs or summary of the other steps.
+    if(wst>1){
+      var wiz=app.querySelector('.wp'),cards=Array.from(wiz.querySelectorAll(':scope > .wc'));
+      var first=node('div','desktop-editor'),second=node('div','desktop-editor');
+      split(wiz,first,second,cards[0]);
+      if(wst===2){
+        var timing=node('div','wc');second.append(timing);
+        var fields=Array.from(cards[0].children),duration=fields.findIndex(function(el){return el.matches('h3')&&el.nextElementSibling&&el.nextElementSibling.classList.contains('duration-fields')});
+        if(duration>=0)fields.slice(duration).forEach(function(el){move(el,timing)});
+      }else move(cards[1],second);
+      move(cards[0],first);
+    }
+  }else{
+    var root=app.querySelector(':scope > .sv')||app,head=root.querySelector(':scope > .section-header');
+    if(!head)return;
+    var list=node('div',view==='Habits'||LK.indexOf(view)>=0?'desktop-list':'desktop-editor');
+    var edit=node('div','desktop-editor');
+    var date=root.querySelector(':scope > .dp');
+    split(root,list,edit);
+    if(date)move(date,edit);
+    if(view==='Habits'){
+      move(root.querySelector('#hl'),list);
+      ['.sr','.fp','[data-a="new"]'].forEach(function(sel){move(root.querySelector(':scope > '+sel),edit)});
+    }else if(view==='Settings'||view==='Becoming'){
+      var panels=Array.from(root.querySelectorAll(':scope > .wc'));
+      panels.forEach(function(el,i){move(el,i===0?list:edit)});
+    }else{
+      var labels={'To-do':'Tasks',Events:'Schedule',Medicine:'Medicine list',Groceries:'Shopping list',Notes:'Saved notes'};
+      list.append(node('h2','desktop-list-title',labels[view]||view));
+      root.querySelectorAll(':scope > .gr, :scope > .empty').forEach(function(el){move(el,list)});
+      move(root.querySelector(':scope > .wc'),edit);
+    }
+  }
+  app.classList.add('wide-view');
+  if(focus&&app.contains(focus)&&document.activeElement!==focus)focus.focus({preventScroll:true});
+  undoWideLayout=function(){
+    var active=document.activeElement;
+    saved.forEach(function(pair){pair[1].replaceWith(pair[0])});
+    made.forEach(function(el){el.remove()});
+    app.classList.remove('wide-view');
+    if(active&&app.contains(active)&&document.activeElement!==active)active.focus({preventScroll:true});
+  };
+}
+if(wideScreen){
+  function onWideChange(){fitWideScreen();if(view==='home')refreshHomeOverflow()}
+  if(typeof wideScreen.addEventListener==='function')wideScreen.addEventListener('change',onWideChange);
+  else if(typeof wideScreen.addListener==='function')wideScreen.addListener(onWideChange);
+}
 function render(){
+  undoWideLayout=null;
   var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?gv(view):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
+  fitWideScreen();
   if(view==='home')refreshHomeOverflow();
   else document.querySelectorAll('.list, .home-tail').forEach(upd);
   document.title=view==='home'?'Praxis':'Praxis · '+view}
