@@ -49,6 +49,7 @@ python tests/habits-colors.py
 python tests/wide-layout.py
 python tests/section-palettes.py
 python tests/section-completion.py
+python tests/medicine-schedule.py
 python tests/browser-smoke.py --url https://salimek.github.io/Daywell/
 ```
 
@@ -66,7 +67,7 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 
 - Section headers: Home is a 44px accessible button at top right on all six sections and Settings. The progress bubble is below it. Test correct per-section counts after a toggle or date change; Notes shows a count only. Home and Settings leave stored records unchanged unless explicitly edited.
 
-- Habits, To-do, Events, Medicine, Groceries, and Notes use the same navy section title. The three date-based sections share Home’s seven-day strip, day navigation, Today and Choose date, and selected-date styling. Undated sections do not gain a date filter.
+- Habits, To-do, Events, Medicine, Groceries, and Notes use the same navy section title. The date-based sections (Habits, To-do, Events, Medicine) share Home’s seven-day strip, day navigation, Today and Choose date, and selected-date styling. Undated sections do not gain a date filter.
 
 - Becoming: the Home progress bubble opens the weekly review without changing its layout. Check past weeks, explicit reflection saves, actual dated statistics, To-do handoff and prefilled habit creation. Reviews must survive reload and JSON backup/restore. An old backup with no review section keeps existing reviews with notice; a backup containing reviews replaces them after confirmation.
 
@@ -81,3 +82,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Checked items inside To-do, Medicine, Groceries, and Notes reuse the green Habits check-in-circle. Home To-do and Medicine use the same compact tick as Home Habits. Unchecked states, Events clocks, and the hiding of purchased Grocery chips on Home stay unchanged.
 
 - Main section lists show open items before Completed, with a green check and Undo for manual lists. To-do future tasks are separate from items due by the selected day; inactive medicine is excluded from completion counts. Events auto-group and turn green at their local start time (end of the date for untimed events); cancelled events remain separate, undated events never auto-complete, and clock changes must not write stored data or erase an editor draft.
+
+- Medicine foundation: match Home name typography and use the same secondary font as Events. Verify Saturday-only and multiple daily doses (named times and exact time), start/end, explicit separate check/Undo per date and dose, future check disabled, and preservation of past logs when editing. The calendar and section/Home counts use doses due on the selected date. Legacy records keep their existing check and text until explicitly scheduled. Export/restore retains schedules and logs; private Medicine still starts collapsed. Scheduled times do not send notifications. Reference: Apple Health medication scheduling and Medisafe specific weekdays.

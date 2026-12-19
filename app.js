@@ -24,7 +24,12 @@ function rows(k,isT){
     return '<button type="button" class="row home-habit-row" data-a="ht" data-i="'+esc(h.id)+'" aria-label="Toggle '+esc(h.name)+'" aria-pressed="'+checked+'"'+(canTap?'':' disabled')+'><span class="ck'+(checked?' on':'')+'" aria-hidden="true"></span><span>'+esc(h.name)+'</span></button>'
   }).join('');
   if(k==='To-do')return HS.lists[k].filter(function(x){return !x.date||x.date<=dk(sel)}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span></div>'}).join('');
-  if(k==='Medicine')return HS.lists[k].filter(visibleMedicine).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="Medicine|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span>'+((x.dose||x.frequency)?'<small class="med-dose">'+esc([x.dose,x.frequency].filter(Boolean).join(' · '))+'</small>':'')+'</div>'}).join('');
+  if(k==='Medicine')return medEntries(dk(sel)).map(function(x){
+    var key=esc('Medicine|'+x.id+(x.medSlot===undefined?'':'|'+x.medSlot));
+    var detail=x.medSlot===undefined?[x.dose,x.frequency].filter(Boolean).join(' · '):x.medLabel;
+    var locked=x.medSlot!==undefined&&dk(sel)>dk(new Date());
+    return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+esc(x.name+(x.medSlot===undefined?'':' '+x.medLabel))+'" aria-pressed="'+!!x.done+'"'+(locked?' disabled':'')+'></button><span>'+esc(x.name)+'</span>'+(detail?'<em class="med-dose">'+esc(detail)+'</em>':'')+'</div>'
+  }).join('');
   return D[k].map(function(x){if(k==='Events')return '<div class="row"><svg class="event-clock" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>'+esc(x[0])+'</span>'+(x[1]===null?'':'<em>'+tm(x[1])+'</em>')+'</div>';return '<div class="row"><span>'+esc(x[0])+'</span></div>'}).join('')
 }
 function count(k,isT){
@@ -35,7 +40,7 @@ function card(k,isT){
   var ft='<div class="ft"><span></span><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div>';
   if(k==='Medicine'){
     if(medHidden)body='<div class="show"><button data-med="show">Show</button></div>';
-    else body='<div class="list" id="l-'+k+'">'+(isT?rows(k,isT):'<div class="empty">Nothing scheduled.</div>')+'</div><div class="ft"><span></span><button data-med="hide">Hide</button><button class="ar" data-sc="'+k+'" aria-label="Scroll Medicine list">⌄</button></div>';
+    else body='<div class="list" id="l-'+k+'">'+(isT&&D[k].length?rows(k,isT):'<div class="empty">Nothing scheduled.</div>')+'</div><div class="ft"><span></span><button data-med="hide">Hide</button><button class="ar" data-sc="'+k+'" aria-label="Scroll Medicine list">⌄</button></div>';
   }else body='<div class="list" id="l-'+k+'">'+(isT?rows(k,isT):'<div class="empty">Nothing scheduled.</div>')+'</div>'+ft;
   return '<section class="card" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+count(k,isT)+'</b></button>'+body+'</section>'}
 function wide(k,isT){
@@ -368,7 +373,7 @@ document.addEventListener('click',function(e){
   if(d.go){if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
-  else if(d.today){sel=today;render()}
+  else if(d.today){today=mid(new Date());sel=today;render()}
   else if(d.pick){var p=document.getElementById('dpick');try{p.showPicker()}catch(x){p.focus();p.click()}}
   else if(d.med){medHidden=d.med==='hide';render()}
   else if(d.sc){var l=document.getElementById('l-'+d.sc);if(l){var end=l.scrollTop+l.clientHeight>=l.scrollHeight-2;l.scrollTo({top:end?0:l.scrollTop+(l.closest(".fit .grid")?l.clientHeight:112),behavior:'smooth'})}}
@@ -419,6 +424,8 @@ function loadPraxis(){
   }catch(e){hbad=true;storageIssue='Existing Praxis data could not be read. Preserve it in Settings before restoring a backup.'}
 }
 var REVIEW_FIELDS=['worked','blocked','change','focus','action'];
+var MED_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+var MED_TIMES={any:'No fixed time',morning:'Morning',noon:'Noon',afternoon:'Afternoon',evening:'Evening',night:'Night',exact:'Specific time'};
 loadPraxis();
 try{var previousExport=localStorage.getItem(BK+'-pending');if(previousExport&&Number.isFinite(Date.parse(previousExport)))pendingBackup=previousExport}catch(ignore){}
 noteBackupSince();
@@ -447,7 +454,7 @@ function validState(d) {
     return hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
   })&&LK.every(function(k){
     return Object.prototype.hasOwnProperty.call(d.lists,k)&&Array.isArray(d.lists[k])&&uniqueIds(d.lists[k],function(x){
-      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')
+      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||validMedRecord(x))
     })
   })&&Object.keys(d.log).every(function(id){
     return safeId(id)&&validObject(d.log[id])&&Object.keys(d.log[id]).every(function(day){
@@ -721,7 +728,7 @@ function lsD(k){
   var L=HS.lists[k],ds=dk(sel);
   if(k==='Groceries')return L.filter(function(x){return !x.done}).map(function(x){return x.name});
   if(k==='Notes')return L.map(function(x){return x.name});
-  if(k==='Medicine')return L.filter(visibleMedicine).map(function(x){return [x.name,x.done?1:0]});
+  if(k==='Medicine')return medEntries(ds).map(function(x){return [x.name,x.done?1:0]});
   if(k==='Events'){
     var now=new Date();
     return eventRecords(ds).map(function(x){return [x.name,x.time?Number(x.time.slice(0,2))+Number(x.time.slice(3,5))/60:null,eventState(x,now)]})
@@ -731,14 +738,16 @@ function lsD(k){
 function real(k){return k==='Habits'?HS.habits.length>0:!!(HS.lists[k]&&HS.lists[k].length)}
 var EVENT_CLOCK='<svg class="event-clock" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function groupRow(k,x,state){
-  var done=state==='completed'||(state==='upcoming'&&!!x.done),toggle=k!=='Events'&&state!=='inactive',key=esc(k+'|'+x.id);
-  var indicator=toggle?'<button type="button" class="gk'+(done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+done+'">'+(done?checkedCircle():'')+'</button>':k==='Events'?(done?'<span class="passed-mark">'+checkedCircle()+'</span>':EVENT_CLOCK):'';
+  var hasSlot=x.medSlot!==undefined,locked=hasSlot&&dk(sel)>dk(new Date());
+  var done=state==='completed'||(state==='upcoming'&&!!x.done),toggle=k!=='Events'&&state!=='inactive'&&state!=='another-day',
+    key=esc(k+'|'+x.id),toggleKey=key+(hasSlot?'|'+x.medSlot:''),label=esc(x.name+(hasSlot?' '+x.medLabel:''));
+  var indicator=toggle?'<button type="button" class="gk'+(done?' on':'')+'" data-a="gt" data-i="'+toggleKey+'" aria-label="Toggle '+label+'" aria-pressed="'+done+'"'+(locked?' disabled':'')+'>'+(done?checkedCircle():'')+'</button>':k==='Events'?(done?'<span class="passed-mark">'+checkedCircle()+'</span>':EVENT_CLOCK):'';
   var date=k==='To-do'&&x.date&&x.date!==dk(sel)?pd(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-  var detail=[date,x.time?f12(x.time):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.quantity].filter(Boolean).join(' · ');
+  var detail=[date,x.time?f12(x.time):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.medLabel,x.quantity].filter(Boolean).join(' · ');
   return '<div class="gr" data-state="'+state+'">'+indicator+
     '<div class="hm"><b>'+esc(x.name)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div>'+
-    (toggle&&done?'<button type="button" class="un list-undo" data-a="gt" data-i="'+key+'" aria-label="Undo '+esc(x.name)+'">Undo</button>':'')+
-    '<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="Edit">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+key+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'
+    (toggle&&done&&!locked?'<button type="button" class="un list-undo" data-a="gt" data-i="'+toggleKey+'" aria-label="Undo '+label+'">Undo</button>':'')+
+    (!hasSlot||x.medEditable?'<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="Edit">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+key+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button>':'')+'</div>'
 }
 function listGroup(k,label,state,items,empty){
   return '<section class="list-group" aria-label="'+esc(label)+'" data-group="'+state+'"><h2 class="hs'+(state==='completed'?' s':'')+'">'+esc(label)+'</h2>'+
@@ -753,6 +762,7 @@ function gv(k){
     later=L.filter(function(x){return x.date&&x.date>ds}).sort(tasksByDate);
     f=L.filter(function(x){return !x.date||x.date<=ds}).sort(tasksByDate)
   }else if(k==='Events')f=eventRecords(ds);
+  if(k==='Medicine')f=medEntries(ds).concat(L.filter(function(x){return !visibleMedicine(x)}));
   f.forEach(function(x){
     var state=k==='Events'?eventState(x,now):k==='Medicine'&&!visibleMedicine(x)?'inactive':x.done?'completed':'open';
     if(state==='completed')completed.push(x);
@@ -761,9 +771,10 @@ function gv(k){
   });
   var groups=listGroup(k,heading,'open',open,k==='Events'?'No upcoming events for this day.':'Nothing pending.')+
     listGroup(k,'Completed','completed',completed,'Nothing completed yet.');
+  if(k==='Medicine'&&medOther(ds).length)groups+=listGroup(k,'Another day','another-day',medOther(ds),'');
   if(later.length)groups+=listGroup(k,'Upcoming tasks','upcoming',later,'');
   if(other.length)groups+=listGroup(k,k==='Events'?'Cancelled':'Inactive',k==='Events'?'cancelled':'inactive',other,'');
-  return listSectionStart(k)+sectionHeader(k,subtitle,listSectionProgress(k,f,now))+(isDT(k)?dpanel():'')+
+  return listSectionStart(k)+sectionHeader(k,subtitle,listSectionProgress(k,f,now))+(isDT(k)||k==='Medicine'?dpanel():'')+(k==='Medicine'&&medLogMessage?'<p class="ms" role="alert">'+esc(medLogMessage)+'</p>':'')+
     '<div class="list-groups">'+groups+'</div><button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
 }
 // Re-check the visible schedule as time passes or the app returns from the background.
@@ -773,9 +784,17 @@ function eventClockStamp(){
   var now=new Date(),ds=dk(sel);
   return dk(now)+'|'+eventRecords(ds).map(function(x){return eventState(x,now)}).join(',')
 }
-function refreshEventClock(){
-  if((view==='Events'||view==='home')&&!listEditorOpen&&!dar&&document.visibilityState!=='hidden'&&eventClockStamp()!==eventViewStamp)render()
+function updateLiveDate(){
+  var current=mid(new Date());
+  if(same(today,current))return false;
+  if(same(sel,today))sel=current;
+  today=current;return true
 }
+function refreshEventClock(){
+  if(!['home','Events','Medicine'].includes(view)||listEditorOpen||dar||document.visibilityState==='hidden')return;
+  if(updateLiveDate()||((view==='Events'||view==='home')&&eventClockStamp()!==eventViewStamp))render()
+}
+
 var LIST_ITEM_KIND={'To-do':'task',Events:'event',Medicine:'medicine',Groceries:'item',Notes:'note'};
 function listSectionStart(k,extra){
   var s=SEC[k];
@@ -783,17 +802,16 @@ function listSectionStart(k,extra){
 }
 function listEditorTitle(k){return (editListId?'Edit ':'New ')+LIST_ITEM_KIND[k]}
 function listEditor(k){
+  if(k==='Medicine')return medEditor();
   var editing=editListId?HS.lists[k].find(function(x){return x.id===editListId}):null;
   var x=editing||{},title=listEditorTitle(k),nameLabel=k==='Notes'?'Title':'Name';
-  var dose=[x.dose,x.frequency].filter(Boolean).join(' · ');
   return listSectionStart(k,'list-editor')+
     '<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>'+esc(k)+'</p></header>'+
     '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
     '<label for="gn">'+nameLabel+'</label><input id="gn" maxlength="80" required placeholder="'+nameLabel+'" value="'+esc(x.name||'')+'">'+
     (isDT(k)?'<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'">':'')+
-    (k==='Events'||k==='Medicine'?'<label for="gt">Time <span>(optional)</span></label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
+    (k==='Events'?'<label for="gt">Time <span>(optional)</span></label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
     (k==='Groceries'?'<label for="gq">Quantity <span>(optional)</span></label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
-    (k==='Medicine'?'<label for="gq">Dose / frequency</label><input id="gq" placeholder="e.g. 1 tablet · Daily" value="'+esc(dose)+'">':'')+
     (k==='Notes'||k==='To-do'?'<label for="gb">Details <span>(optional)</span></label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
     '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div></form></div>'
@@ -815,26 +833,35 @@ function gact(a,i){
  var p=(i||'').split('|'),k=p[0]||view;
  if(LK.indexOf(k)<0)return;
  var L=HS.lists[k];
- if(a==='gt'){L.forEach(function(x){if(x.id===p[1])x.done=!x.done})}
+ if(a==='mday'||a==='mback'){
+  if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
+  syncMedDraft();
+  if(a==='mback'){medStep=1;renderAtTop();focusListScreen('list-editor-title');return}
+  var d=Number(p[1]);medDraft.days=medDraft.days.includes(d)?medDraft.days.filter(function(x){return x!==d}):medDraft.days.concat(d);
+  render();document.querySelector('[data-a="mday"][data-i="Medicine|'+d+'"]')?.focus({preventScroll:true});return
+ }
+ if(a==='gt'){
+  var record=L.find(function(x){return x.id===p[1]});
+  if(k==='Medicine'&&record&&record.medPlans){medToggle(record,p[2]);return}
+  if(record)record.done=!record.done
+ }
  else if(a==='gd'){if(dar===p[1]){HS.lists[k]=L.filter(function(x){return x.id!==p[1]});dar=null}else{dar=p[1];render();return}}
  else if(a==='gnew'||a==='ge'){
   if(view!==k||listEditorOpen||(a==='ge'&&!L.some(function(x){return x.id===p[1]})))return;
-  editListId=a==='ge'?p[1]:null;listEditorOpen=true;dar=null;renderAtTop();focusListScreen('list-editor-title');return
+  editListId=a==='ge'?p[1]:null;if(k==='Medicine')beginMedDraft(L.find(function(x){return x.id===editListId}));listEditorOpen=true;dar=null;renderAtTop();focusListScreen('list-editor-title');return
  }
  else if(a==='gx'){
   editListId=null;listEditorOpen=false;renderAtTop();focusSectionAdd();return
  }
  else if(a==='ga'){
   if(!listEditorOpen||view!==k)return;
+  if(k==='Medicine'){medSubmit();return}
   var input=document.getElementById('gn'),n=input.value.trim();
   if(!n){listEditorError('Enter a '+(k==='Notes'?'title':'name')+'.');input.focus();return}
   var t=document.getElementById('gt'),b=document.getElementById('gb'),dt=document.getElementById('gdte'),q=document.getElementById('gq'),old=editListId?L.find(function(x){return x.id===editListId}):null;
   var item={id:old?old.id:uid(),name:n,time:t?t.value:(old?old.time||'':''),body:b?b.value.trim():(old?old.body||'':''),date:dt?dt.value:(old?old.date||'':''),done:old?old.done:false};
   if(old)item=Object.assign({},old,item);
   if(q&&k==='Groceries')item.quantity=q.value.trim();
-  if(q&&k==='Medicine'&&(!old||q.value.trim()!==[old.dose,old.frequency].filter(Boolean).join(' · '))){
-    item.dose=q.value.trim();delete item.frequency
-  }
   HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
   if(!hsave()){listEditorError(storageIssue);return}
   editListId=null;listEditorOpen=false;renderAtTop();focusSectionAdd();return
@@ -845,6 +872,169 @@ function focusSectionAdd(){
   var button=document.querySelector?.('#app [data-a="gnew"]');
   if(button)button.focus({preventScroll:true})
 }
+/* --- Medication schedule foundation (local; no reminder delivery) --- */
+var medDraft=null,medStep=1,medLogMessage='';
+function validMedRecord(x){
+  if(x.medPlans===undefined)return x.medTaken===undefined;
+  var plans=x.medPlans;
+  if(!Array.isArray(plans)||!plans.length||!plans.every(function(p,i){
+    return validObject(p)&&validDay(p.effective)&&(!i||p.effective>plans[i-1].effective)&&validDay(p.start)&&
+      (p.end===''||(validDay(p.end)&&p.end>=p.start))&&typeof p.dose==='string'&&p.dose.length<=160&&
+      ['daily','weekdays'].includes(p.kind)&&Array.isArray(p.days)&&p.days.every(function(d){return Number.isInteger(d)&&d>=0&&d<7})&&
+      new Set(p.days).size===p.days.length&&(p.kind==='daily'?p.days.length===0:p.days.length>0)&&
+      Array.isArray(p.slots)&&p.slots.length>=1&&p.slots.length<=12&&p.slots.every(function(slot){
+        return validObject(slot)&&Object.hasOwnProperty.call(MED_TIMES,slot.when)&&
+          (slot.when==='exact'?/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time):slot.time==='')
+      })
+  }))return false;
+  return x.medTaken===undefined||(validObject(x.medTaken)&&Object.keys(x.medTaken).every(function(day){
+    var ids=x.medTaken[day],plan=medicinePlan(x,day);
+    return validDay(day)&&medDue(plan,day)&&Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&
+      ids.every(function(i){return Number.isInteger(i)&&i>=0&&i<plan.slots.length})
+  }))
+}
+function medicinePlan(x,day){
+  var plans=x.medPlans||[];
+  for(var i=plans.length-1;i>=0;i--)if(plans[i].effective<=day)return plans[i];
+  return null
+}
+function medDue(plan,day){
+  return !!plan&&day>=plan.start&&(!plan.end||day<=plan.end)&&
+    (plan.kind==='daily'||plan.days.includes((pd(day).getDay()+6)%7))
+}
+function medDayText(day){return pd(day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+function medSlotText(slot){return slot.when==='exact'?f12(slot.time):MED_TIMES[slot.when]}
+function medWeekText(p){
+  if(p.kind==='legacy')return 'No structured schedule';
+  var days=p.kind==='daily'?7:p.days.length;
+  return (p.kind==='daily'?'Every day':p.days.map(function(d){return MED_DAYS[d]}).join(', '))+
+    ' · '+p.slots.length+(p.slots.length===1?' dose':' doses')+' per scheduled day · '+days*p.slots.length+' per week'
+}
+function medEntries(ds){
+  var entries=[];
+  HS.lists.Medicine.filter(visibleMedicine).forEach(function(x){
+    if(!x.medPlans){entries.push({id:x.id,name:x.name,done:!!x.done,dose:x.dose,frequency:x.frequency,time:x.time});return}
+    var p=medicinePlan(x,ds);
+    if(!medDue(p,ds))return;
+    var logged=(x.medTaken||{})[ds]||[];
+    p.slots.forEach(function(slot,i){
+      var label=medSlotText(slot);
+      entries.push({id:x.id,name:x.name,done:logged.includes(i),dose:p.dose,
+        medSlot:i,medLabel:p.slots.length>1?'Dose '+(i+1)+' · '+label:label,medEditable:i===0})
+    })
+  });
+  return entries
+}
+function medOther(ds){
+  return HS.lists.Medicine.filter(function(x){return visibleMedicine(x)&&x.medPlans&&!medDue(medicinePlan(x,ds),ds)}).map(function(x){
+    var p=medicinePlan(x,ds)||x.medPlans[0];
+    return {id:x.id,name:x.name,dose:p.dose,medLabel:'Not scheduled for this day'}
+  })
+}
+function medToggle(x,slot){
+  var ds=dk(sel),now=dk(new Date()),p=medicinePlan(x,ds),i=Number(slot);
+  if(!visibleMedicine(x)||ds>now||!medDue(p,ds)||!/^\d+$/.test(slot||'')||i>=p.slots.length)return;
+  var days=Object.assign({},x.medTaken),entries=days[ds]||[];
+  var next=entries.includes(i)?entries.filter(function(n){return n!==i}):entries.concat(i);
+  if(next.length)days[ds]=next;else delete days[ds];
+  x.medTaken=days;
+  medLogMessage=hsave()?'':storageIssue;
+  if(view==='home'&&medLogMessage)alert(medLogMessage);
+  render()
+}
+function beginMedDraft(x){
+  var p=x&&x.medPlans&&x.medPlans[x.medPlans.length-1];
+  medStep=1;
+  medDraft={name:x?x.name:'',dose:p?p.dose:(x?[x.dose,x.frequency].filter(Boolean).join(' · '):''),
+    kind:p?p.kind:(x?'legacy':'daily'),days:p?p.days.slice():[],start:p?p.start:dk(new Date()),end:p?p.end:'',
+    slots:p?p.slots.map(function(s){return Object.assign({},s)}):[{when:x&&x.time?'exact':'any',time:x&&x.time||''}]}
+}
+function medOptions(values,chosen){
+  return Object.keys(values).map(function(v){return '<option value="'+esc(v)+'"'+(v===chosen?' selected':'')+'>'+esc(values[v])+'</option>'}).join('')
+}
+function medEditor(){
+  var x=medDraft,stepOne=medStep===1,schedule=x.kind!=='legacy';
+  var old=HS.lists.Medicine.find(function(r){return r.id===editListId}),last=Object.keys(old&&old.medTaken||{}).sort().pop();
+  var editNote=last&&last>=dk(new Date())?' Schedule changes apply from '+medDayText(dk(addD(pd(last),1)))+' to keep logged doses intact.':'';
+  var kinds={daily:'Every day',weekdays:'Specific weekdays'};
+  if(editListId&&!HS.lists.Medicine.find(function(r){return r.id===editListId&&r.medPlans}))kinds.legacy='Keep without a schedule';
+  var weekdays=MED_DAYS.map(function(d,i){return '<button type="button" data-a="mday" data-i="Medicine|'+i+'" aria-label="'+d+'" aria-pressed="'+x.days.includes(i)+'">'+d.slice(0,2)+'</button>'}).join('');
+  var body=stepOne?'<label for="gn">Medication name</label><input id="gn" maxlength="80" required value="'+esc(x.name)+'">'+
+    '<label for="gq">'+(schedule?'Amount per dose':'Existing dose / frequency')+' <span>(optional)</span></label><input id="gq" maxlength="160" placeholder="'+(schedule?'As prescribed':'')+'" value="'+esc(x.dose)+'">'+
+    '<label for="med-kind">Repeat</label><select id="med-kind">'+medOptions(kinds,x.kind)+'</select>'+
+    (x.kind==='weekdays'?'<div class="med-weekdays" role="group" aria-label="Scheduled weekdays">'+weekdays+'</div>':'')+
+    (schedule?'<label for="med-count">Doses per scheduled day</label><select id="med-count">'+Array.from({length:12},function(_,i){return '<option'+(i+1===x.slots.length?' selected':'')+'>'+(i+1)+'</option>'}).join('')+'</select>':
+    '<p class="hp">Your existing check stays as it was. Choose a schedule to start logging individual doses by date.</p>'):
+    '<p class="hp med-summary">'+esc(medWeekText(x))+'</p>'+x.slots.map(function(slot,i){return '<div class="med-slot"><label for="med-when-'+i+'">Dose '+(i+1)+' timing</label><select id="med-when-'+i+'" data-med-slot="'+i+'">'+medOptions(MED_TIMES,slot.when)+'</select>'+
+      (slot.when==='exact'?'<label for="med-time-'+i+'">Time for dose '+(i+1)+'</label><input type="time" id="med-time-'+i+'" value="'+esc(slot.time)+'" required>':'')+'</div>'}).join('')+
+    '<div class="med-dates"><div><label for="med-start">Start date</label><input type="date" id="med-start" value="'+esc(x.start)+'" required></div><div><label for="med-end">End date <span>(optional)</span></label><input type="date" id="med-end" value="'+esc(x.end)+'"></div></div>'+
+    '<p class="hp">Use the schedule you were given. Times are for tracking in Praxis, not phone alerts.'+esc(editNote)+'</p>';
+  return listSectionStart('Medicine','list-editor med-editor')+'<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+(editListId?'Edit medicine':'New medicine')+'</h1><p>Step '+medStep+' of 2 · '+(stepOne?'Details &amp; days':'Dose times &amp; dates')+'</p></header>'+
+    '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+body+'</div><p id="list-editor-error" role="alert" class="ms" hidden></p>'+
+    '<div class="list-editor-actions"><button type="button" class="bk" data-a="'+(stepOne?'gx':'mback')+'" data-i="Medicine">‹ Back</button>'+
+    '<button type="submit" class="add" data-a="ga" data-i="Medicine">'+(stepOne&&schedule?'Continue →':editListId?'Save changes':'Save medicine')+'</button></div></form></div>'
+}
+function syncMedDraft(){
+  var get=function(id){return document.getElementById(id)};
+  if(medStep===1){medDraft.name=get('gn').value;medDraft.dose=get('gq').value}
+  else{
+    medDraft.start=get('med-start').value;medDraft.end=get('med-end').value;
+    medDraft.slots.forEach(function(s,i){var t=get('med-time-'+i);if(t)s.time=t.value})
+  }
+}
+function redrawMed(id){
+  render();focusListScreen(id)
+}
+function medSubmit(){
+  syncMedDraft();
+  var x=medDraft,L=HS.lists.Medicine,old=L.find(function(r){return r.id===editListId});
+  if(!x.name.trim()){listEditorError('Enter a medication name.');focusListScreen('gn');return}
+  if(x.kind==='weekdays'&&!x.days.length){listEditorError('Choose at least one weekday.');return}
+  if(medStep===1&&x.kind!=='legacy'){medStep=2;renderAtTop();focusListScreen('list-editor-title');return}
+  var item=Object.assign({id:uid(),done:false},old,{name:x.name.trim()});
+  if(x.kind==='legacy'){
+    if(x.dose.trim()!==[item.dose,item.frequency].filter(Boolean).join(' · ')){
+      item.dose=x.dose.trim();delete item.frequency
+    }
+  }else{
+    if(!validDay(x.start)||(x.end&&(!validDay(x.end)||x.end<x.start))){listEditorError('End date cannot be before the start date.');return}
+    if(x.slots.some(function(s){return s.when==='exact'&&!s.time})){listEditorError('Enter a time for every dose set to Specific time.');return}
+    var now=dk(new Date()),plans=item.medPlans||[],prev=plans[plans.length-1];
+    var plan={effective:now,start:x.start,end:x.end,kind:x.kind,days:x.kind==='daily'?[]:x.days.slice().sort(),
+      dose:x.dose.trim(),slots:x.slots.map(function(s){return {when:s.when,time:s.when==='exact'?s.time:''}})};
+    if(!prev)plan.effective=x.start<now?x.start:now;
+    var latestLog=Object.keys(item.medTaken||{}).sort().pop();
+    if(prev&&latestLog&&latestLog>=now)plan.effective=dk(addD(pd(latestLog),1));
+    if(!prev||JSON.stringify(Object.assign({},plan,{effective:prev.effective}))!==JSON.stringify(prev)){
+      item.medPlans=plans.filter(function(p){return p.effective<plan.effective}).concat(plan)
+    }
+  }
+  var lists=Object.assign({},HS.lists,{Medicine:old?L.map(function(r){return r.id===item.id?item:r}):L.concat(item)});
+  if(!writeState(Object.assign({},HS,{lists:lists}),false)){listEditorError(storageIssue);return}
+  editListId=null;listEditorOpen=false;medDraft=null;medLogMessage='';renderAtTop();focusSectionAdd()
+}
+document.addEventListener('change',function(e){
+  if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
+  var t=e.target,id=t.id;
+  if(id==='med-kind'){
+    syncMedDraft();
+    var old=HS.lists.Medicine.find(function(x){return x.id===editListId&&!x.medPlans});
+    if(old){
+      var combined=[old.dose,old.frequency].filter(Boolean).join(' · ');
+      if(medDraft.kind==='legacy'&&t.value!=='legacy'&&medDraft.dose===combined)medDraft.dose=old.dose||'';
+      else if(t.value==='legacy'&&medDraft.dose===(old.dose||''))medDraft.dose=combined
+    }
+    medDraft.kind=t.value;redrawMed(id)
+  }
+  else if(id==='med-count'){
+    syncMedDraft();
+    while(medDraft.slots.length<Number(t.value))medDraft.slots.push({when:'any',time:''});
+    medDraft.slots.length=Number(t.value);redrawMed(id)
+  }else if(t.dataset.medSlot!==undefined){
+    syncMedDraft();medDraft.slots[Number(t.dataset.medSlot)].when=t.value;redrawMed(id)
+  }
+});
+
 /* --- Becoming: local weekly review --- */
 var reviewOffset=0,reviewMessage='';
 function validReviews(rs){

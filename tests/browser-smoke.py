@@ -136,19 +136,21 @@ with sync_playwright() as play:
         act(page, 'ga', section)
         assert page.get_by_role('alert').filter(has_text='Enter a').is_visible()
         field(page, '#gn', title)
-        if section in ('Medicine', 'Events'):
+        if section == 'Events':
             field(page, '#gt', '08:00')
         if section in ('Medicine', 'Groceries'):
             field(page, '#gq', 'QA quantity')
         if section in ('Notes', 'To-do'):
             field(page, '#gb', 'QA details')
         act(page, 'ga', section)
+        if section == 'Medicine': act(page, 'ga', section)
         assert title in section_rows(page).first.inner_text()
         if section in ('To-do','Events'):
             assert page.locator('#dpick').input_value() == selected_date
         act(page, 'ge')
         field(page, '#gn', title + ' revised')
         act(page, 'ga', section)
+        if section == 'Medicine': act(page, 'ga', section)
         assert title + ' revised' in section_rows(page).first.inner_text()
         if section != 'Events':
             act(page, 'gt')
@@ -167,6 +169,7 @@ with sync_playwright() as play:
         act(page, 'gnew', section)
         field(page, '#gn', 'QA item to delete')
         act(page, 'ga', section)
+        if section == 'Medicine': act(page, 'ga', section)
         doomed = section_rows(page).filter(has_text='QA item to delete')
         doomed.get_by_role('button', name='Delete', exact=True).click()
         doomed.get_by_role('button', name='Delete', exact=True).click()
@@ -180,7 +183,7 @@ with sync_playwright() as play:
     def home_mark(locator):
         return locator.evaluate("e=>{const c=getComputedStyle(e,'::after');return [c.content,c.borderBottomWidth,c.borderLeftWidth,c.transform]}")
     habit_home = home_mark(page.locator('#l-Habits .ck.on').first)
-    med = page.get_by_role('button', name='Toggle QA Medicine revised')
+    med = page.get_by_role('button', name='Toggle QA Medicine revised', exact=False)
     assert med.get_attribute('aria-pressed') == 'true' and med.inner_text() == ''
     assert home_mark(med) == habit_home and habit_home[0] != 'none'
     page.get_by_role('button', name='Next day').click()

@@ -359,7 +359,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 /* Approved mobile references: compact Home details and Habits progress. */
 .fit .grid .event-clock{flex:none;color:var(--cd)}
 .fit .grid .row em{margin-left:auto;text-align:right}
-.fit .grid .med-dose{flex:0 1 auto;max-width:48%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:var(--cd)}
+.fit .grid .med-dose{flex:0 1 auto;max-width:48%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cd)}
 .fit .wide-card .wide-ft{min-height:14px;height:14px;margin:0;padding:0;border:0}
 .fit .wide-card .wide-ft .ar{visibility:hidden;font-size:12px;padding:0 5px}
 .fit .notes-card .nl{scroll-snap-type:y mandatory}
@@ -995,3 +995,14 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 }
 #app > .sv[data-section] .gr[data-state="completed"] .hm b { color:#21394e; }
 #app > .sv[data-section] .gr[data-state="upcoming"] { border-left-color:#d49a7b; }
+
+/* Medicine uses the same Home row typography as the other tiles. */
+.fit .grid .med-dose {flex:0 1 auto;max-width:44%;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#app > .med-editor .wc select {display:block;width:100%;min-height:44px;border-left-color:var(--section-edge);box-shadow:none}
+#app .med-editor .med-weekdays {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+#app .med-weekdays button {min-width:0;min-height:44px;padding:0;border:1px solid var(--section-line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
+#app .med-weekdays button[aria-pressed="true"] {background:#f9d8e6;border-color:var(--section-accent);font-weight:700}
+#app .med-editor .med-summary {margin-top:0}
+#app .med-editor .med-slot {margin:10px 0;padding:9px;border:1px solid var(--section-line);border-left:var(--section-accent-width) solid var(--section-edge);border-radius:10px;background:#fff9fc}
+#app .med-editor .med-dates {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#app .med-editor :is(input[type="date"],input[type="time"]) {appearance:none}

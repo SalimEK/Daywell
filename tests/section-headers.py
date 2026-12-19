@@ -25,7 +25,7 @@ with sync_playwright() as p:
    title=page.get_by_role('heading',name=section,exact=True)
    title.wait_for()
    assert title.evaluate('(e)=>[getComputedStyle(e).color,getComputedStyle(e).fontSize]')==['rgb(22, 37, 74)','22px']
-   if section in ('Habits','To-do','Events'):
+   if section in ('Habits','To-do','Events','Medicine'):
     assert page.locator('.praxis-calendar .wk button').count()==7
     assert page.locator('.praxis-calendar .wk .on b').evaluate('(e)=>getComputedStyle(e).color')=='rgb(16, 54, 107)'
     choose=page.get_by_role('button',name='Choose date',exact=True)

@@ -67,7 +67,7 @@ with sync_playwright() as p:
             bright,dark=sorted((luminance(fill),luminance(fg)),reverse=True)
             assert (bright+.05)/(dark+.05)>=4.5,(name,fg,fill)
             assert q.evaluate('getComputedStyle(document.body).backgroundImage')==bg
-            if name in ('Habits','To-do','Events'):
+            if name in ('Habits','To-do','Events','Medicine'):
                 assert q.locator('.praxis-calendar .wk .on b').evaluate('e=>getComputedStyle(e).color')=='rgb(16, 54, 107)'
             if name in accents:
                 sel=q.locator('.sv[data-section="'+name+'"]')
