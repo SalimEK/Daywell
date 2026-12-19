@@ -52,7 +52,7 @@ function home(){
   '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')}
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- return '<div class="sv settings-page"><div class="hh"><div><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
+ return '<div class="sv settings-page"><div class="hh"><div><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -161,7 +161,49 @@ async function checkStorageProtection(){
     setStorageMode(await manager.persist()?'On':'Off');
   }catch(e){setStorageMode('Could not check')}
 }
-function settingsAct(a){if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
+var sampleStatus='';
+function sampleSettings(){
+  return '<h3>Sample items</h3><p class="hp">Add examples to all six Home cards. Existing records stay as they are. Sample events are dated today.</p>'+
+    '<button type="button" class="settings-action" data-a="add-samples"'+(hbad?' disabled':'')+'>Add sample items</button>'+
+    '<p class="hp" role="status">'+esc(sampleStatus||(hbad?'Sample items are unavailable in recovery mode.':''))+'</p>';
+}
+function addSampleItems(){
+  var candidate=JSON.parse(JSON.stringify(HS)), day=dk(new Date()), added=0;
+  function add(records,item){
+    var name=item.name.trim().toLowerCase();
+    if(records.some(function(r){return r.id===item.id||r.name.trim().toLowerCase()===name}))return false;
+    records.push(item);added++;return true;
+  }
+  ['Read','Stretch','Walk','Meditate','Journal'].forEach(function(name,i){
+    var id='praxis-sample-habit-'+i;
+    if(add(candidate.habits,Object.assign(newDraft(),{id:id,name:name,type:'daily',start:day}))&&(i===0||i===2)&&!candidate.log[id]){
+      candidate.log[id]={};candidate.log[id][day]=['done'];
+    }
+  });
+  var groups=[
+    ['To-do','todo',['Send invoice','Call tailor','Book service','Water plants','File receipt']],
+    ['Events','event',['Coffee','Team call','Book club','Dinner','Planning']],
+    ['Medicine','medicine',['Demo reminder']],
+    ['Groceries','grocery',['Apples','Oats','Yogurt','Coffee','Berries']],
+    ['Notes','note',['Weekend ideas','Books to read','Packing list']]
+  ];
+  groups.forEach(function(group){
+    var k=group[0];
+    group[2].forEach(function(name,i){
+      var item={id:'praxis-sample-'+group[1]+'-'+i,name:name,done:k==='To-do'&&i===3};
+      if(k==='Events'){item.date=day;item.time=['09:00','11:15','14:30','18:00','20:00'][i]}
+      if(k==='Medicine')item.body='Sample item only. Not a medication.';
+      add(candidate.lists[k],item);
+    });
+  });
+  if(!added)sampleStatus='The sample items or matching entries are already here.';
+  else if(writeState(candidate,false)){
+    today=mid(new Date());sel=today;
+    sampleStatus=added+' sample '+(added===1?'item':'items')+' added. Go to Home to see them.';
+  }else sampleStatus=storageIssue;
+  render();
+}
+function settingsAct(a){if(a==='add-samples')addSampleItems();else if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
 
 var homeListWasScrollable=new WeakMap();
 function refreshHomeOverflow(){
