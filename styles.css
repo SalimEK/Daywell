@@ -518,16 +518,11 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   --tint-end: #eff9f2;
   background: linear-gradient(105deg,#eaf7ee 0%,#eff9f2 57%,#f7fcf8 100%) !important;
 }
-.fit .card.notes-card {
-  --c: #d2aa45 !important;
-  --cd: #795e22 !important;
-  --soft: #f2e7bd !important;
-  --sh: rgba(135,106,46,.16) !important;
-  --tint-card: #fbf3d1;
-  --tint-start: #fffdf0;
-  --tint-end: #fbf5e0;
-  background: linear-gradient(105deg,#fcf6db 0%,#fdf8e7 58%,#fffdf4 100%) !important;
+#app.fit .card.notes-card {
+ --c:#d6b35e!important;--cd:#65501c!important;--soft:#f7edc9!important;--sh:rgba(132,100,25,.14)!important;
+ background:linear-gradient(105deg,#fcf0c8 0%,#fff9e6 54%,#fffdf7 100%)!important;
 }
+#app.fit .notes-card .hd {border-bottom-color:#ecdcab}
 .fit .card {
   border-top-width: 2px;
   background: color-mix(in srgb, var(--tint-card, var(--soft)) 65%, white) !important;
@@ -890,3 +885,48 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app.wide-view .wp .sg {margin-bottom:16px}
 #app.wide-view .wp .wf {margin-top:12px}
 #app.wide-view .wp .wc {margin:0}
+
+/* The page uses the shared Home background. Only the section controls are tinted. */
+#app > .sv[data-section="To-do"] {
+  --section-accent:#795aa6;--section-dark:#5d4485;--section-row:#faf8fd;--section-line:#e8dff3;--section-edge:#c5b0e2;
+}
+#app > .sv[data-section="Events"] {
+  --section-accent:#a85e3e;--section-dark:#87462d;--section-row:#fffaf6;--section-line:#f3dfd3;--section-edge:#e0b8a3;
+}
+#app > .sv[data-section="Medicine"] {
+  --section-accent:#ad4f70;--section-dark:#87354f;--section-row:#fff8fa;--section-line:#f3dce4;--section-edge:#dfa7bb;
+}
+#app > .sv[data-section="Groceries"] {
+  --section-accent:#3c8261;--section-dark:#2c6449;--section-row:#f7fcf8;--section-line:#d9ece0;
+  --section-edge:#aacfbb;
+}
+#app > .sv[data-section="Notes"] {
+  --section-accent:#a58236;--section-dark:#65501c;--section-row:#fffdf5;--section-line:#f3deb0;--section-edge:#f1d475;
+}
+#app > .sv[data-section] .gr {
+  background:var(--section-row)!important;border-color:var(--section-line);border-left-color:var(--section-edge);
+  box-shadow:0 4px 10px rgba(47,56,77,.055);padding:10px 11px;min-height:49px;margin-bottom:8px;
+}
+#app > .sv[data-section] .gr .hm b {color:#172644}
+#app > .sv[data-section] .gr .hm span {line-height:1.35}
+#app > .sv[data-section] .gk:not(.on) {border-color:var(--section-accent);box-shadow:none}
+#app > .sv[data-section] .gk.on {background:#4b785e;border-color:#4b785e;color:#fff}
+#app > .sv[data-section] .gk.on::before {content:"✓";font-size:12px}
+#app > .sv[data-section]:not([data-section="Notes"]) .gr:has(.gk.on) {
+  background:#f9fbfa!important;border-color:#e0eae4;border-left-color:#b8cec1;
+}
+#app > .sv[data-section] .gr:has(.gk.on) .hm b {text-decoration:none!important;color:#21394e!important}
+#app > .sv[data-section] .wc {
+  background:#fcfdff;border-color:var(--section-line);border-top-color:var(--section-edge);box-shadow:0 5px 13px rgba(47,56,77,.07);
+}
+#app > .sv[data-section] .wc input {border-left-color:var(--section-edge);background:#fff;min-height:42px;box-shadow:none}
+#app > .sv[data-section] .wc textarea {background:#fff}
+#app > .sv[data-section] .add {
+  background:linear-gradient(var(--section-accent),var(--section-dark));box-shadow:0 5px 12px rgba(47,56,77,.17);font-size:15px;padding:12px 16px;
+}
+#app > .sv[data-section="Notes"] .wc {background:#fffefa}
+#app > .sv[data-section="Notes"] .gk.on {background:#f1d475;border-color:#9b782e;color:#263651}
+#app > .sv[data-section="Notes"] .add {
+  background:linear-gradient(#ffe9a8,#f1d475);color:#263651;border:1px solid #dfbd60;
+  box-shadow:inset 0 1px 0 #fff6cf,0 4px 10px rgba(100,79,30,.14);
+}

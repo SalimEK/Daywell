@@ -47,6 +47,7 @@ python tests/wizard-first-screen.py
 python tests/wizard-review.py
 python tests/habits-colors.py
 python tests/wide-layout.py
+python tests/section-palettes.py
 python tests/browser-smoke.py --url https://salimek.github.io/Daywell/
 ```
 
