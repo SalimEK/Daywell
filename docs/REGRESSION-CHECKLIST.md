@@ -68,3 +68,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Habits, To-do, Events, Medicine, Groceries, and Notes use the same navy section title. The three date-based sections share Home’s seven-day strip, day navigation, Today and Choose date, and selected-date styling. Undated sections do not gain a date filter.
 
 - Becoming: the Home progress bubble opens the weekly review without changing its layout. Check past weeks, explicit reflection saves, actual dated statistics, To-do handoff and prefilled habit creation. Reviews must survive reload and JSON backup/restore. An old backup with no review section keeps existing reviews with notice; a backup containing reviews replaces them after confirmation.
+
+- Interior row edges follow their fill when it changes by state (blue due habits, sage completed, peach upcoming). Other rows and form accents keep their section color. Add buttons use softer Home-color tints and retain readable dark labels. Wizard selection remains distinct and action buttons keep a 44px minimum height.

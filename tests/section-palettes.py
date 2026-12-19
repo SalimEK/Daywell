@@ -36,6 +36,7 @@ with sync_playwright() as p:
     home()
     initial=q.evaluate("localStorage.getItem('daywell_v4')")
     accents={'To-do':'#795aa6','Events':'#a85e3e','Medicine':'#ad4f70','Groceries':'#3c8261','Notes':'#a58236'}
+    tints=dict(zip(['Habits',*accents], ['99, 150, 243','163, 131, 243','234, 170, 142','239, 113, 158','71, 194, 149','222, 191, 123']))
     for w in (430,320,1240):
         q.set_viewport_size({'width':w,'height':932})
         for name in ['Habits',*accents]:
@@ -44,16 +45,19 @@ with sync_playwright() as p:
             entry.click()
             button=q.locator('[data-a=new]' if name=='Habits' else '[data-a=ga]')
             fg,fill=button.evaluate('e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]')
-            assert fill==border, (name,fill,border)
+            assert fill==f"rgb({tints[name]})", (name,fill,border)
+            assert button.evaluate("e=>e.getBoundingClientRect().height")>=44
             if name=='Habits':
                 assert q.locator('#hl .hc').count()>0
                 for row in q.locator('#hl .hc').all():
-                    assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
+                    expected = row.evaluate("e=>e.classList.contains('g')?'rgb(131, 169, 147)':e.classList.contains('o')?'rgb(212, 154, 123)':'rgb(120, 157, 206)'")
+                    assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==expected
             else:
                 scope=q.locator('.sv[data-section="'+name+'"]')
                 assert scope.locator('.gr').count()>0
                 for row in scope.locator('.gr').all():
-                    assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
+                    done = name != 'Notes' and row.locator('.gk.on').count()>0
+                    assert row.evaluate('e=>getComputedStyle(e).borderLeftColor')==('rgb(131, 169, 147)' if done else border)
                 assert scope.locator('.wc').evaluate('e=>getComputedStyle(e).borderTopColor')==border
                 for field in scope.locator('.wc input').all():
                     assert field.evaluate('e=>getComputedStyle(e).borderLeftColor')==border
