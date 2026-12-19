@@ -59,3 +59,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Settings sample items: nothing is seeded on launch. Explicitly adding samples populates all six sections on this device without changing existing records or duplicating matching entries. Confirm Medicine starts hidden, sample events are dated today, and reloading preserves the saved state.
 
 - Simpler Home cards: remove row and grocery-pill outlines only on Home. Keep names and event times navy, calendar actions slate, and all click targets, visible row counts, scroll affordances, and Medicine privacy intact.
+
+- Section headers: Home is a 44px accessible button at top right on all six sections and Settings. The progress bubble is below it. Test correct per-section counts after a toggle or date change; Notes shows a count only. Home and Settings leave stored records unchanged unless explicitly edited.

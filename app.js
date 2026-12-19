@@ -50,9 +50,35 @@ function home(){
   '<div class="dp"><div class="dn"><button data-step="-1" aria-label="Previous day">‹</button><b>'+sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</b><button data-step="1" aria-label="Next day">›</button></div><div class="wk">'+wk+'</div><div class="lk"><button data-today="1">Today</button><button data-pick="1">Choose date</button></div><input type="date" id="dpick" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" aria-label="Choose date"></div>'+
   '<div class="grid">'+['Habits','To-do','Events','Medicine'].map(function(k){return card(k,real(k)||isT)}).join('')+'</div>'+
   '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')}
+var sectionChart='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>';
+function sectionHeader(title,subtitle,bubble){
+  return '<div class="hh section-header"><h1>'+esc(title)+'</h1>'+
+    '<button type="button" class="section-home" data-go="Home" aria-label="Home" title="Home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.3 12 3.5l8.5 6.8M5.5 9.1v10a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-10M10 20.1v-5.2h4v5.2"/></svg></button>'+
+    '<p class="tag section-subtitle">'+esc(subtitle)+'</p>'+(bubble||'')+'</div>';
+}
+function sectionProgress(label,done,total){
+  return '<div class="hcap section-progress" role="group" aria-label="'+esc(label+': '+done+' of '+total)+'">'+
+    '<span>'+sectionChart+esc(label)+' · '+done+'/'+total+'</span><div class="bar" aria-hidden="true"><i style="width:'+(total?100*done/total:0)+'%"></i></div></div>';
+}
+function listSectionProgress(k,records,day){
+  if(k==='Notes'){
+    return '<div class="hcap section-progress section-count"><span>'+svg('Notes',13)+records.length+(records.length===1?' note':' notes')+'</span></div>';
+  }
+  if(k==='Events'){
+    var now=new Date(), todayKey=dk(now);
+    var time=(('0'+now.getHours()).slice(-2))+':'+(('0'+now.getMinutes()).slice(-2));
+    var passed=records.filter(function(r){
+      return /^(?:[01]\d|2[0-3]):[0-5]\d/.test(r.time||'') && (day<todayKey||(day===todayKey&&r.time.slice(0,5)<time));
+    }).length;
+    return sectionProgress('Passed',passed,records.length);
+  }
+  var visible=k==='Medicine'?records.filter(function(r){return r.status!=='archived'&&r.status!=='inactive'}):records;
+  var label=k==='Groceries'?'Bought':k==='Medicine'?'Taken':'Done';
+  return sectionProgress(label,visible.filter(function(r){return r.done}).length,visible.length);
+}
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- return '<div class="sv settings-page"><div class="hh"><div><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
+ return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -480,7 +506,8 @@ function hv(){
   var dl=HS.habits.filter(function(h){return due(h,sel)}),dn=dl.filter(function(h){var s=st(h,sel);return s.done||s.sk}).length;
   var opt=function(a,v){return a.map(function(x){return '<option value="'+esc(x[0])+'"'+(v===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')};
   var fp=hfo?'<div class="fp"><select id="fc" aria-label="Category">'+opt([['','All categories']].concat(HS.cats.map(function(c){return [c,c]})),hf.c)+'</select><select id="ft" aria-label="Schedule type">'+opt([['','All schedules'],['daily','Every day'],['weekdays','Specific weekdays'],['weekly','Times per week'],['monthly','Monthly'],['interval','Custom interval']],hf.t)+'</select><select id="fs" aria-label="Status">'+opt([['active','Active'],['paused','Paused'],['archived','Archived']],hf.s)+'</select></div>':'';
-  return '<div class="hh"><div><h1>Habits</h1><p class="tag">Build consistency, one day at a time.</p></div><div class="habit-head-actions"><button class="ib" data-go="Home">‹ Home</button><div class="hcap"><span>'+(same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+' · '+dn+'/'+dl.length+'</span><div class="bar" aria-hidden="true"><i style="width:'+(dl.length?100*dn/dl.length:0)+'%"></i></div></div></div></div>'+dpanel()+
+  var progressLabel=same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  return sectionHeader('Habits','Build consistency, one day at a time.',sectionProgress(progressLabel,dn,dl.length))+dpanel()+
   '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
 /* --- actions --- */
 function fh(i){return HS.habits.filter(function(h){return h.id===i})[0]}
@@ -586,13 +613,13 @@ function lsD(k){var L=HS.lists[k],ds=dk(sel);
   return f.map(function(x){return [x.name,x.done?1:0]})}
 function real(k){return k==='Habits'?HS.habits.length>0:!!(HS.lists[k]&&HS.lists[k].length)}
 function gv(k){
-  var L=HS.lists[k],ds=dk(sel),dt=isDT(k),s=SEC[k],f=dt?L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1}):L,dn=f.filter(function(x){return x.done}).length;
-  var tag=k==='Notes'?f.length+' notes':k==='Events'?f.length+' on this day':dn+' of '+f.length+(k==='Groceries'?' bought':' done');
+  var L=HS.lists[k],ds=dk(sel),dt=isDT(k),s=SEC[k],f=dt?L.filter(function(x){return k==='To-do'?(!x.date||x.date<=ds):(!x.date||x.date===ds)}).sort(function(a,b){return (a.time||'99')<(b.time||'99')?-1:1}):L;
+  var subtitle={'To-do':'Tasks due by this day',Events:'Events for this day',Medicine:'Your medicine list',Groceries:'Your shopping list',Notes:'Your notes'}[k];
   var dp=dt?'<div class="dp"><div class="dn"><button data-step="-1" aria-label="Previous day">‹</button><b>'+sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'</b><button data-step="1" aria-label="Next day">›</button></div><div class="lk"><button data-today="1">Today</button><span></span></div></div>':'';
   var editing=editListId?L.find(function(x){return x.id===editListId}):null;
   var rows=f.length?f.map(function(x){return '<div class="gr" style="background:'+s.c+'">'+(k==='Events'?'':'<button class="gk'+(x.done?' on':'')+'" style="--ac:'+s.a+'" data-a="gt" data-i="'+k+'|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'"></button>')+'<div class="hm"><b style="font-size:16px;'+(x.done?'text-decoration:line-through;color:var(--mut)':'')+'">'+esc(x.name)+'</b>'+(x.time?'<span>'+esc(f12(x.time))+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+(x.quantity?'<span>'+esc(x.quantity)+'</span>':'')+'</div><button class="hv" data-a="ge" data-i="'+k+'|'+esc(x.id)+'" aria-label="Edit">✎</button><button class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+k+'|'+esc(x.id)+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'}).join(''):'<p class="empty">Nothing here yet.</p>';
   var form='<div class="wc" style="margin-top:12px"><h3>'+(editing?'Edit ':'Add ')+(k==='Notes'?'note':k==='Groceries'?'item':k==='To-do'?'task':k==='Events'?'event':'medicine')+'</h3><input id="gn" maxlength="80" placeholder="'+(k==='Notes'?'Title':'Name')+'" aria-label="Name" value="'+esc(editing?editing.name:'')+'">'+(dt?'<label for="gdte" class="hp" style="display:block;margin-top:10px">Date</label><input id="gdte" type="date" value="'+esc(editing?editing.date:dk(sel))+'">':'')+(k==='Events'||k==='Medicine'?'<label for="gt" class="hp" style="display:block;margin-top:10px">Time (optional)</label><input id="gt" type="time" value="'+esc(editing?editing.time:'')+'">':'')+(k==='Groceries'?'<label for="gq" class="hp" style="display:block;margin-top:10px">Quantity (optional)</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(editing?editing.quantity:'')+'">':'')+(k==='Medicine'?'<label for="gq" class="hp" style="display:block;margin-top:10px">Dose / frequency</label><input id="gq" placeholder="e.g. 1 tablet · Daily" value="'+esc(editing?([editing.dose,editing.frequency].filter(Boolean).join(' · ')):'')+'">':'')+(k==='Notes'||k==='To-do'?'<textarea id="gb" rows="3" placeholder="Details / notes" aria-label="Details" style="width:100%;margin-top:10px;font:inherit;padding:12px;border:1.5px solid #dcdcec;border-radius:14px">'+esc(editing?editing.body:'')+'</textarea>':'')+'<button class="add" style="margin:12px 0 0" data-a="ga" data-i="'+k+'">'+(editing?'Save changes':'Add')+'</button>'+(editing?'<button class="bk" data-a="gx">Cancel edit</button>':'')+'</div>';
-  return '<div class="sv" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><div class="hh"><div><button class="ib" data-go="Home" style="padding:0 0 4px">‹ Home</button><h1>'+k+'</h1><p class="tag">'+tag+'</p></div></div>'+dp+rows+form+'</div>'
+  return '<div class="sv" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'">'+sectionHeader(k,subtitle,listSectionProgress(k,f,ds))+dp+rows+form+'</div>'
 }
 function gact(a,i){
  var p=(i||'').split('|'),k=p[0]||view,L=HS.lists[k]||[];
