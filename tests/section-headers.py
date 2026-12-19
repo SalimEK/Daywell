@@ -42,6 +42,8 @@ with sync_playwright() as p:
    box=home().bounding_box()
    progress=page.locator('.section-progress')
    assert box['width']==44 and box['height']==44
+   icon=home().locator('svg').bounding_box()
+   assert icon['width']==28 and icon['height']==28
    assert box['x']>title.bounding_box()['x'] and box['x']+box['width']<=w
    assert box['y']+box['height']<progress.bounding_box()['y']
    assert label in progress.inner_text()
@@ -57,6 +59,12 @@ with sync_playwright() as p:
  page.locator('.fit .hd[data-go="Groceries"]').click()
  page.get_by_role('button',name='Toggle Apples',exact=True).click()
  assert 'Bought · 1/5' in page.locator('.section-progress').inner_text()
+ home().click()
+ page.locator('[data-go=Becoming]').click()
+ icon=home().locator('svg').bounding_box()
+ assert icon['width']==28 and icon['height']==28
+ home().click()
+ page.get_by_role('heading',name='Praxis',exact=True).wait_for()
  c.close()
  b.close()
 httpd.shutdown()

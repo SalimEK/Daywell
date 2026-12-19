@@ -556,11 +556,12 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 /* Bring the tagline a touch closer to the wordmark without shifting the dashboard. */
 .fit .home-tagline { position: relative; top: -2px; }
 
-/* Settings are not section-themed; set explicit foreground/background pairs. */
+/* Settings follows the softer, blue-accented wizard palette. */
 #app .settings-page .wc {
-  --c: #3a7bf0;
-  --soft: #d8e5f7;
-  --sh: rgba(38, 76, 135, .13);
+  --c: #b9cfe8;
+  --soft: #e1eaf6;
+  background: #fcfdff;
+  box-shadow: 0 4px 14px rgba(46, 77, 111, .07);
   padding: 14px 12px;
 }
 .settings-page .settings-backup-status { color: #244970; font-weight: 650; }
@@ -573,9 +574,9 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   min-height: 44px;
   max-width: 100%;
   padding: 9px 12px;
-  border: 1px solid #9cb6d9;
+  border: 1px solid #c2d4ea;
   border-radius: 10px;
-  background: #f3f7fd;
+  background: #f8faff;
   color: #193b64;
   text-align: center;
   font: inherit;
@@ -585,7 +586,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   white-space: normal;
   cursor: pointer;
 }
-.settings-page .settings-action-primary { background: #214e9c; border-color: #214e9c; color: #fff; }
+.settings-page .settings-action-primary { background: #315da6; border-color: #315da6; color: #fff; }
 .settings-page .settings-action:focus-visible,
 .settings-page .settings-restore:focus-within { outline: 2px solid #163a71; outline-offset: 2px; }
 .settings-page .settings-restore { position: relative; }
@@ -735,7 +736,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   display:grid;place-items:center;justify-self:end;
   padding:0;border:0;background:transparent;color:#335474;
 }
-.section-header .section-home svg { filter:drop-shadow(0 1px 0 #fff); }
+.section-header .section-home svg { width:28px;height:28px;filter:drop-shadow(0 1px 0 #fff); }
 .section-header .section-home:focus-visible { outline:2px solid #335474;border-radius:8px; }
 .section-header .section-subtitle { margin:0;align-self:center; }
 .settings-page .section-header .section-subtitle { grid-column:1/-1; }
@@ -754,7 +755,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 
 /* Section titles and calendar controls match the Home palette and hierarchy. */
 #app > .section-header h1,
-#app > .sv:not(.settings-page) > .section-header h1 {
+#app > .sv > .section-header h1 {
   color:#16254a;font-size:22px;background:none;-webkit-text-fill-color:currentColor;
 }
 #app:not(.fit) .praxis-calendar {

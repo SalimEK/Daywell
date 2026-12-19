@@ -34,10 +34,18 @@ with sync_playwright() as play:
         page.goto(url,wait_until='domcontentloaded')
         page.get_by_role('button',name='Settings',exact=True).click()
         page.get_by_role('heading',name='Backup & restore').wait_for()
-        heading = page.get_by_role('heading', name='Settings', exact=True).bounding_box()
+        title = page.get_by_role('heading', name='Settings', exact=True)
+        assert title.evaluate('(e)=>[getComputedStyle(e).color,getComputedStyle(e).fontSize]') == ['rgb(22, 37, 74)', '22px']
+        card = page.locator('.settings-page .wc').first
+        assert card.evaluate('(e)=>getComputedStyle(e).borderTopColor') == 'rgb(185, 207, 232)'
+        heading = title.bounding_box()
         home = page.locator('.settings-page [data-go="Home"]')
         home_box = home.bounding_box()
-        assert home_box['x'] > heading['x'] + heading['width'] and abs(home_box['y'] - heading['y']) <= 7, (width, heading, home_box)
+        assert home_box['x'] > heading['x'] + heading['width']
+        assert abs(home_box['y'] + home_box['height']/2 - heading['y'] - heading['height']/2) <= 2
+        assert home_box['width'] == home_box['height'] == 44
+        symbol = home.locator('svg').bounding_box()
+        assert symbol['width'] == symbol['height'] == 28
         export = page.get_by_role('button',name='Export JSON backup')
         verify = page.get_by_role('button',name='I verified my copy in Files')
         restore = page.locator('.settings-restore')
