@@ -15,6 +15,8 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as play:
     for name in ('app.js', 'styles.css', 'manifest.webmanifest'):
         shutil.copyfile(root / name, site / name)
 
+    shutil.copytree(root / 'assets', site / 'assets')
+
     def release(label):
         template = (root / 'sw.js').read_text()
         updated, count = re.subn(r"const RELEASE = '[^']+';", f"const RELEASE = 'qa-{label}';", template)
@@ -34,9 +36,9 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as play:
     page.goto(url, wait_until='domcontentloaded')
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
     page.reload(wait_until='domcontentloaded')
-    page.wait_for_function('navigator.serviceWorker.controller && window.__daywellStarted')
+    page.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
     assert page.locator('meta[name=qa-release]').get_attribute('content') == 'a'
-    page.evaluate("localStorage.setItem('daywell-qa-upgrade-sentinel','present')")
+    page.evaluate("localStorage.setItem('praxis-qa-upgrade-sentinel','present')")
     release('b')
     page.evaluate('navigator.serviceWorker.getRegistration().then(r => r.update())')
     page.wait_for_function('navigator.serviceWorker.getRegistration().then(r => !!r.waiting)')
@@ -45,9 +47,9 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as play:
     page.close()
     page = context.new_page()
     page.goto(url, wait_until='domcontentloaded')
-    page.wait_for_function('navigator.serviceWorker.controller && window.__daywellStarted')
+    page.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
     assert page.locator('meta[name=qa-release]').get_attribute('content') == 'b'
-    assert page.evaluate("localStorage.getItem('daywell-qa-upgrade-sentinel')") == 'present'
+    assert page.evaluate("localStorage.getItem('praxis-qa-upgrade-sentinel')") == 'present'
     assert page.evaluate("fetch('./missing-test.css').then(r => r.status)") == 404
     server.shutdown()
     server.server_close()

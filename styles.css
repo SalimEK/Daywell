@@ -112,7 +112,7 @@ h1{margin:0;font-size:30px;line-height:1.1}
 .pr{background:var(--tc)}.bk{color:var(--tc)}.rh button{color:var(--tc)}.rv b{color:var(--ink)}
 .gk{flex:none;width:28px;height:28px;border-radius:50%;border:2.5px solid var(--ac);background:none;padding:0}.gk.on{background:var(--ac)}.gr{display:flex;align-items:center;gap:12px;border-radius:16px;padding:10px 12px;margin-bottom:8px}.gr .hm span{font-size:14px}
 
-/* ===== Daywell v2 design: vivid sky blue, raised boxes ===== */
+/* ===== Original design: vivid sky blue, raised boxes ===== */
 :root{--ink:#16254A;--mut:#56627F;--ln:#D9E5F7;--sh:rgba(47,111,228,.18)}
 body{background:#EEF3F9 linear-gradient(180deg,#C9DFFF 0%,#E6F0FE 38%,#EEF3F9 100%) no-repeat;min-height:100vh;color:var(--ink)}
 h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
@@ -352,9 +352,9 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 /* iOS can extend the Home Screen status-bar blur below the reported safe area. */
 @media (display-mode: standalone) and (pointer: coarse) {
   :root {
-    --daywell-top-clearance: calc(env(safe-area-inset-top, 0px) + 28px);
-    padding-top: var(--daywell-top-clearance);
-    scroll-padding-top: var(--daywell-top-clearance);
+    --praxis-top-clearance: calc(env(safe-area-inset-top, 0px) + 28px);
+    padding-top: var(--praxis-top-clearance);
+    scroll-padding-top: var(--praxis-top-clearance);
     background-color: #C9DFFF;
   }
 }
@@ -393,7 +393,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .wizard-step-1 {
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - var(--daywell-top-clearance, env(safe-area-inset-top, 0px)) - var(--daywell-bottom-clearance, env(safe-area-inset-bottom, 0px)) - 22px);
+  max-height: calc(100dvh - var(--praxis-top-clearance, env(safe-area-inset-top, 0px)) - var(--praxis-bottom-clearance, env(safe-area-inset-bottom, 0px)) - 22px);
 }
 .wizard-step-1 > .wt, .wizard-step-1 > .sg, .wizard-step-1 > .ms {
   flex: 0 0 auto;
@@ -434,3 +434,58 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   max-width: calc(50% - 4px);
   min-width: 0;
 }
+
+/* Praxis: the approved raised pearl wordmark and soft Home palette. */
+@font-face {
+  font-family: "Praxis Wordmark";
+  src: url("./assets/praxis-wordmark.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+.fit .home-wordmark {
+  font: 590 30px/1.12 "Praxis Wordmark", Georgia, serif;
+  letter-spacing: .18px;
+  color: #19324d;
+  background: none;
+}
+
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .fit .home-wordmark {
+    background: linear-gradient(180deg, #fff 12%, #f8fbff 44%, #a7b6c8 94%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: .58px #6b819e;
+    filter: drop-shadow(.25px 1.1px 0 #526783) drop-shadow(.3px 2px 2px rgba(49,75,110,.30));
+  }
+}
+
+@media (forced-colors: active) {
+  .fit .home-wordmark { background: none; color: CanvasText; -webkit-text-stroke: 0; filter: none; }
+}
+.fit .home-tagline { color: #354f6c; font-weight: 600; }
+.fit .dp { margin-bottom: 8px; }
+.fit .grid { grid-template-rows: repeat(2, 170px); gap: 10px; }
+.fit .grid + .home-card-spacer { height: 14px !important; flex: none; }
+.fit .groceries-card { margin-bottom: 10px; }
+.fit .card:has([data-go="Habits"]) { --tint-card: #eaf7ee; --tint-start: #f7fcf8; --tint-end: #eff9f2; }
+.fit .card:has([data-go="To-do"]) { --tint-card: #ebf2ff; --tint-start: #f8faff; --tint-end: #f2f6ff; }
+.fit .card:has([data-go="Events"]) { --tint-card: #fff2e3; --tint-start: #fffbf5; --tint-end: #fff7ed; }
+.fit .card:has([data-go="Medicine"]) { --tint-card: #fcecf3; --tint-start: #fffbfd; --tint-end: #fef4f8; }
+.fit .groceries-card { --tint-card: #e9f7f8; --tint-start: #f7fdfd; --tint-end: #effafa; }
+.fit .notes-card { --tint-card: #f1ecfa; --tint-start: #faf7fe; --tint-end: #f6f1fc; }
+.fit .card {
+  border-top-width: 2px;
+  background: color-mix(in srgb, var(--tint-card, var(--soft)) 65%, white) !important;
+  box-shadow: 0 5px 15px color-mix(in srgb, var(--sh) 45%, transparent);
+}
+#app.fit .card .row,
+#app.fit .groceries-card .chip {
+  background: linear-gradient(color-mix(in srgb, var(--tint-start) 65%, white),
+                              color-mix(in srgb, var(--tint-end) 65%, white));
+}
+.fit .grid .card { padding-block: 5px; }
+.fit .grid .card .row { height: 24px; min-height: 24px; }
+.fit .grid .list { flex: 0 0 111px; height: 111px; max-height: 111px; }

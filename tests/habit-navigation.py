@@ -24,7 +24,7 @@ with sync_playwright() as p:
     device={**p.devices['iPhone 15 Pro Max'],'viewport':{'width':430,'height':525}}
     page=browser.new_page(**device,service_workers='block')
     page.goto(url,wait_until='domcontentloaded')
-    page.get_by_role('heading',name='Daywell').wait_for()
+    page.get_by_role('heading',name='Praxis').wait_for()
     page.evaluate("""() => {
       const date=dk(today);
       HS.habits=['daily','weekdays','weekly','monthly','interval'].map(type=>({

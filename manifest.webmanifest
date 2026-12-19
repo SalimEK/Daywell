@@ -1,10 +1,10 @@
 {
-  "name": "Daywell",
-  "short_name": "Daywell",
+  "name": "Praxis",
+  "short_name": "Praxis",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#dceaff",
   "theme_color": "#dceaff",
-  "description": "Your day, organised."
+  "description": "Your life, in every tense."
 }

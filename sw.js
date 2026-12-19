@@ -1,17 +1,18 @@
 'use strict';
 
-// A complete, coherent release stays active until all old Daywell windows close.
+// A complete, coherent release stays active until all old Praxis windows close.
 // Match these versioned asset URLs to index.html.
-const RELEASE = '25';
+const RELEASE = '26';
 const scope = new URL(self.registration.scope);
 const asset = path => new URL(path, scope).href;
+// Keep the original cache prefix so this release can retire the previous cache.
 const PREFIX = 'daywell-shell:' + scope.href + ':';
 const CACHE = PREFIX + RELEASE;
 const HOME = asset('./');
 const INDEX = asset('./index.html');
-const CSS = asset('./styles.css?v=24');
-const APP = asset('./app.js?v=22');
-const ASSETS = new Set([CSS, APP, asset('./manifest.webmanifest')]);
+const CSS = asset('./styles.css?v=25');
+const APP = asset('./app.js?v=23');
+const ASSETS = new Set([CSS, APP, asset('./manifest.webmanifest'), asset('./assets/praxis-wordmark.ttf')]);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -20,13 +21,13 @@ self.addEventListener('install', event => {
       await cache.addAll([HOME, INDEX, ...ASSETS].map(url => new Request(url, { cache: 'reload' })));
       for (const url of [HOME, INDEX]) {
         const html = await (await cache.match(url)).text();
-        if (!html.includes('./styles.css?v=24') || !html.includes('./app.js?v=22')) {
-          throw new Error('Daywell release has not finished propagating.');
+        if (!html.includes('./styles.css?v=25') || !html.includes('./app.js?v=23')) {
+          throw new Error('Praxis release has not finished propagating.');
         }
       }
       for (const [url, type] of [[APP, /javascript/i], [CSS, /text\/css/i]]) {
         if (!type.test((await cache.match(url)).headers.get('Content-Type') || '')) {
-          throw new Error('Daywell release contains an unexpected asset type.');
+          throw new Error('Praxis release contains an unexpected asset type.');
         }
       }
     } catch (error) {
@@ -55,7 +56,7 @@ self.addEventListener('fetch', event => {
         if (shell) return shell;
       } catch (_) { /* An online visit is still possible if Cache Storage is unavailable. */ }
       try { return await fetch(request); } catch (_) {
-        return new Response('Daywell is offline. Open it online once, then try again.', {
+        return new Response('Praxis is offline. Open it online once, then try again.', {
           status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
       }

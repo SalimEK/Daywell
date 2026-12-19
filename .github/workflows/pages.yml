@@ -1,4 +1,4 @@
-name: Deploy Daywell to GitHub Pages
+name: Deploy Praxis to GitHub Pages
 
 on:
   push:
@@ -29,7 +29,7 @@ jobs:
             -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/$SOURCE_SHA" \
             | tar -xz --strip-components=1 -C source
-      - name: Validate Daywell and run regression tests
+      - name: Validate Praxis and run regression tests
         working-directory: source
         run: |
           node --check app.js
@@ -38,8 +38,9 @@ jobs:
       - name: Package runtime files only
         working-directory: source
         run: |
-          mkdir -p ../site
+          mkdir -p ../site/assets
           cp index.html app.js styles.css sw.js manifest.webmanifest ../site/
+          cp assets/praxis-wordmark.ttf assets/Lora-OFL.txt ../site/assets/
       - name: Upload static site
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:

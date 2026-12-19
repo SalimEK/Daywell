@@ -46,13 +46,13 @@ function progress(isT){
 function home(){
   D.Habits=HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel);return [h.name,s.done||s.sk?1:0]});LK.forEach(function(k){D[k]=lsD(k)});var isT=same(sel,today),p=progress(isT),mon=addD(sel,-((sel.getDay()+6)%7)),wk='';
   for(var i=0;i<7;i++){var d=addD(mon,i);wk+='<button data-day="'+i+'" class="'+(same(d,sel)?'on':'')+'" aria-label="'+d.toDateString()+'"><span>'+'MTWTFSS'.charAt(i)+'</span><b>'+d.getDate()+'</b></button>'}
-  return '<div class="hdr"><div><h1>Daywell</h1><p class="tag">Your day, organised.</p></div><div class="rt"><div class="cap"><b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>'+p[0]+'/'+p[1]+'</b><div class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></div></div><button class="ib" data-go="Settings" aria-label="Settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div></div>'+
+  return '<div class="hdr"><div><h1 class="home-wordmark">Praxis</h1><p class="tag home-tagline">Your life, in every tense.</p></div><div class="rt"><div class="cap"><b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>'+p[0]+'/'+p[1]+'</b><div class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></div></div><button class="ib" data-go="Settings" aria-label="Settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div></div>'+
   '<div class="dp"><div class="dn"><button data-step="-1" aria-label="Previous day">‹</button><b>'+sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</b><button data-step="1" aria-label="Next day">›</button></div><div class="wk">'+wk+'</div><div class="lk"><button data-today="1">Today</button><button data-pick="1">Choose date</button></div><input type="date" id="dpick" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" aria-label="Choose date"></div>'+
   '<div class="grid">'+['Habits','To-do','Events','Medicine'].map(function(k){return card(k,real(k)||isT)}).join('')+'</div>'+
-  '<div style="height:12px"></div>'+wide('Groceries')+wide('Notes')}
+  '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')}
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- return '<div class="sv"><div class="hh"><div><button class="ib" data-go="Home">‹ Home</button><h1>Settings</h1><p class="tag">Your Daywell data and preferences.</p></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3><button class="bk" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="bk" data-a="catadd">Add category</button></div></div>'
+ return '<div class="sv"><div class="hh"><div><button class="ib" data-go="Home">‹ Home</button><h1>Settings</h1><p class="tag">Your Praxis data and preferences.</p></div></div><div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3><button class="bk" data-a="persist">Request persistent storage</button></div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="bk" data-a="catadd">Add category</button></div></div>'
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -69,7 +69,7 @@ function backupStatus(){
   try{stamp=localStorage.getItem(BK)||'';since=localStorage.getItem(BK+'-since')||''}catch(ignore){}
   var confirmed=Date.parse(stamp),when=Number.isFinite(confirmed)?confirmed:Date.parse(since),age=(Date.now()-when)/864e5;
   var label=Number.isFinite(confirmed)?'Last copy confirmed: '+new Date(confirmed).toLocaleDateString():'No safe copy confirmed yet.';
-  return {label:label,warning:age>=14?'Backup overdue (14 days or more). Save a fresh copy in Files.':age>=7?'Daywell hasn’t seen a confirmed backup in at least 7 days.':''}
+  return {label:label,warning:age>=14?'Backup overdue (14 days or more). Save a fresh copy in Files.':age>=7?'Praxis hasn’t seen a confirmed backup in at least 7 days.':''}
 }
 function backupNotice(){
   if(storageIssue)return '<p class="ms" role="alert">'+esc(storageIssue)+'</p>';
@@ -81,16 +81,16 @@ function backupNotice(){
   return '<p class="hp" role="status">'+esc(status.warning)+' <button class="ib" data-go="Settings">Backup settings</button></p>'
 }
 function exportBackup(){
-  if(hbad){alert('Daywell data is in recovery mode. Save the unreadable data instead.');return}
-  var now=new Date().toISOString(),p={app:'Daywell',schemaVersion:4,createdAt:now,data:HS};
+  if(hbad){alert('Praxis data is in recovery mode. Save the unreadable data instead.');return}
+  var now=new Date().toISOString(),p={app:BACKUP_APP,schemaVersion:4,createdAt:now,data:HS};
   try{
-    validState(HS);downloadFile(p,'daywell-backup-'+now.slice(0,10)+'.json');pendingBackup=now;try{localStorage.setItem(BK+'-pending',now)}catch(ignore){}render()
+    validState(HS);downloadFile(p,'praxis-backup-'+now.slice(0,10)+'.json');pendingBackup=now;try{localStorage.setItem(BK+'-pending',now)}catch(ignore){}render()
   }catch(e){alert('Could not prepare the backup file.')}
 }
 function confirmBackupCopy(){
   if(!pendingBackup)return;
-  if(!confirm('Have you opened Files and checked that your Daywell JSON copy is present in a private folder, such as iCloud Drive?'))return;
-  try{localStorage.setItem(BK,pendingBackup);pendingBackup='';localStorage.removeItem(BK+'-pending');render()}catch(e){alert('The copy may be safe, but Daywell could not save the confirmation on this device.')}
+  if(!confirm('Have you opened Files and checked that your Praxis JSON copy is present in a private folder, such as iCloud Drive?'))return;
+  try{localStorage.setItem(BK,pendingBackup);pendingBackup='';localStorage.removeItem(BK+'-pending');render()}catch(e){alert('The copy may be safe, but Praxis could not save the confirmation on this device.')}
 }
 function recoveryDownload(previous){
   try{
@@ -98,9 +98,9 @@ function recoveryDownload(previous){
     if(typeof raw!=='string')throw Error('No recovery snapshot is available.');
     var data;
     try{data=validState(JSON.parse(raw))}catch(ignore){}
-    var date=new Date().toISOString().slice(0,10),name=previous?'daywell-pre-restore-':'daywell-recovery-';
-    if(data)downloadFile({app:'Daywell',schemaVersion:4,createdAt:new Date().toISOString(),data:data},name+date+'.json');
-    else downloadFile({app:'Daywell recovery snapshot',storageKey:previous?SK:recoveryKey,raw:raw},name+date+'.json')
+    var date=new Date().toISOString().slice(0,10),name=previous?'praxis-pre-restore-':'praxis-recovery-';
+    if(data)downloadFile({app:BACKUP_APP,schemaVersion:4,createdAt:new Date().toISOString(),data:data},name+date+'.json');
+    else downloadFile({app:BACKUP_APP+' recovery snapshot',storageKey:previous?SK:recoveryKey,raw:raw},name+date+'.json')
   }catch(e){alert(e.message)}
 }
 function restoreBackup(file){
@@ -114,7 +114,7 @@ function restoreBackup(file){
     }catch(e){alert('Restore cancelled: '+e.message);return}
     var count=incoming.habits.length+LK.reduce(function(n,k){return n+incoming.lists[k].length},0);
     var details=version===2?' Undated habit history stays in the archive. Schedules with missing details are paused for review.':'';
-    if(!confirm('Replace the records on this device with '+count+' records from the backup? Daywell will keep a local copy of the prior data when available.'+details))return;
+    if(!confirm('Replace the records on this device with '+count+' records from the backup? Praxis will keep a local copy of the prior data when available.'+details))return;
     if(!writeState(incoming,true)){alert(storageIssue);render();return}
     try{localStorage.removeItem(BK);localStorage.removeItem(BK+'-since');localStorage.removeItem(BK+'-pending')}catch(ignore){}
     noteBackupSince();pendingBackup='';view='home';render();alert('Backup restored. Export a fresh copy and verify it in Files.')
@@ -125,7 +125,7 @@ function backupSettings(){
   var s=backupStatus(),snapshot=false;
   try{snapshot=localStorage.getItem(PK)!==null}catch(ignore){}
   return '<h3>Backup & restore</h3><p class="hp">'+esc(s.label)+'</p>'+(s.warning?'<p class="hp">'+esc(s.warning)+'</p>':'')+
-    '<p class="hp">Export JSON, then move or copy the downloaded file to a private folder in Files, such as iCloud Drive. Open Files and verify it is there. Daywell cannot sync or verify that copy for you. JSON is not encrypted; do not share it.</p>'+
+    '<p class="hp">Export JSON, then move or copy the downloaded file to a private folder in Files, such as iCloud Drive. Open Files and verify it is there. Praxis cannot sync or verify that copy for you. JSON is not encrypted; do not share it.</p>'+
     (hbad?'<button class="add" data-a="raw-recovery">Save unreadable data</button>':'<button class="add" data-a="export">Export JSON backup</button>')+
     (pendingBackup?'<button class="bk" data-a="confirm-copy">I verified my copy in Files</button>':'')+
     (snapshot?'<button class="bk" data-a="prior-backup">Download copy from before last restore</button>':'')+
@@ -138,7 +138,7 @@ function render(){
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
   document.querySelectorAll('.list, .home-tail').forEach(function(l){upd(l)});
-  document.title=view==='home'?'Daywell':'Daywell · '+view}
+  document.title=view==='home'?'Praxis':'Praxis · '+view}
 function renderAtTop(){
   var currentView=view,currentStep=wst,active=document.activeElement;
   if(active&&typeof active.blur==='function')active.blur();
@@ -162,6 +162,8 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){if(e.target.id==='dpick'&&e.target.value){var p=e.target.value.split('-');sel=new Date(+p[0],+p[1]-1,+p[2]);render()}});
 /* ===== Habits + basic sections ===== */
+// Compatibility identifiers: keep existing device records and backup files readable.
+var BACKUP_APP='Daywell';
 var SK='daywell_v4',PK=SK+'_pre_restore',BK=SK+'_backup_copy',LK=['To-do','Events','Medicine','Groceries','Notes'],editListId=null;
 var HS=freshStore(),hbad=false,hq='',hf={c:'',t:'',s:'active'},hfo=false,dr=null,wst=1,editId=null,hdet=null,wmsg='',dar=null;
 var committedRaw=null,committedState=JSON.stringify(HS),storageIssue='',pendingBackup='',recoveryRaw=null,recoveryKey=SK;
@@ -169,11 +171,11 @@ function failWrite(message){
   HS=JSON.parse(committedState);storageIssue=message;wmsg=message;return false
 }
 function writeState(candidate,allowRecovery){
-  if(hbad&&!allowRecovery)return failWrite('Daywell is in recovery mode. Restore a valid backup before making edits.');
+  if(hbad&&!allowRecovery)return failWrite('Praxis is in recovery mode. Restore a valid backup before making edits.');
   try{
     validState(candidate);
     var next=JSON.stringify(candidate),before=localStorage.getItem(SK);
-    if(before!==committedRaw)return failWrite('Daywell data changed in another window. Reopen the app before editing.');
+    if(before!==committedRaw)return failWrite('Praxis data changed in another window. Reopen the app before editing.');
     if(allowRecovery&&before!==null){
       // If the snapshot cannot fit, do not replace the primary record.
       var previous=localStorage.getItem(PK),snapshot=JSON.stringify({raw:before,createdAt:new Date().toISOString()});
@@ -187,7 +189,7 @@ function writeState(candidate,allowRecovery){
   }catch(e){return failWrite('Nothing was saved. Check available browser storage or export a backup first.')}
 }
 function hsave(){return writeState(HS,false)}
-function loadDaywell(){
+function loadPraxis(){
   try{
     committedRaw=localStorage.getItem(SK);
     if(committedRaw!==null){
@@ -201,9 +203,9 @@ function loadDaywell(){
       var converted=validState(migrateLegacy(JSON.parse(legacy),version));
       if(!writeState(converted,false))hbad=true;else recoveryRaw=null
     }
-  }catch(e){hbad=true;storageIssue='Existing Daywell data could not be read. Preserve it in Settings before restoring a backup.'}
+  }catch(e){hbad=true;storageIssue='Existing Praxis data could not be read. Preserve it in Settings before restoring a backup.'}
 }
-loadDaywell();
+loadPraxis();
 try{var previousExport=localStorage.getItem(BK+'-pending');if(previousExport&&Number.isFinite(Date.parse(previousExport)))pendingBackup=previousExport}catch(ignore){}
 noteBackupSince();
 function validObject(x){return x!==null&&typeof x==='object'&&!Array.isArray(x)}
@@ -226,7 +228,7 @@ function validState(d) {
   })}
   function integer(x,a,b){return Number.isInteger(x)&&x>=a&&x<=b}
   function days(xs){return Array.isArray(xs)&&xs.every(function(x){return integer(x,0,6)})}
-  if(!validObject(d)||d.v!==1||!Array.isArray(d.habits)||!Array.isArray(d.cats)||!d.cats.every(function(x){return typeof x==='string'})||!validObject(d.log)||!validObject(d.lists))throw Error('Backup does not contain a complete Daywell data structure.');
+  if(!validObject(d)||d.v!==1||!Array.isArray(d.habits)||!Array.isArray(d.cats)||!d.cats.every(function(x){return typeof x==='string'})||!validObject(d.log)||!validObject(d.lists))throw Error('Backup does not contain a complete Praxis data structure.');
   var ok=uniqueIds(d.habits,function(x){
     return hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
   })&&LK.every(function(k){
@@ -239,14 +241,14 @@ function validState(d) {
       return validDay(day)&&Array.isArray(xs)&&xs.every(function(x){return ['skip','x','done'].includes(x)||slots.includes(x)})
     })
   });
-  if(!ok)throw Error('Backup contains invalid Daywell records. Existing data was not replaced.');
+  if(!ok)throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
   return d
 }
 function prepareBackup(p){
-  if(!validObject(p)||p.app!=='Daywell'||!validObject(p.data))throw Error('Not a Daywell backup.');
+  if(!validObject(p)||p.app!==BACKUP_APP||!validObject(p.data))throw Error('Not a Praxis backup.');
   if(p.schemaVersion===4)return validState(p.data);
   if(p.schemaVersion===3||p.schemaVersion===2)return validState(migrateLegacy(p.data,p.schemaVersion));
-  throw Error('Unsupported Daywell backup version.')
+  throw Error('Unsupported Praxis backup version.')
 }
 function freshStore(){
   var lists={};
@@ -530,6 +532,6 @@ document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
 
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 render();
-window.__daywellStarted=true;
+window.__praxisStarted=true;
 
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(function(){})})}

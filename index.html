@@ -1,23 +1,23 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eoErmdBy12qTs4TyUJaahmlYZYleRMt9Fv6nEvtAMSg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dceaff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>Daywell</title><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=24"></head><body><div id="app"><div class="brand" style="padding:40px">Daywell</div><p id="startup-status" style="padding:0 40px;color:#52627d">Starting Daywell…</p></div><script>(() => {
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fYdG5zKUPWoEnFf36fQhbMmP2ceKxs7c8s2lByHwxTo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dceaff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Praxis"><title>Praxis</title><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css?v=25"></head><body><div id="app"><div class="brand" style="padding:40px">Praxis</div><p id="startup-status" style="padding:0 40px;color:#52627d">Starting Praxis…</p></div><script>(() => {
   function showStartupError() {
     const app = document.getElementById('app');
-    if (!app || window.__daywellStarted) return;
+    if (!app || window.__praxisStarted) return;
     const container = document.createElement('div');
     container.style.padding = '28px';
     const heading = document.createElement('h1');
-    heading.textContent = 'Daywell could not start';
+    heading.textContent = 'Praxis could not start';
     const detail = document.createElement('p');
     detail.textContent = 'The app did not finish loading.';
     const next = document.createElement('p');
-    next.textContent = 'Try reopening Daywell. There is no need to clear your browser data.';
+    next.textContent = 'Try reopening Praxis. There is no need to clear your browser data.';
     container.append(heading, detail, next);
     app.replaceChildren(container);
   }
   window.addEventListener('error', event => {
-    if (event.target === window || event.target?.id === 'daywell-app-script') showStartupError();
+    if (event.target === window || event.target?.id === 'praxis-app-script') showStartupError();
   }, true);
   window.setTimeout(showStartupError, 12000);
 })();
-</script><script src="./app.js?v=22" id="daywell-app-script" defer></script></body></html>
+</script><script src="./app.js?v=23" id="praxis-app-script" defer></script></body></html>

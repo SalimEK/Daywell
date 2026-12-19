@@ -23,8 +23,8 @@ with sync_playwright() as p:
     for width,height,top,bottom in ((430,932,87,34),(375,812,75,34),(320,568,52,20)):
         page=browser.new_page(**{**p.devices['iPhone 15 Pro Max'],'viewport':{'width':width,'height':height}},service_workers='block')
         page.goto(url,wait_until='domcontentloaded')
-        page.get_by_role('heading',name='Daywell').wait_for()
-        page.add_style_tag(content=f':root{{--daywell-top-clearance:{top}px;--daywell-bottom-clearance:{bottom}px;padding-top:{top}px;padding-bottom:{bottom}px}}')
+        page.get_by_role('heading',name='Praxis').wait_for()
+        page.add_style_tag(content=f':root{{--praxis-top-clearance:{top}px;--praxis-bottom-clearance:{bottom}px;padding-top:{top}px;padding-bottom:{bottom}px}}')
         page.locator('[data-go="Habits"]').first.click()
         page.locator('[data-a="new"]').click()
         page.locator('#wn').fill('QA Review spacing')

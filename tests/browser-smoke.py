@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daywell end-to-end smoke test. Each case uses a fresh, disposable browser profile."""
+"""Praxis end-to-end smoke test. Each case uses a fresh, disposable browser profile."""
 import argparse
 import functools
 import http.server
@@ -42,8 +42,8 @@ def section_rows(page):
 
 def open_app(page):
     page.goto(url, wait_until='domcontentloaded')
-    page.wait_for_function('window.__daywellStarted === true')
-    assert page.locator('h1').first.inner_text() == 'Daywell'
+    page.wait_for_function('window.__praxisStarted === true')
+    assert page.locator('h1').first.inner_text() == 'Praxis'
 
 def new_habit(page, schedule, label):
     act(page, 'new')
@@ -143,7 +143,7 @@ with sync_playwright() as play:
 
     go(page, 'Settings')
     with tempfile.TemporaryDirectory() as temp:
-        path = pathlib.Path(temp) / 'daywell-test-backup.json'
+        path = pathlib.Path(temp) / 'praxis-test-backup.json'
         with page.expect_download() as download:
             act(page, 'export')
         download.value.save_as(path)
@@ -171,7 +171,7 @@ with sync_playwright() as play:
         server.server_close()
         server = None
         page.reload(wait_until='domcontentloaded')
-        page.wait_for_function('window.__daywellStarted === true')
+        page.wait_for_function('window.__praxisStarted === true')
         go(page, 'Habits')
         assert page.get_by_text('QA habit daily', exact=True).count() == 1
         print('PASS: warm offline boot and reading locally stored fixture', flush=True)
