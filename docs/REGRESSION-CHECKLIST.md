@@ -92,3 +92,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Home Medicine shows a booked time or named time of day on the right; leave it blank when unset. Dose amounts remain on the section rows and review; preserve the Home hide default and separate dose check-offs.
 
 - Home Habits and Medicine use one row per item. Check the first unchecked time and additional count (+2, then +1, then no count), completed and untimed cases, and unclipped labels on narrow phones. Medicine stays private by default, Home counts still count individual doses, and explicit per-dose Undo is available inside Medicine.
+
+- Home launch privacy: Standard remains the default. Private and the eye hide all six Home previews and progress without adding a row, and section links are disabled until Reveal. The eye never opens Medicine; its own Show is required. Demo starts from Privacy settings, renders only sample data in a temporary store, and never changes personal backups or records. Exit demo returns with personal details hidden.

@@ -33,7 +33,8 @@ with sync_playwright() as p:
     same_tail_size()  # empty state
     def home(): q.get_by_role('button',name='Home',exact=True).click()
     q.get_by_role('button',name='Settings',exact=True).click()
-    assert q.locator('.desktop-split .wc').count()==4
+    assert q.locator('.desktop-split .wc').count()==5
+    assert q.locator('.privacy-settings').is_visible()
     q.get_by_role('button',name='Add sample items').click()
     home()
     same_tail_size()

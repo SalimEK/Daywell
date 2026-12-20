@@ -1036,3 +1036,25 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 
 /* Keep the next time and its remaining count intact on narrow Home cards. */
 .fit .grid .row > :is(.med-dose,.home-habit-time) {flex:0 0 auto;max-width:none;white-space:nowrap}
+
+/* Privacy keeps the existing header and card grid; there is no extra Home row. */
+#app.fit .hdr .rt {gap:5px}
+#app.fit .hdr .privacy-eye {display:grid;place-items:center;width:36px;height:30px;position:relative;padding:0;color:#435f7d;border-radius:10px}
+#app.fit .hdr .privacy-eye:focus-visible,.privacy-exit:focus-visible {outline:2px solid #395574;outline-offset:1px}
+#app.fit .home-private-progress {display:flex;justify-content:center}
+#app.fit .home-private-progress b {justify-content:center;letter-spacing:2px}
+#app.fit .card .hd:disabled {opacity:1;cursor:default}
+#app.fit .privacy-exit {padding:7px 8px;border-radius:9px;border:1px solid #c9ba98;background:#faf2df;color:#5d4920;font-family:inherit;font-weight:600;font-size:12px;white-space:nowrap}
+.privacy-settings h4 {margin:9px 0 6px;font-size:15px}
+.privacy-choices {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.privacy-choices .settings-action[aria-pressed="true"] {background:#d5e6fc;border-color:#8caed8;color:#214971;font-weight:700}
+.privacy-demo {margin-top:12px;padding-top:7px;border-top:1px solid #dbe5f1}
+@media (max-width:360px) {
+  #app.fit .hdr .rt {gap:3px}
+  #app.fit .hdr .cap {min-width:53px;padding-inline:5px}
+  #app.fit .hdr .privacy-eye {width:33px}
+  #app.fit .home-brand .tag {font-size:10px}
+}
+#app.fit .hdr .privacy-eye::before {content:"";position:absolute;inset:-7px 0}
+#app.fit .hdr .home-private-progress {display:block}
+#app.fit .hdr .home-private-progress .bar {display:block}

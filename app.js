@@ -8,6 +8,40 @@ var SEC={
 };
 var D={Habits:[], 'To-do':[], Events:[], Medicine:[], Groceries:[], Notes:[]};
 var today=mid(new Date()),sel=today,view='home',medHidden=true;
+// Only the launch preference is persisted. Demo has its own in-memory store.
+var privacyKey='praxis_launch_view',privateLaunch=false,privacyMessage='';
+var pageQuery=typeof location==='undefined'?null:new URLSearchParams(location.search);
+var demoMode=!!pageQuery&&pageQuery.get('demo')==='1';
+if(!demoMode)try{privateLaunch=localStorage.getItem(privacyKey)==='private'}catch(ignore){}
+var privacyHidden=!demoMode&&(privateLaunch||(!!pageQuery&&pageQuery.get('conceal')==='1'));
+if(pageQuery&&pageQuery.has('conceal'))try{
+  var cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('conceal');history.replaceState(null,'',cleanUrl.href)
+}catch(ignore){}
+function switchDemo(start){
+  var url=new URL(location.href);
+  url.searchParams.delete('demo');url.searchParams.delete('conceal');
+  // Exiting a presentation must not immediately display real records.
+  url.searchParams.set(start?'demo':'conceal','1');
+  location.replace(url.href)
+}
+function privacyEye(){
+  return '<button type="button" class="ib privacy-eye" data-privacy-eye aria-label="'+(privacyHidden?'Reveal personal details':'Hide personal details')+'" title="'+(privacyHidden?'Reveal personal details':'Hide personal details')+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.4 10-6.4 10 6.4 10 6.4-3.6 6.4-10 6.4S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/>'+(privacyHidden?'<path d="M3 3l18 18" stroke-width="2.1"/>':'')+'</svg></button>'
+}
+function togglePrivacy(){
+  privacyHidden=!privacyHidden;
+  // The eye must never reveal Medicine or carry over a previous Show.
+  medHidden=true;
+  render();document.querySelector('[data-privacy-eye]')?.focus({preventScroll:true})
+}
+function privacySettings(){
+  return '<div class="wc privacy-settings"><h3>Privacy</h3><h4>Launch view</h4><div class="privacy-choices" role="group" aria-label="Launch view">'+
+    '<button type="button" class="settings-action" data-a="privacy-standard" aria-pressed="'+!privateLaunch+'">Standard</button>'+
+    '<button type="button" class="settings-action" data-a="privacy-private" aria-pressed="'+privateLaunch+'">Private</button></div>'+
+    '<p class="hp">Private hides personal details until you tap the eye on Home. Medicine always has its own Show button.</p>'+
+    '<div class="privacy-demo"><h4>Show someone Praxis</h4><p class="hp">Explore with sample data only. Demo changes aren’t saved.</p>'+
+    '<button type="button" class="settings-action" data-a="privacy-demo">Start demo</button></div>'+
+    (privacyMessage?'<p class="hp" role="alert">'+esc(privacyMessage)+'</p>':'')+'</div>'
+}
 function mid(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
 function addD(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
 function same(a,b){return a.getTime()===b.getTime()}
@@ -64,24 +98,32 @@ function count(k,isT){
 function card(k,isT){
   var s=SEC[k],body;
   var ft='<div class="ft"><span></span><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div>';
-  if(k==='Medicine'){
+  if(privacyHidden)body='<div class="list"><div class="empty">Hidden</div></div>'+(k==='Medicine'?'<div class="ft" aria-hidden="true"></div>':ft);
+  else if(k==='Medicine'){
     if(medHidden)body='<div class="show"><button data-med="show">Show</button></div>';
     else body='<div class="list" id="l-'+k+'">'+(isT&&D[k].length?rows(k,isT):'<div class="empty">Nothing scheduled.</div>')+'</div><div class="ft"><span></span><button data-med="hide">Hide</button><button class="ar" data-sc="'+k+'" aria-label="Scroll Medicine list">⌄</button></div>';
   }else body='<div class="list" id="l-'+k+'">'+(isT?rows(k,isT):'<div class="empty">Nothing scheduled.</div>')+'</div>'+ft;
-  return '<section class="card" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+count(k,isT)+'</b></button>'+body+'</section>'}
+  return '<section class="card" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd"'+(privacyHidden?' disabled':' data-go="'+k+'"')+'>'+svg(k)+'<h2>'+k+'</h2>'+(privacyHidden?'':'<b>'+count(k,isT)+'</b>')+'</button>'+body+'</section>'}
 function wide(k,isT){
   var s=SEC[k],n=D[k].length,inner;
-  if(k==='Groceries'){var items=HS.lists[k].filter(function(x){return !x.done});n=items.length;inner='<div class="chips home-tail" id="l-Groceries">'+items.map(function(x){return '<button class="chip" data-a="gt" data-i="Groceries|'+esc(x.id)+'">'+esc(x.name)+'</button>'}).join('')+'</div>'}
+  if(privacyHidden)inner='<div class="home-tail '+(k==='Groceries'?'chips':'nl')+'"><div class="empty">Hidden</div></div>';
+  else if(k==='Groceries'){var items=HS.lists[k].filter(function(x){return !x.done});n=items.length;inner='<div class="chips home-tail" id="l-Groceries">'+items.map(function(x){return '<button class="chip" data-a="gt" data-i="Groceries|'+esc(x.id)+'">'+esc(x.name)+'</button>'}).join('')+'</div>'}
   else inner='<div class="nl home-tail" id="l-Notes">'+D[k].map(function(x){return '<div class="row"><span>'+esc(x)+'</span></div>'}).join('')+'</div>';
-  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd" data-go="'+k+'">'+svg(k)+'<h2>'+k+'</h2><b>'+n+'</b></button>'+inner+'<div class="ft wide-ft"><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div></section>'
+  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd"'+(privacyHidden?' disabled':' data-go="'+k+'"')+'>'+svg(k)+'<h2>'+k+'</h2>'+(privacyHidden?'':'<b>'+n+'</b>')+'</button>'+inner+'<div class="ft wide-ft"><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div></section>'
 }
 function progress(isT){
   if(!isT)return [0,0];var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 function home(){
-  D.Habits=HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel);return [h.name,s.done||s.sk?1:0]});LK.forEach(function(k){D[k]=lsD(k)});var isT=same(sel,today),p=progress(isT);
-  return '<div class="hdr"><div class="home-brand"><img class="home-brand-mark" src="./assets/praxis-circle-mark.svg" width="42" height="42" alt=""><div><h1 class="home-wordmark">Praxis</h1><p class="tag home-tagline">Your life, in every tense.</p></div></div><div class="rt"><button type="button" class="cap becoming-entry" data-go="Becoming" title="Open Becoming" aria-label="Open Becoming, daily progress '+p[0]+' of '+p[1]+'"><b><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>'+p[0]+'/'+p[1]+'</b><span class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></span></button><button class="ib" data-go="Settings" aria-label="Settings"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="praxis-cog-face" x1="0%" y1="0%" x2="36%" y2="100%"><stop offset="0%" stop-color="#fff"/><stop offset="34%" stop-color="#f7fbff"/><stop offset="54%" stop-color="#ccd9e7"/><stop offset="73%" stop-color="#9cb0c7"/><stop offset="100%" stop-color="#eef5ff"/></linearGradient><linearGradient id="praxis-cog-rim" x1="8%" y1="0%" x2="30%" y2="100%"><stop offset="0%" stop-color="#8295ad"/><stop offset="33%" stop-color="#b9c7d7"/><stop offset="100%" stop-color="#415875"/></linearGradient></defs><path d="M9.5 2.5h5l.5 2.7 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.5 2.7h-5L9 18.8l-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.4 9.5l2.5-4.3 2.6.9L9 5.2z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0z" fill="#5b708b" stroke="#526984" stroke-width=".55" stroke-linejoin="round" fill-rule="evenodd" transform="translate(0 .75)"/><path d="M9.5 2.5h5l.5 2.7 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.5 2.7h-5L9 18.8l-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.4 9.5l2.5-4.3 2.6.9L9 5.2z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0z" fill="url(#praxis-cog-face)" stroke="url(#praxis-cog-rim)" stroke-width=".72" stroke-linejoin="round" fill-rule="evenodd"/><path d="M9.9 3.1H14m-8.6 3 2.1.7m9.2 0 2.1-.7" stroke="#fff" stroke-width=".55" stroke-linecap="round" fill="none"/></svg></button></div></div>'+
+  var isT=same(sel,today),p=[0,0];
+  if(!privacyHidden){
+    D.Habits=HS.habits.filter(function(h){return due(h,sel)}).map(function(h){var s=st(h,sel);return [h.name,s.done||s.sk?1:0]});
+    LK.forEach(function(k){D[k]=lsD(k)});p=progress(isT);
+  }
+  var progressControl=privacyHidden?'<span class="cap home-private-progress" aria-label="Progress hidden"><b>···</b><span class="bar"></span></span>':
+    '<button type="button" class="cap becoming-entry" data-go="Becoming" title="Open Becoming" aria-label="Open Becoming, daily progress '+p[0]+' of '+p[1]+'"><b>'+sectionChart+p[0]+'/'+p[1]+'</b><span class="bar"><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></span></button>';
+  return '<div class="hdr"><div class="home-brand"><img class="home-brand-mark" src="./assets/praxis-circle-mark.svg" width="42" height="42" alt=""><div><h1 class="home-wordmark">Praxis</h1><p class="tag home-tagline">Your life, in every tense.</p></div></div><div class="rt">'+(demoMode?'<button class="privacy-exit" type="button" data-demo-exit title="Exit demo">Exit demo</button>':'')+progressControl+(demoMode?'':privacyEye())+'<button class="ib" data-go="Settings" aria-label="Settings"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="praxis-cog-face" x1="0%" y1="0%" x2="36%" y2="100%"><stop offset="0%" stop-color="#fff"/><stop offset="34%" stop-color="#f7fbff"/><stop offset="54%" stop-color="#ccd9e7"/><stop offset="73%" stop-color="#9cb0c7"/><stop offset="100%" stop-color="#eef5ff"/></linearGradient><linearGradient id="praxis-cog-rim" x1="8%" y1="0%" x2="30%" y2="100%"><stop offset="0%" stop-color="#8295ad"/><stop offset="33%" stop-color="#b9c7d7"/><stop offset="100%" stop-color="#415875"/></linearGradient></defs><path d="M9.5 2.5h5l.5 2.7 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.5 2.7h-5L9 18.8l-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.4 9.5l2.5-4.3 2.6.9L9 5.2z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0z" fill="#5b708b" stroke="#526984" stroke-width=".55" stroke-linejoin="round" fill-rule="evenodd" transform="translate(0 .75)"/><path d="M9.5 2.5h5l.5 2.7 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.5 2.7h-5L9 18.8l-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.4 9.5l2.5-4.3 2.6.9L9 5.2z M15.4 12a3.4 3.4 0 1 0-6.8 0 3.4 3.4 0 1 0 6.8 0z" fill="url(#praxis-cog-face)" stroke="url(#praxis-cog-rim)" stroke-width=".72" stroke-linejoin="round" fill-rule="evenodd"/><path d="M9.9 3.1H14m-8.6 3 2.1.7m9.2 0 2.1-.7" stroke="#fff" stroke-width=".55" stroke-linecap="round" fill="none"/></svg></button></div></div>'+
   dpanel()+
-  '<div class="grid">'+['Habits','To-do','Events','Medicine'].map(function(k){return card(k,real(k)||isT)}).join('')+'</div>'+
+  '<div class="grid'+(privacyHidden?' grid-private':'')+'">'+['Habits','To-do','Events','Medicine'].map(function(k){return card(k,!privacyHidden&&(real(k)||isT))}).join('')+'</div>'+
   '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')}
 var sectionChart='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>';
 function sectionHeader(title,subtitle,bubble){
@@ -104,7 +146,10 @@ function listSectionProgress(k,records,now){
 }
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>'
+ if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
+   '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div></div>';
+ return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+
+   (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>')
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -124,6 +169,7 @@ function backupStatus(){
   return {label:label,warning:age>=14?'Backup overdue (14 days or more). Save a fresh copy in Files.':age>=7?'Praxis hasn’t seen a confirmed backup in at least 7 days.':''}
 }
 function backupNotice(){
+  if(privacyHidden||demoMode)return '';
   if(storageIssue)return '<p class="ms" role="alert">'+esc(storageIssue)+'</p>';
   if(view!=='home')return '';
   if(Array.isArray(HS.migrationReview)&&HS.habits.some(function(h){return h.status==='paused'&&HS.migrationReview.includes(h.id)}))
@@ -262,7 +308,17 @@ function addSampleItems(){
   }else sampleStatus=storageIssue;
   render();
 }
-function settingsAct(a){if(a==='add-samples')addSampleItems();else if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
+function settingsAct(a){
+  if(demoMode)return;
+  if(a==='privacy-demo'){switchDemo(true);return}
+  if(a==='privacy-standard'||a==='privacy-private'){
+    var next=a==='privacy-private';
+    try{localStorage.setItem(privacyKey,next?'private':'standard');privateLaunch=next;privacyHidden=next;medHidden=true;privacyMessage=''}
+    catch(ignore){privacyMessage='Couldn’t save the launch view on this device.'}
+    render();document.querySelector('[data-a="'+a+'"]')?.focus({preventScroll:true});return
+  }
+  if(privacyHidden)return;
+  if(a==='add-samples')addSampleItems();else if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
 
 var homeListWasScrollable=new WeakMap();
 function refreshHomeOverflow(){
@@ -366,7 +422,7 @@ if(wideScreen){
 }
 function render(){
   undoWideLayout=null;
-  if((view==='Events'||view==='home')&&!listEditorOpen)eventViewStamp=eventClockStamp();
+  if(!privacyHidden&&(view==='Events'||view==='home')&&!listEditorOpen)eventViewStamp=eventClockStamp();
   var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):gv(view)):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
@@ -396,12 +452,15 @@ document.addEventListener('scroll',function(e){if(e.target.classList&&(e.target.
 document.addEventListener('click',function(e){
   var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){editListId=null;listEditorOpen=false;view=h.dataset.go;render();window.scrollTo(0,0)}}return}
   var d=t.dataset;
+  if(d.demoExit!==undefined&&demoMode){switchDemo(false);return}
+  if(d.privacyEye!==undefined&&view==='home'&&!demoMode){togglePrivacy();return}
+  if(privacyHidden&&d.go&&d.go!=='Home'&&d.go!=='Settings')return;
   if(d.go){if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){today=mid(new Date());sel=today;render()}
   else if(d.pick){var p=document.getElementById('dpick');try{p.showPicker()}catch(x){p.focus();p.click()}}
-  else if(d.med){medHidden=d.med==='hide';render()}
+  else if(d.med&&!privacyHidden){medHidden=d.med==='hide';render()}
   else if(d.sc){var l=document.getElementById('l-'+d.sc);if(l){var end=l.scrollTop+l.clientHeight>=l.scrollHeight-2;l.scrollTo({top:end?0:l.scrollTop+(l.closest(".fit .grid")?l.clientHeight:112),behavior:'smooth'})}}
 });
 document.addEventListener('change',function(e){if(e.target.id==='dpick'&&e.target.value){var p=e.target.value.split('-');sel=new Date(+p[0],+p[1]-1,+p[2]);render()}});
@@ -415,6 +474,7 @@ function failWrite(message){
   HS=JSON.parse(committedState);storageIssue=message;wmsg=message;return false
 }
 function writeState(candidate,allowRecovery){
+  if(demoMode){if(allowRecovery)return false;validState(candidate);HS=candidate;return true}
   if(hbad&&!allowRecovery)return failWrite('Praxis is in recovery mode. Restore a valid backup before making edits.');
   try{
     validState(candidate);
@@ -452,9 +512,11 @@ function loadPraxis(){
 var REVIEW_FIELDS=['worked','blocked','change','focus','action'];
 var MED_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 var MED_TIMES={any:'No fixed time',morning:'Morning',noon:'Noon',afternoon:'Afternoon',evening:'Evening',night:'Night',exact:'Specific time'};
-loadPraxis();
-try{var previousExport=localStorage.getItem(BK+'-pending');if(previousExport&&Number.isFinite(Date.parse(previousExport)))pendingBackup=previousExport}catch(ignore){}
-noteBackupSince();
+if(!demoMode){
+  loadPraxis();
+  try{var previousExport=localStorage.getItem(BK+'-pending');if(previousExport&&Number.isFinite(Date.parse(previousExport)))pendingBackup=previousExport}catch(ignore){}
+  noteBackupSince();
+}
 function validObject(x){return x!==null&&typeof x==='object'&&!Array.isArray(x)}
 function safeId(x){
   return typeof x==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(x)&&!(x in Object.prototype)
@@ -817,6 +879,7 @@ function updateLiveDate(){
   today=current;return true
 }
 function refreshEventClock(){
+  if(privacyHidden){if(updateLiveDate())render();return}
   if(!['home','Events','Medicine'].includes(view)||listEditorOpen||dar||document.visibilityState==='hidden')return;
   if(updateLiveDate()||((view==='Events'||view==='home')&&eventClockStamp()!==eventViewStamp))render()
 }
@@ -1207,7 +1270,7 @@ document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   else if(id==='wev')h.every=parseInt(x.value,10)||0;else if(id==='wmd')h.mDate=+x.value;else if(id==='wu'){h.unit=x.value;render()}});
 
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
-render();
+if(demoMode){addSampleItems();sampleStatus=''}else render();
 window.__praxisStarted=true;
 if(typeof window.setTimeout==='function'){
   (function scheduleEventClock(){
@@ -1216,6 +1279,6 @@ if(typeof window.setTimeout==='function'){
   document.addEventListener('visibilitychange',refreshEventClock);
   window.addEventListener('pageshow',refreshEventClock)
 }
-checkStorageProtection();
+if(!demoMode)checkStorageProtection();
 
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(function(){})})}
