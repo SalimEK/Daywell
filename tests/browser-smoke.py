@@ -145,7 +145,10 @@ with sync_playwright() as play:
         if section == 'Medicine' and page.locator('#med-choice-daily[aria-pressed=false]').count():
             page.get_by_role('button', name='Every day', exact=True).click()
         act(page, 'ga', section)
-        if section == 'Medicine': act(page, 'ga', section)
+        if section == 'Medicine':
+            act(page, 'ga', section)
+            assert page.locator('.med-review').count() == 1
+            act(page, 'ga', section)
         assert title in section_rows(page).first.inner_text()
         if section in ('To-do','Events'):
             assert page.locator('#dpick').input_value() == selected_date
@@ -154,7 +157,10 @@ with sync_playwright() as play:
         if section == 'Medicine' and page.locator('#med-choice-daily[aria-pressed=false]').count():
             page.get_by_role('button', name='Every day', exact=True).click()
         act(page, 'ga', section)
-        if section == 'Medicine': act(page, 'ga', section)
+        if section == 'Medicine':
+            act(page, 'ga', section)
+            assert page.locator('.med-review').count() == 1
+            act(page, 'ga', section)
         assert title + ' revised' in section_rows(page).first.inner_text()
         if section != 'Events':
             act(page, 'gt')
@@ -175,7 +181,10 @@ with sync_playwright() as play:
         if section == 'Medicine' and page.locator('#med-choice-daily[aria-pressed=false]').count():
             page.get_by_role('button', name='Every day', exact=True).click()
         act(page, 'ga', section)
-        if section == 'Medicine': act(page, 'ga', section)
+        if section == 'Medicine':
+            act(page, 'ga', section)
+            assert page.locator('.med-review').count() == 1
+            act(page, 'ga', section)
         doomed = section_rows(page).filter(has_text='QA item to delete')
         doomed.get_by_role('button', name='Delete', exact=True).click()
         doomed.get_by_role('button', name='Delete', exact=True).click()

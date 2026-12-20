@@ -1021,3 +1021,15 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .med-editor :is(.med-choice-num,.med-choice-mark) {color:var(--section-dark);font-weight:700;text-align:center}
 #app .med-editor .med-choice b {display:block;font-size:15px}
 #app .med-editor .med-choice small {display:block;margin-top:2px;font-size:12px;line-height:1.25;color:#43546c}
+
+/* Medicine shares the Habits wizard’s three-step progress and editable review cards. */
+#app > .med-editor .wt {display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:2px}
+#app > .med-editor .bd {background:#f9e4ed;color:#763e56;box-shadow:none;font-size:12px;white-space:nowrap}
+#app > .med-editor .sg {margin:8px 2px;gap:6px}
+#app > .med-editor .sg i {height:6px}
+#app > .med-editor .sg i.on {background:#df9bb7;border-color:#df9bb7}
+#app > .med-editor .med-review .wc {margin:0 0 8px}
+#app > .med-editor .med-review h2 {font-size:16px;color:#172949;margin:0}
+#app > .med-editor .med-review .rh button {min-height:36px;color:#763e56}
+#app > .med-editor .med-review .rv {font-size:14px;padding:7px 0;align-items:start}
+#app > .med-editor .med-review .rv b {max-width:64%;overflow-wrap:anywhere}

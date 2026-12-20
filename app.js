@@ -833,10 +833,11 @@ function gact(a,i){
  var p=(i||'').split('|'),k=p[0]||view;
  if(LK.indexOf(k)<0)return;
  var L=HS.lists[k];
- if(a==='mday'||a==='mback'||a==='mkind'){
+ if(a==='mday'||a==='mback'||a==='mkind'||a==='mgoto'){
   if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
   syncMedDraft();
-  if(a==='mback'){medStep=1;renderAtTop();focusListScreen('list-editor-title');return}
+  if(a==='mback'){openMedStep(Math.max(1,medStep-1));return}
+  if(a==='mgoto'){if(medStep===3&&['1','2'].includes(p[1]))openMedStep(Number(p[1]));return}
   if(a==='mkind'){selectMedKind(p[1]);return}
   var d=Number(p[1]);if(!Number.isInteger(d)||d<0||d>6||medStep!==2)return;
   if(medDraft.kind==='weekly')medDraft.weeklyDay=d;
@@ -959,7 +960,7 @@ var MED_CHOICES={
   legacy:['Keep without a schedule','Keep the existing entry and check as they are.']
 };
 function medEditor(){
-  var x=medDraft,first=medStep===1,legacy=x.kind==='legacy',single=x.kind==='weekly'||x.kind==='monthly';
+  var x=medDraft,first=medStep===1,review=medStep===3,legacy=x.kind==='legacy',single=x.kind==='weekly'||x.kind==='monthly';
   var old=HS.lists.Medicine.find(function(r){return r.id===editListId}),last=Object.keys(old&&old.medTaken||{}).sort().pop();
   var editNote=last&&last>=dk(new Date())?' Schedule changes apply from '+medDayText(dk(addD(pd(last),1)))+' to keep logged doses intact.':'';
   var kinds=['daily','weekly','weekdays','monthly'];
@@ -978,16 +979,36 @@ function medEditor(){
   var selection=first?'<label for="gn">Medication name</label><input id="gn" maxlength="80" required value="'+esc(x.name)+'">'+
     '<label for="gq">'+(legacy?'Existing dose / frequency':'Amount per dose')+' <span>(optional)</span></label><input id="gq" maxlength="160" placeholder="'+(legacy?'':'As prescribed')+'" value="'+esc(x.dose)+'">'+
     '<h3 class="med-field-caption">How often?</h3><p class="hp med-choice-help">Choose the schedule you were given.</p><div class="med-choices" role="group" aria-label="How often?">'+choices+'</div>':'';
-  var settings=first?'':'<p class="hp med-summary">'+esc(medDraftSummary(x))+'</p>'+weekdays+monthly+count+
+  var settings=medStep!==2?'':legacy?'<p class="hp">This entry has no scheduled doses. Its existing check will be kept.</p>':'<p class="hp med-summary">'+esc(medDraftSummary(x))+'</p>'+weekdays+monthly+count+
     (single?x.slots.slice(0,1):x.slots).map(function(slot,i){return '<div class="med-slot"><label for="med-when-'+i+'">Dose '+(i+1)+' timing</label><select id="med-when-'+i+'" data-med-slot="'+i+'">'+medOptions(MED_TIMES,slot.when)+'</select>'+
       (slot.when==='exact'?'<label for="med-time-'+i+'">Time for dose '+(i+1)+'</label><input type="time" id="med-time-'+i+'" value="'+esc(slot.time)+'" required>':'')+'</div>'}).join('')+
     '<div class="med-dates"><div><label for="med-start">Start date</label><input type="date" id="med-start" value="'+esc(x.start)+'" required></div><div><label for="med-end">End date <span>(optional)</span></label><input type="date" id="med-end" value="'+esc(x.end)+'"></div></div>'+
     '<p class="hp">Times are for tracking in Praxis, not phone alerts.'+esc(editNote)+'</p>';
-  return listSectionStart('Medicine','list-editor med-editor')+'<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+(editListId?'Edit medicine':'New medicine')+'</h1><p>Step '+medStep+' of 2 · '+(first?'Choose a schedule':'Schedule details')+'</p></header>'+
-    '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+selection+settings+'</div><p id="list-editor-error" role="alert" class="ms" hidden></p>'+
+  var title=editListId?'Edit medicine':'New medicine',subtitle=first?'Choose a schedule':review?'Review your medicine':'Schedule details';
+  var steps='<div class="sg" aria-hidden="true">'+[1,2,3].map(function(n){return '<i'+(n<=medStep?' class="on"':'')+'></i>'}).join('')+'</div>';
+  return listSectionStart('Medicine','list-editor med-editor')+'<header class="wt"><div><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>'+subtitle+'</p></div><span class="bd" aria-label="Step '+medStep+' of 3">'+medStep+' of 3</span></header>'+steps+
+    '<form id="list-editor-form" aria-labelledby="list-editor-title">'+(review?medReview(x,old,editNote):'<div class="wc">'+selection+settings+'</div>')+'<p id="list-editor-error" role="alert" class="ms" hidden></p>'+
     '<div class="list-editor-actions"><button type="button" class="bk" data-a="'+(first?'gx':'mback')+'" data-i="Medicine">‹ Back</button>'+
-    '<button type="submit" class="add" data-a="ga" data-i="Medicine">'+(first&&!legacy?'Continue →':editListId?'Save changes':'Save medicine')+'</button></div></form></div>'
+    '<button type="submit" class="add" data-a="ga" data-i="Medicine">'+(review?(editListId?'Save changes':'Save medicine'):'Continue →')+'</button></div></form></div>'
 }
+function medReview(x,old,editNote){
+  var legacy=x.kind==='legacy',single=x.kind==='weekly'||x.kind==='monthly';
+  var details=rvr('Name',x.name.trim())+rvr(legacy?'Dose / frequency':'Amount per dose',x.dose.trim()||'Not entered');
+  var schedule=rvr('Frequency',legacy?'No schedule':medDraftSummary(x));
+  if(legacy)schedule+=rvr('Existing time',old&&old.time?f12(old.time):'Not set');
+  else{
+    var fmt=function(d){return pd(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+    schedule+=(single?x.slots.slice(0,1):x.slots).map(function(slot,i){return rvr('Dose '+(i+1)+' timing',medSlotText(slot))}).join('')+
+      rvr('Start date',fmt(x.start))+rvr('End date',x.end?fmt(x.end):'No end date');
+    if(x.kind==='monthly'&&x.monthDay>28)schedule+='<p class="hp">Months without day '+x.monthDay+' won’t have a scheduled dose.</p>';
+    if(editNote)schedule+='<p class="hp">'+esc(editNote.trim())+'</p>';
+  }
+  return '<div class="med-review">'+medReviewCard('Medicine details',1,details)+medReviewCard('Schedule',2,schedule)+'</div>'
+}
+function medReviewCard(title,step,rows){
+  return '<section class="wc" aria-label="'+title+'"><div class="rh"><h2>'+title+'</h2><button type="button" data-a="mgoto" data-i="Medicine|'+step+'" aria-label="Edit '+title.toLowerCase()+'">Edit</button></div>'+rows+'</section>'
+}
+function openMedStep(step){medStep=step;renderAtTop();focusListScreen('list-editor-title')}
 function medDraftSummary(x){
   if(x.kind==='monthly')return x.monthDay?'Once a month · Day '+x.monthDay:'Once a month';
   if(x.kind==='weekly')return x.weeklyDay===null?'Once a week':'Once a week · '+MED_DAYS[x.weeklyDay];
@@ -1010,7 +1031,7 @@ function selectMedKind(kind){
 function syncMedDraft(){
   var get=function(id){return document.getElementById(id)};
   if(medStep===1){medDraft.name=get('gn').value;medDraft.dose=get('gq').value}
-  else{
+  else if(medStep===2&&medDraft.kind!=='legacy'){
     var month=get('med-month-day');if(month)medDraft.monthDay=Number(month.value)||null;
     medDraft.start=get('med-start').value;medDraft.end=get('med-end').value;
     medDraft.slots.forEach(function(s,i){var t=get('med-time-'+i);if(t)s.time=t.value})
@@ -1024,7 +1045,8 @@ function medSubmit(){
   var x=medDraft,L=HS.lists.Medicine,old=L.find(function(r){return r.id===editListId});
   if(!x.name.trim()){listEditorError('Enter a medication name.');focusListScreen('gn');return}
   if(!x.kind){listEditorError('Choose a schedule.');focusListScreen('med-choice-daily');return}
-  if(medStep===1&&x.kind!=='legacy'){medStep=2;renderAtTop();focusListScreen('list-editor-title');return}
+  if(medStep===1){openMedStep(2);return}
+  if(medStep===2&&x.kind==='legacy'){openMedStep(3);return}
   var item=Object.assign({id:uid(),done:false},old,{name:x.name.trim()});
   if(x.kind==='legacy'){
     if(x.dose.trim()!==[item.dose,item.frequency].filter(Boolean).join(' · ')){
@@ -1037,6 +1059,7 @@ function medSubmit(){
     var slots=x.kind==='weekly'||x.kind==='monthly'?x.slots.slice(0,1):x.slots;
     if(!validDay(x.start)||(x.end&&(!validDay(x.end)||x.end<x.start))){listEditorError('End date cannot be before the start date.');return}
     if(slots.some(function(s){return s.when==='exact'&&!s.time})){listEditorError('Enter a time for every dose set to Specific time.');return}
+    if(medStep===2){openMedStep(3);return}
     var now=dk(new Date()),plans=item.medPlans||[],prev=plans[plans.length-1];
     var plan={effective:now,start:x.start,end:x.end,kind:x.kind==='weekly'?'weekdays':x.kind,
       days:x.kind==='weekly'?[x.weeklyDay]:x.kind==='weekdays'?x.days.slice().sort():[],
