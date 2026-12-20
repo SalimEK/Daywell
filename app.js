@@ -742,8 +742,8 @@ var TNUM={daily:1,weekdays:2,weekly:3,monthly:4,interval:5};
 var TN={daily:'Every day',weekdays:'Specific weekdays',weekly:'Times per week',monthly:'Monthly',interval:'Custom interval'};
 var PH={daily:'e.g. Meditate',weekdays:"e.g. Clean Cindy's litter",weekly:'e.g. Go to the gym',monthly:"e.g. Clean Cindy's water fountain",interval:'e.g. Replace water filter'};
 function chb(a,i,txt,on,extra){return '<button class="'+(on?'on':'')+'" data-a="'+a+'" data-i="'+i+'" aria-pressed="'+(on?'true':'false')+'">'+(extra||'')+txt+'</button>'}
-function w1(){var h=dr,o=[['daily','1. Every day','Daily · Optional time: Morning, Afternoon, Evening, Night or specific time'],['weekdays','2. Specific weekdays','Select days · Optional preferred time'],['weekly','3. Times per week','Target 1–7 times · Any days or selected weekdays · Optional time'],['monthly','4. Monthly','Specific date, or First / Second / Third / Fourth / Last week · Optional weekday and time'],['interval','5. Custom interval','Every X days, weeks or months · Optional weekday, date and time']];
-  return '<div class="w1-content"><div class="wc"><h3>Habit name</h3><input id="wn" placeholder="e.g. Meditate" maxlength="60" value="'+esc(h.name)+'"><div class="rh w1-category"><h3 style="margin:0">Category</h3><span class="hp" style="margin:0">Optional</span></div><select id="wcat" aria-label="Category" style="margin-top:6px"><option value="">None</option>'+HS.cats.map(function(c){return '<option'+(h.cat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><div class="sr w1-category-add"><input id="nc" placeholder="Add a category" maxlength="30" aria-label="New category"><button data-a="ncat">Add</button></div></div>'+
+function w1(){var h=dr,o=[['daily','1. Every day','Daily · Time: Morning, Afternoon, Evening, Night or specific time'],['weekdays','2. Specific weekdays','Select days · Preferred time'],['weekly','3. Times per week','Target 1–7 times · Any days or selected weekdays · Time'],['monthly','4. Monthly','Specific date, or First / Second / Third / Fourth / Last week · Weekday and time'],['interval','5. Custom interval','Every X days, weeks or months · Weekday, date and time']];
+  return '<div class="w1-content"><div class="wc"><h3>Habit name</h3><input id="wn" placeholder="e.g. Meditate" maxlength="60" value="'+esc(h.name)+'"><div class="rh w1-category"><h3 style="margin:0">Category</h3></div><select id="wcat" aria-label="Category" style="margin-top:6px"><option value="">None</option>'+HS.cats.map(function(c){return '<option'+(h.cat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><div class="sr w1-category-add"><input id="nc" placeholder="Add a category" maxlength="30" aria-label="New category"><button data-a="ncat">Add</button></div></div>'+
   '<div class="wc"><h3>Frequency</h3><p class="hp">Choose how often you want to do this habit.</p>'+o.map(function(x){return '<button class="fo'+(h.type===x[0]?' on':'')+'" data-a="ftype" data-i="'+esc(x[0])+'" aria-pressed="'+(h.type===x[0])+'"><i class="rd"></i><div><b>'+x[1]+'</b>'+(x[0]==='weekdays'?'<div class="dc">'+'MTWTFSS'.split('').map(function(c){return '<i>'+c+'</i>'}).join('')+'</div>':'')+'<span>'+x[2]+'</span></div></button>'}).join('')+'</div></div>'+
   (wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><button class="bk" data-a="cancel">‹ Back</button><button class="pr" data-a="next">Continue →</button></div>'}
 function dayChips(arr,a,names,single){return '<div class="ch">'+WO.map(function(n,ix){return chb(a,n,names?WDS[n]:'MTWTFSS'.charAt(ix),single?arr===n:arr.indexOf(n)>-1)}).join('')+'</div>'}
@@ -751,14 +751,14 @@ function w2(){var h=dr,t=h.type,b='<div class="wc"><p class="selected-schedule">
   if(t==='weekly')b+='<h3>Weekly target</h3><div class="sp"><button data-a="tm" aria-label="Fewer">−</button><b>'+h.target+'</b><span class="hp" style="margin:0">times per week</span><button data-a="tp" aria-label="More">+</button></div><h3>Which days?</h3><button class="rr'+(h.restrict?'':' on')+'" data-a="rs" data-i="0"><i></i>Any days of the week</button><button class="rr'+(h.restrict?' on':'')+'" data-a="rs" data-i="1"><i></i>Restrict to selected weekdays</button>'+(h.restrict?dayChips(h.days,'day'):'');
   if(t==='monthly'){b+='<h3>Monthly schedule</h3><p class="hp">Choose a date or a week of the month.</p><button class="rr'+(h.mMode==='date'?' on':'')+'" data-a="mm" data-i="date"><i></i>Specific date</button><button class="rr'+(h.mMode==='week'?' on':'')+'" data-a="mm" data-i="week"><i></i>A week of the month</button>';
     if(h.mMode==='date'){var op='<option value="0">Select day</option>';for(var x=1;x<=31;x++)op+='<option value="'+x+'"'+(h.mDate===x?' selected':'')+'>'+x+'</option>';b+='<h3>Day of the month</h3><select id="wmd" aria-label="Day of month">'+op+'</select><p class="hp" style="margin-top:6px">In shorter months it falls on the last day.</p>'}
-    if(h.mMode==='week'){b+='<h3>Which week?</h3><div class="ch">'+[1,2,3,4,5].map(function(n){return chb('wk',n,ORD[n],h.mWeek===n)}).join('')+'</div><h3>Optional weekday</h3>'+dayChips(h.mWd,'mwd',true,true)}}
+    if(h.mMode==='week'){b+='<h3>Which week?</h3><div class="ch">'+[1,2,3,4,5].map(function(n){return chb('wk',n,ORD[n],h.mWeek===n)}).join('')+'</div><h3>Weekday</h3>'+dayChips(h.mWd,'mwd',true,true)}}
   if(t==='interval'){b+='<h3>Custom interval</h3><p class="hp">Repeat this habit every:</p><div class="g2" style="grid-template-columns:90px 1fr"><input id="wev" type="number" min="1" max="99" inputmode="numeric" value="'+h.every+'" aria-label="Interval"><select id="wu" aria-label="Unit">'+['days','weeks','months'].map(function(u){return '<option value="'+u+'"'+(h.unit===u?' selected':'')+'>'+u.charAt(0).toUpperCase()+u.slice(1)+'</option>'}).join('')+'</select></div>';
-    if(h.unit==='weeks')b+='<h3>Optional weekday</h3>'+dayChips(h.iDays,'iday',true);
-    if(h.unit==='months')b+='<h3>Optional date</h3><input id="wd" type="date" value="'+esc(h.iDate)+'" aria-label="Date">'}
-  b+='<h3>Preferred time (optional)</h3><div class="ch t">'+SLK.map(function(k){return chb('ps',k,SLN[k],h.slots.indexOf(k)>-1,'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:'+SC[k]+'">'+IC[k]+'</svg>')}).join('')+'</div>'+(t==='daily'?'<p class="hp" style="margin-top:6px">Pick several to repeat the habit, for example Morning, Afternoon and Evening.</p>':'')+'<h3 style="font-size:15px;color:var(--mut);font-weight:400">Or set a specific time</h3><input id="wt" type="time" aria-label="Specific time" value="'+esc(h.time)+'">'+
+    if(h.unit==='weeks')b+='<h3>Weekday</h3>'+dayChips(h.iDays,'iday',true);
+    if(h.unit==='months')b+='<h3>Date</h3><input id="wd" type="date" value="'+esc(h.iDate)+'" aria-label="Date">'}
+  b+='<h3>Preferred time</h3><div class="ch t">'+SLK.map(function(k){return chb('ps',k,SLN[k],h.slots.indexOf(k)>-1,'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:'+SC[k]+'">'+IC[k]+'</svg>')}).join('')+'</div>'+(t==='daily'?'<p class="hp" style="margin-top:6px">Pick several to repeat the habit, for example Morning, Afternoon and Evening.</p>':'')+'<h3 style="font-size:15px;color:var(--mut);font-weight:400">Or set a specific time</h3><input id="wt" type="time" aria-label="Specific time" value="'+esc(h.time)+'">'+
   (t==='weekdays'?'<h3>Which days?</h3>'+dayChips(h.days,'day'):'')+
   '<h3>Duration</h3><div class="g2 duration-fields"><div><label for="ws">Start date</label><input id="ws" type="date" value="'+esc(h.start)+'"></div><div><label for="we">End date</label><input id="we" type="date" value="'+esc(h.end)+'"></div></div><p class="hp" style="margin-top:6px">Leave the end date empty for Never. An empty start date means today.</p>'+
-  '<div class="rh"><h3 style="margin:16px 0 8px">Reminder</h3><span class="hp" style="margin:0">Optional</span></div><select id="wr" aria-label="Reminder">'+[['','No reminder set'],['At the time','At the time'],['10 minutes before','10 minutes before'],['1 hour before','1 hour before'],['The day before','The day before']].map(function(o){return '<option value="'+o[0]+'"'+(h.reminder===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select><p class="hp" style="margin-top:6px">This only records your preference. iPhone alerts need the Reminders app.</p></div>'+
+  '<div class="rh"><h3 style="margin:16px 0 8px">Reminder</h3></div><select id="wr" aria-label="Reminder">'+[['','No reminder set'],['At the time','At the time'],['10 minutes before','10 minutes before'],['1 hour before','1 hour before'],['The day before','The day before']].map(function(o){return '<option value="'+o[0]+'"'+(h.reminder===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select><p class="hp" style="margin-top:6px">This only records your preference. iPhone alerts need the Reminders app.</p></div>'+
   (wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><button class="bk" data-a="back">‹ Back</button><button class="pr" data-a="next">Continue</button></div>';return b}
 function rvr(a,b){return b?'<div class="rv"><span>'+a+'</span><b>'+esc(b)+'</b></div>':''}
 function w3(){var h=dr,r='<div class="wc"><div class="rh"><h3 style="margin:0">Habit details</h3><button data-a="goto" data-i="1">Edit</button></div>'+rvr('Name',h.name)+rvr('Category',h.cat)+'</div>';
@@ -926,28 +926,27 @@ function eventEditorFields(x,editing,body){
   var repeatOptions=[['','Never'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['yearly','Yearly']];
   return '<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'" required>'+
     '<label class="event-all-day" for="event-all-day"><input id="event-all-day" type="checkbox"'+(timed?'':' checked')+'> All day</label>'+
-    '<div class="event-times" id="event-times"'+(timed?'':' hidden')+'>'+
+    '<div class="event-times">'+
       '<div><label for="gt">Start time</label><input id="gt" type="time" step="any" value="'+esc(x.time||'')+'"'+(timed?' required':' disabled')+'></div>'+
-      '<div><label for="event-end">End time <span>(optional)</span></label><input id="event-end" type="time" step="any" value="'+esc(o.end||'')+'"'+(timed?'':' disabled')+'></div></div>'+
-    '<details class="event-more"'+(o.location||body||mode?' open':'')+'><summary>More options</summary>'+
-      '<label for="event-location">Location <span>(optional)</span></label><input id="event-location" maxlength="160" value="'+esc(o.location||'')+'">'+
-      '<label for="gb">Notes <span>(optional)</span></label><textarea id="gb" rows="2">'+esc(body||'')+'</textarea>'+
+      '<div><label for="event-end">End time</label><input id="event-end" type="time" step="any" value="'+esc(o.end||'')+'"'+(timed?'':' disabled')+'></div></div>'+
+    '<div class="event-extra">'+
+      '<label for="event-location">Location</label><input id="event-location" maxlength="160" value="'+esc(o.location||'')+'">'+
+      '<label for="gb">Notes</label><textarea id="gb" rows="2">'+esc(body||'')+'</textarea>'+
       '<label for="event-repeat">Repeat</label><select id="event-repeat">'+repeatOptions.map(function(choice){
         return '<option value="'+choice[0]+'"'+(choice[0]===mode?' selected':'')+'>'+choice[1]+'</option>'
       }).join('')+'</select>'+
-      '<div id="event-repeat-settings"'+(mode?'':' hidden')+'><label for="event-until">Repeat until <span>(optional)</span></label>'+
+      '<label for="event-until">Repeat until</label>'+
       '<input id="event-until" type="date" value="'+esc(o.until||'')+'"'+(mode?'':' disabled')+'>'+
-      '<p class="event-hint">Leave blank to repeat indefinitely. Monthly and yearly repeats skip dates that don’t exist. Edits apply to the whole series.</p></div></details>'
+      '<p class="event-hint" id="event-repeat-hint"'+(mode?'':' hidden')+'>Leave blank to repeat indefinitely. Monthly and yearly repeats skip dates that don’t exist. Edits apply to the whole series.</p></div>'
 }
 document.addEventListener('change',function(e){
   var t=e.target;
   if(t.id==='event-all-day'){
-    document.getElementById('event-times').hidden=t.checked;
     var start=document.getElementById('gt');
     start.disabled=t.checked;start.required=!t.checked;
     document.getElementById('event-end').disabled=t.checked
   }else if(t.id==='event-repeat'){
-    document.getElementById('event-repeat-settings').hidden=!t.value;
+    document.getElementById('event-repeat-hint').hidden=!t.value;
     document.getElementById('event-until').disabled=!t.value
   }
 });
@@ -960,9 +959,9 @@ function listEditor(k){
     '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
     '<label for="gn">'+nameLabel+'</label><input id="gn" maxlength="80" required placeholder="'+nameLabel+'" value="'+esc(x.name||'')+'">'+
     (k==='Events'?eventEditorFields(x,editing,x.body):isDT(k)?'<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'">':'')+
-    (k==='To-do'?'<label for="gt">Time <span>(optional)</span></label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
-    (k==='Groceries'?'<label for="gq">Quantity <span>(optional)</span></label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
-    (k==='Notes'||k==='To-do'?'<label for="gb">Details <span>(optional)</span></label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
+    (k==='To-do'?'<label for="gt">Time</label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
+    (k==='Groceries'?'<label for="gq">Quantity</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
+    (k==='Notes'||k==='To-do'?'<label for="gb">Details</label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
     '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div></form></div>'
 }
@@ -1145,12 +1144,12 @@ function medEditor(){
     '<p class="hp">If a month doesn’t have that date, Praxis won’t move or schedule a dose for that month.</p>':'';
   var count=!single?'<label for="med-count">Doses per scheduled day</label><select id="med-count">'+Array.from({length:12},function(_,i){return '<option'+(i+1===x.slots.length?' selected':'')+'>'+(i+1)+'</option>'}).join('')+'</select>':'';
   var selection=first?'<label for="gn">Medication name</label><input id="gn" maxlength="80" required value="'+esc(x.name)+'">'+
-    '<label for="gq">'+(legacy?'Existing dose / frequency':'Amount per dose')+' <span>(optional)</span></label><input id="gq" maxlength="160" placeholder="'+(legacy?'':'As prescribed')+'" value="'+esc(x.dose)+'">'+
+    '<label for="gq">'+(legacy?'Existing dose / frequency':'Amount per dose')+'</label><input id="gq" maxlength="160" placeholder="'+(legacy?'':'As prescribed')+'" value="'+esc(x.dose)+'">'+
     '<h3 class="med-field-caption">How often?</h3><p class="hp med-choice-help">Choose the schedule you were given.</p><div class="med-choices" role="group" aria-label="How often?">'+choices+'</div>':'';
   var settings=medStep!==2?'':legacy?'<p class="hp">This entry has no scheduled doses. Its existing check will be kept.</p>':'<p class="hp med-summary">'+esc(medDraftSummary(x))+'</p>'+weekdays+monthly+count+
     (single?x.slots.slice(0,1):x.slots).map(function(slot,i){return '<div class="med-slot"><label for="med-when-'+i+'">Dose '+(i+1)+' timing</label><select id="med-when-'+i+'" data-med-slot="'+i+'">'+medOptions(MED_TIMES,slot.when)+'</select>'+
       (slot.when==='exact'?'<label for="med-time-'+i+'">Time for dose '+(i+1)+'</label><input type="time" id="med-time-'+i+'" value="'+esc(slot.time)+'" required>':'')+'</div>'}).join('')+
-    '<div class="med-dates"><div><label for="med-start">Start date</label><input type="date" id="med-start" value="'+esc(x.start)+'" required></div><div><label for="med-end">End date <span>(optional)</span></label><input type="date" id="med-end" value="'+esc(x.end)+'"></div></div>'+
+    '<div class="med-dates"><div><label for="med-start">Start date</label><input type="date" id="med-start" value="'+esc(x.start)+'" required></div><div><label for="med-end">End date</label><input type="date" id="med-end" value="'+esc(x.end)+'"></div></div>'+
     '<p class="hp">Times are for tracking in Praxis, not phone alerts.'+esc(editNote)+'</p>';
   var title=editListId?'Edit medicine':'New medicine',subtitle=first?'Choose a schedule':review?'Review your medicine':'Schedule details';
   var steps='<div class="sg" aria-hidden="true">'+[1,2,3].map(function(n){return '<i'+(n<=medStep?' class="on"':'')+'></i>'}).join('')+'</div>';
@@ -1295,8 +1294,8 @@ function reviewScreen(){
     '<div class="rv-stats"><div><strong>'+s.habitDays+'</strong><span>Habit check-ins</span><small>Across '+s.days+' '+(s.days===1?'day':'days')+'; max one per habit per day</small></div><div><strong>'+s.done+'/'+s.tasks+'</strong><span>Tasks due that week</span><small>Currently marked done</small></div></div></section>'+
     '<section class="wc rv-card"><h2>Weekly reflection</h2><p>Two minutes. Start wherever you like.</p>'+
     reviewField('worked','What worked?',r.worked)+reviewField('blocked','What got in the way?',r.blocked)+reviewField('change',"What's one change worth trying next week?",r.change)+
-    '<label for="rv-focus">Focus <span>(optional)</span></label><select id="rv-focus"><option value="">No focus</option>'+['Body','Mind','Growth'].map(function(f){return '<option'+(r.focus===f?' selected':'')+'>'+f+'</option>'}).join('')+'</select>'+
-    '<label for="rv-action">One action <span>(optional)</span></label><input id="rv-action" maxlength="80" value="'+esc(r.action||'')+'" placeholder="e.g. Try two shorter workouts">'+
+    '<label for="rv-focus">Focus</label><select id="rv-focus"><option value="">No focus</option>'+['Body','Mind','Growth'].map(function(f){return '<option'+(r.focus===f?' selected':'')+'>'+f+'</option>'}).join('')+'</select>'+
+    '<label for="rv-action">One action</label><input id="rv-action" maxlength="80" value="'+esc(r.action||'')+'" placeholder="e.g. Try two shorter workouts">'+
     '<p class="rv-action-note">New actions start the week of '+next+'.</p><div class="rv-actions"><button class="pr" type="button" data-a="rv-save">Save review</button><button type="button" class="bk" data-a="rv-task"'+(taskExists?' disabled':'')+'>'+(taskExists?'Added to To-do':'Add to To-do')+'</button><button type="button" class="bk" data-a="rv-habit">Set up a habit</button></div>'+
     '<p class="rv-message" role="status">'+esc(reviewMessage||(HS.reviews&&HS.reviews[key]?'Saved on this device.':'Reviews stay on this device and are included in JSON backups.'))+'</p></section></div>';
 }

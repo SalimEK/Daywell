@@ -33,8 +33,20 @@ with sync_playwright() as p:
 
     open_new()
     expect(page.locator('#event-all-day')).to_be_checked()
-    expect(page.locator('#gt')).to_be_hidden()
-    expect(page.locator('#event-location')).to_be_hidden()
+    expect(page.locator('#gt')).to_be_visible()
+    expect(page.locator('#gt')).to_be_disabled()
+    expect(page.locator('#event-location')).to_be_visible()
+    expect(page.locator('#gb')).to_be_visible()
+    expect(page.locator('#event-until')).to_be_visible()
+    expect(page.locator('#event-until')).to_be_disabled()
+    expect(page.get_by_text('More options', exact=True)).to_have_count(0)
+    assert page.locator('#event-repeat').evaluate("""el => {
+        const p = el.closest('.wc'), frame = p.getBoundingClientRect();
+        const s = getComputedStyle(p), r = el.getBoundingClientRect();
+        return r.right <= frame.right - parseFloat(s.paddingRight) + 1
+            && r.left >= frame.left + parseFloat(s.paddingLeft) - 1
+            && r.right <= innerWidth;
+    }""")
     page.locator('#gn').fill('Public holiday')
     page.get_by_role('button', name='Save event').click()
     expect(find('Public holiday')).to_contain_text('All day')
@@ -47,7 +59,6 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Save event').click()
     expect(page.get_by_role('alert')).to_contain_text('after the start time')
     page.locator('#event-end').fill('12:00')
-    page.get_by_text('More options', exact=True).click()
     page.locator('#event-location').fill('Music room')
     page.locator('#gb').fill('Bring the score')
     page.locator('#event-repeat').select_option('weekly')

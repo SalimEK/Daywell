@@ -25,7 +25,7 @@ with sync_playwright() as p:
             add = page.get_by_role('button', name='+ Add task', exact=True)
             add.click()
             day = page.locator('#gdte').input_value()
-            time = page.get_by_label('Time (optional)', exact=True)
+            time = page.get_by_label('Time', exact=True)
             expect(time).to_have_value('')
             page.locator('#gn').fill('Pick up a parcel with a longer task name')
             time.fill('15:30')
