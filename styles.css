@@ -114,7 +114,9 @@ h1{margin:0;font-size:30px;line-height:1.1}
 
 /* ===== Original design: vivid sky blue, raised boxes ===== */
 :root{--ink:#16254A;--mut:#56627F;--ln:#D9E5F7;--sh:rgba(47,111,228,.18)}
-body{background:#EEF3F9 linear-gradient(180deg,#C9DFFF 0%,#E6F0FE 38%,#EEF3F9 100%) no-repeat;min-height:100vh;color:var(--ink)}
+/* One canvas for the page and both iOS safe areas; no separate blue below the body. */
+:root{background:#EEF3F9 linear-gradient(180deg,#C9DFFF 0%,#E6F0FE 38%,#EEF3F9 100%) no-repeat}
+body{background:transparent;min-height:100vh;color:var(--ink)}
 h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
 .demo{color:var(--mut)}
 .cap{background:#fff;border:1px solid var(--ln);box-shadow:0 8px 22px var(--sh)}.cap b{color:var(--ink)}.bar{background:#E3EDFE}.bar i{background:linear-gradient(90deg,#2F6FE4,#19B37A)}
@@ -352,7 +354,6 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
     --praxis-top-clearance: calc(env(safe-area-inset-top, 0px) + 28px);
     padding-top: var(--praxis-top-clearance);
     scroll-padding-top: var(--praxis-top-clearance);
-    background-color: #C9DFFF;
   }
 }
 
