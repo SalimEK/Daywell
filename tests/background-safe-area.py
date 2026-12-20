@@ -25,8 +25,14 @@ with sync_playwright() as p:
     }"""), 'Standalone media rule must be exercised'
 
     def check(label):
-        page.evaluate("window.scrollTo(0, document.scrollingElement.scrollHeight)")
-        page.wait_for_function("Math.abs(document.scrollingElement.scrollHeight-innerHeight-scrollY) <= 2")
+        assert page.evaluate("""async () => {
+          // Wizard navigation queues its own next-frame scroll to the top.
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+          window.scrollTo({top:document.scrollingElement.scrollHeight,behavior:'instant'});
+          await new Promise(requestAnimationFrame);
+          return Math.abs(document.scrollingElement.scrollHeight-innerHeight-scrollY)<=2;
+        }"""), label
         encoded=base64.b64encode(page.screenshot(scale='css',animations='disabled')).decode()
         pixels=inspect.evaluate("""async png => {
           const image=new Image(); image.src='data:image/png;base64,'+png; await image.decode();
