@@ -178,9 +178,9 @@ with sync_playwright() as p:
     role('Today').click()
 
     go('Home');show()
-    expect(role('Toggle Daily fixture Dose 2 · 8:15 PM')).to_have_attribute('aria-pressed','true')
+    expect(role('Toggle Daily fixture Dose 1 · Morning')).to_have_attribute('aria-pressed','false')
     expect(q.locator('.hd[data-go="Medicine"] b')).to_have_text('3/4')
-    expect(q.locator('#l-Medicine .row').filter(has_text='Daily fixture').locator('em')).to_have_text(['Morning','8:15 PM'])
+    expect(q.locator('#l-Medicine .row').filter(has_text='Daily fixture').locator('em')).to_have_text('Morning')
     expect(q.locator('#l-Medicine')).not_to_contain_text('Recorded amount')
     select('2026-12-17')
     expect(q.locator('#l-Medicine .row').filter(has_text='Weekday fixture').locator('em')).to_have_count(0)

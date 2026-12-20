@@ -17,18 +17,44 @@ function tm(h){var H=Math.floor(h),m=Math.round((h-H)*60),ap=H>=12?'PM':'AM',h12
 function checkedCircle(){
   return '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4f8a5e" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>'
 }
+function homeTimeSummary(label,more){
+  return (label||(more?'Any time':''))+(more?' +'+more:'')
+}
+function habitHomeTime(h,state){
+  if(h.type==='daily'&&h.slots.length>1){
+    var left=state.sk?[]:h.slots.filter(function(k){return !state.l.includes(k)});
+    return left.length?homeTimeSummary(SLN[left[0]],left.length-1):''
+  }
+  return f12(h.time)||SLN[h.slots[0]]||''
+}
+function homeMedicineEntries(ds){
+  var groups=new Map();
+  medEntries(ds).forEach(function(dose){
+    if(!groups.has(dose.id))groups.set(dose.id,[]);
+    groups.get(dose.id).push(dose)
+  });
+  return Array.from(groups.values(),function(doses){
+    if(doses.length===1){
+      var x=doses[0];
+      return {dose:x,done:x.done,detail:x.medSlot===undefined?f12(x.time):x.medHomeTime}
+    }
+    var left=doses.filter(function(dose){return !dose.done});
+    var target=left[0]||doses[doses.length-1];
+    return {dose:target,done:!left.length,detail:left.length?homeTimeSummary(target.medHomeTime||'Any time',left.length-1):''}
+  })
+}
 function rows(k,isT){
   if(!isT)return '';
   if(k==='Habits')return HS.habits.filter(function(h){return due(h,sel)}).map(function(h){
-    var state=st(h,sel),checked=homeHabitChecked(h,state),canTap=h.type!=='weekly'||weekEligible(h,sel);
-    return '<button type="button" class="row home-habit-row" data-a="ht" data-i="'+esc(h.id)+'" aria-label="Toggle '+esc(h.name)+'" aria-pressed="'+checked+'"'+(canTap?'':' disabled')+'><span class="ck'+(checked?' on':'')+'" aria-hidden="true"></span><span>'+esc(h.name)+'</span></button>'
+    var state=st(h,sel),checked=homeHabitChecked(h,state),canTap=h.type!=='weekly'||weekEligible(h,sel),detail=habitHomeTime(h,state);
+    return '<button type="button" class="row home-habit-row" data-a="ht" data-i="'+esc(h.id)+'" aria-label="Toggle '+esc(h.name)+'" aria-pressed="'+checked+'"'+(canTap?'':' disabled')+'><span class="ck'+(checked?' on':'')+'" aria-hidden="true"></span><span>'+esc(h.name)+'</span>'+(detail?'<em class="home-habit-time">'+esc(detail)+'</em>':'')+'</button>'
   }).join('');
   if(k==='To-do')return HS.lists[k].filter(function(x){return !x.date||x.date<=dk(sel)}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span></div>'}).join('');
-  if(k==='Medicine')return medEntries(dk(sel)).map(function(x){
-    var key=esc('Medicine|'+x.id+(x.medSlot===undefined?'':'|'+x.medSlot));
-    var detail=x.medSlot===undefined?f12(x.time):x.medHomeTime;
+  if(k==='Medicine')return homeMedicineEntries(dk(sel)).map(function(row){
+    var x=row.dose,key=esc('Medicine|'+x.id+(x.medSlot===undefined?'':'|'+x.medSlot));
+    var detail=row.detail;
     var locked=x.medSlot!==undefined&&dk(sel)>dk(new Date());
-    return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+esc(x.name+(x.medSlot===undefined?'':' '+x.medLabel))+'" aria-pressed="'+!!x.done+'"'+(locked?' disabled':'')+'></button><span>'+esc(x.name)+'</span>'+(detail?'<em class="med-dose">'+esc(detail)+'</em>':'')+'</div>'
+    return '<div class="row"><button class="ck'+(row.done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+esc(x.name+(x.medSlot===undefined?'':' '+x.medLabel))+'" aria-pressed="'+row.done+'"'+(locked?' disabled':'')+'></button><span>'+esc(x.name)+'</span>'+(detail?'<em class="med-dose">'+esc(detail)+'</em>':'')+'</div>'
   }).join('');
   return D[k].map(function(x){if(k==='Events')return '<div class="row"><svg class="event-clock" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>'+esc(x[0])+'</span>'+(x[1]===null?'':'<em>'+tm(x[1])+'</em>')+'</div>';return '<div class="row"><span>'+esc(x[0])+'</span></div>'}).join('')
 }

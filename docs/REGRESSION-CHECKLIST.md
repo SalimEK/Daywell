@@ -90,3 +90,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Medicine Step 3 mirrors Habits: review name, dose, schedule, timings and duration; Edit jumps to the correct step, and Back keeps fields. Test all four schedules and legacy editing. Verify that only saving from Review writes any data.
 
 - Home Medicine shows a booked time or named time of day on the right; leave it blank when unset. Dose amounts remain on the section rows and review; preserve the Home hide default and separate dose check-offs.
+
+- Home Habits and Medicine use one row per item. Check the first unchecked time and additional count (+2, then +1, then no count), completed and untimed cases, and unclipped labels on narrow phones. Medicine stays private by default, Home counts still count individual doses, and explicit per-dose Undo is available inside Medicine.

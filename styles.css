@@ -1033,3 +1033,6 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .med-editor .med-review .rh button {min-height:36px;color:#763e56}
 #app > .med-editor .med-review .rv {font-size:14px;padding:7px 0;align-items:start}
 #app > .med-editor .med-review .rv b {max-width:64%;overflow-wrap:anywhere}
+
+/* Keep the next time and its remaining count intact on narrow Home cards. */
+.fit .grid .row > :is(.med-dose,.home-habit-time) {flex:0 0 auto;max-width:none;white-space:nowrap}
