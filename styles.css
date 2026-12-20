@@ -317,8 +317,8 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .wp .wf button{padding:10px 13px;font-size:14px}
 @media(max-width:350px){#app{padding-left:10px;padding-right:10px}.fit .grid .hd h2{font-size:12px}.fit .grid .hd svg{width:13px;height:13px}.fit .grid .hd b{font-size:11px}}
 
-/* Keep native date/time controls inside the habit wizard cards on iOS. */
-.wp .wc input:is([type="date"], [type="time"]) {
+/* Keep native date/time controls inside the wizard and section editor cards on iOS. */
+:is(.wp,.list-editor) .wc input:is([type="date"], [type="time"]) {
   -webkit-appearance: none;
   appearance: none;
   display: block;
@@ -327,7 +327,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   min-width: 0;
   max-width: 100%;
 }
-.wp .wc input:is([type="date"], [type="time"])::-webkit-date-and-time-value {
+:is(.wp,.list-editor) .wc input:is([type="date"], [type="time"])::-webkit-date-and-time-value {
   min-width: 0;
   margin: 0;
   text-align: left;
