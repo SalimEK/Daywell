@@ -137,6 +137,7 @@ with sync_playwright() as play:
         assert page.get_by_role('alert').filter(has_text='Enter a').is_visible()
         field(page, '#gn', title)
         if section == 'Events':
+            page.locator('#event-all-day').uncheck()
             field(page, '#gt', '08:00')
         if section in ('Medicine', 'Groceries'):
             field(page, '#gq', 'QA quantity')

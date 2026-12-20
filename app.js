@@ -542,7 +542,7 @@ function validState(d) {
     return hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
   })&&LK.every(function(k){
     return Object.prototype.hasOwnProperty.call(d.lists,k)&&Array.isArray(d.lists[k])&&uniqueIds(d.lists[k],function(x){
-      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||validMedRecord(x))
+      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||validMedRecord(x))&&(k!=='Events'||validEventOptions(x))
     })
   })&&Object.keys(d.log).every(function(id){
     return safeId(id)&&validObject(d.log[id])&&Object.keys(d.log[id]).every(function(day){
@@ -795,18 +795,39 @@ function wact(a,i){var h=dr;
 /* --- basic sections --- */
 function f12(t){if(!t)return '';var H=+t.slice(0,2),m=t.slice(3,5);return (H%12||12)+':'+m+' '+(H>=12?'PM':'AM')}
 function isDT(k){return k==='To-do'||k==='Events'}
+function eventRepeatLabel(mode){
+  return ({daily:'Daily',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly'})[mode]||''
+}
+function validEventOptions(x){
+  if(x.eventOptions===undefined)return true;
+  var o=x.eventOptions;
+  return validObject(o)&&validDay(x.date)&&typeof o.location==='string'&&o.location.length<=160&&
+    ['','daily','weekly','monthly','yearly'].includes(o.repeat)&&
+    (o.until===''||(o.repeat&&validDay(o.until)&&o.until>=x.date))&&
+    (o.end===''||(typeof o.end==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(o.end)&&
+      x.time&&new Date(x.date+'T'+o.end)>new Date(x.date+'T'+x.time)))
+}
 function eventState(event,now){
   if(/^cancell?ed$/i.test(event.status||''))return 'cancelled';
   if(!event.date)return 'open';
   var day=dk(now);
   if(event.date!==day)return event.date<day?'completed':'open';
   if(!event.time)return 'open'; // All-day events pass at the next local midnight.
-  return new Date(event.date+'T'+event.time)<=now?'completed':'open'
+  return new Date(event.date+'T'+(event.eventOptions?.end||event.time))<=now?'completed':'open'
+}
+function eventOccursOn(x,day){
+  if(!x.date||x.date===day)return true;
+  var o=x.eventOptions;
+  if(!o?.repeat||day<x.date||(o.until&&day>o.until))return false;
+  if(o.repeat==='daily')return true;
+  if(o.repeat==='weekly')return pd(x.date).getDay()===pd(day).getDay();
+  if(o.repeat==='monthly')return x.date.slice(8)===day.slice(8);
+  return o.repeat==='yearly'&&x.date.slice(5)===day.slice(5)
 }
 function eventRecords(day){
-  return HS.lists.Events.filter(function(x){return !x.date||x.date===day}).sort(function(a,b){
-    return (a.time||'99').localeCompare(b.time||'99')
-  })
+  return HS.lists.Events.filter(function(x){return eventOccursOn(x,day)}).map(function(x){
+    return x.date&&x.date!==day?Object.assign({},x,{date:day}):x
+  }).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')})
 }
 function visibleMedicine(x){return x.status!=='archived'&&x.status!=='inactive'}
 function tasksByDate(a,b){
@@ -831,11 +852,14 @@ function groupRow(k,x,state){
     key=esc(k+'|'+x.id),toggleKey=key+(hasSlot?'|'+x.medSlot:''),label=esc(x.name+(hasSlot?' '+x.medLabel:''));
   var indicator=toggle?'<button type="button" class="gk'+(done?' on':'')+'" data-a="gt" data-i="'+toggleKey+'" aria-label="Toggle '+label+'" aria-pressed="'+done+'"'+(locked?' disabled':'')+'>'+(done?checkedCircle():'')+'</button>':k==='Events'?(done?'<span class="passed-mark">'+checkedCircle()+'</span>':EVENT_CLOCK):'';
   var date=k==='To-do'&&x.date&&x.date!==dk(sel)?pd(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-  var detail=[date,x.time?f12(x.time):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.medLabel,x.quantity].filter(Boolean).join(' · ');
+  var series=k==='Events'&&!!x.eventOptions?.repeat;
+  var time=x.time?f12(x.time):k==='Events'&&x.date?'All day':'';
+  if(k==='Events'&&x.time&&x.eventOptions?.end)time+=' – '+f12(x.eventOptions.end);
+  var detail=[date,time,k==='Events'?x.eventOptions?.location:'',series?eventRepeatLabel(x.eventOptions.repeat):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.medLabel,x.quantity].filter(Boolean).join(' · ');
   return '<div class="gr" data-state="'+state+'">'+indicator+
     '<div class="hm"><b>'+esc(x.name)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div>'+
     (toggle&&done&&!locked?'<button type="button" class="un list-undo" data-a="gt" data-i="'+toggleKey+'" aria-label="Undo '+label+'">Undo</button>':'')+
-    (!hasSlot||x.medEditable?'<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="Edit">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+key+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button>':'')+'</div>'
+    (!hasSlot||x.medEditable?'<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="'+(series?'Edit series':'Edit')+'">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+key+'" aria-label="'+(series?'Delete series':'Delete')+'">'+(dar===x.id?(series?'Delete series':'Confirm'):'×')+'</button>':'')+'</div>'
 }
 function listGroup(k,label,state,items,empty){
   return '<section class="list-group" aria-label="'+esc(label)+'" data-group="'+state+'"><h2 class="hs'+(state==='completed'?' s':'')+'">'+esc(label)+'</h2>'+
@@ -890,16 +914,45 @@ function listSectionStart(k,extra){
   return '<div class="sv'+(extra?' '+extra:'')+'" data-section="'+esc(k)+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'">'
 }
 function listEditorTitle(k){return (editListId?'Edit ':'New ')+LIST_ITEM_KIND[k]}
+function eventEditorFields(x,editing,body){
+  var o=x.eventOptions||{},timed=!!x.time,mode=o.repeat||'';
+  var repeatOptions=[['','Never'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['yearly','Yearly']];
+  return '<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'" required>'+
+    '<label class="event-all-day" for="event-all-day"><input id="event-all-day" type="checkbox"'+(timed?'':' checked')+'> All day</label>'+
+    '<div class="event-times" id="event-times"'+(timed?'':' hidden')+'>'+
+      '<div><label for="gt">Start time</label><input id="gt" type="time" step="any" value="'+esc(x.time||'')+'"'+(timed?' required':' disabled')+'></div>'+
+      '<div><label for="event-end">End time <span>(optional)</span></label><input id="event-end" type="time" step="any" value="'+esc(o.end||'')+'"'+(timed?'':' disabled')+'></div></div>'+
+    '<details class="event-more"'+(o.location||body||mode?' open':'')+'><summary>More options</summary>'+
+      '<label for="event-location">Location <span>(optional)</span></label><input id="event-location" maxlength="160" value="'+esc(o.location||'')+'">'+
+      '<label for="gb">Notes <span>(optional)</span></label><textarea id="gb" rows="2">'+esc(body||'')+'</textarea>'+
+      '<label for="event-repeat">Repeat</label><select id="event-repeat">'+repeatOptions.map(function(choice){
+        return '<option value="'+choice[0]+'"'+(choice[0]===mode?' selected':'')+'>'+choice[1]+'</option>'
+      }).join('')+'</select>'+
+      '<div id="event-repeat-settings"'+(mode?'':' hidden')+'><label for="event-until">Repeat until <span>(optional)</span></label>'+
+      '<input id="event-until" type="date" value="'+esc(o.until||'')+'"'+(mode?'':' disabled')+'>'+
+      '<p class="event-hint">Leave blank to repeat indefinitely. Monthly and yearly repeats skip dates that don’t exist. Edits apply to the whole series.</p></div></details>'
+}
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='event-all-day'){
+    document.getElementById('event-times').hidden=t.checked;
+    var start=document.getElementById('gt');
+    start.disabled=t.checked;start.required=!t.checked;
+    document.getElementById('event-end').disabled=t.checked
+  }else if(t.id==='event-repeat'){
+    document.getElementById('event-repeat-settings').hidden=!t.value;
+    document.getElementById('event-until').disabled=!t.value
+  }
+});
 function listEditor(k){
   if(k==='Medicine')return medEditor();
   var editing=editListId?HS.lists[k].find(function(x){return x.id===editListId}):null;
-  var x=editing||{},title=listEditorTitle(k),nameLabel=k==='Notes'?'Title':'Name';
+  var x=editing||{},title=k==='Events'&&x.eventOptions?.repeat?'Edit event series':listEditorTitle(k),nameLabel=k==='Notes'?'Title':'Name';
   return listSectionStart(k,'list-editor')+
     '<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>'+esc(k)+'</p></header>'+
     '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
     '<label for="gn">'+nameLabel+'</label><input id="gn" maxlength="80" required placeholder="'+nameLabel+'" value="'+esc(x.name||'')+'">'+
-    (isDT(k)?'<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'">':'')+
-    (k==='Events'?'<label for="gt">Time <span>(optional)</span></label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
+    (k==='Events'?eventEditorFields(x,editing,x.body):isDT(k)?'<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'">':'')+
     (k==='Groceries'?'<label for="gq">Quantity <span>(optional)</span></label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
     (k==='Notes'||k==='To-do'?'<label for="gb">Details <span>(optional)</span></label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
@@ -954,6 +1007,21 @@ function gact(a,i){
   var t=document.getElementById('gt'),b=document.getElementById('gb'),dt=document.getElementById('gdte'),q=document.getElementById('gq'),old=editListId?L.find(function(x){return x.id===editListId}):null;
   var item={id:old?old.id:uid(),name:n,time:t?t.value:(old?old.time||'':''),body:b?b.value.trim():(old?old.body||'':''),date:dt?dt.value:(old?old.date||'':''),done:old?old.done:false};
   if(old)item=Object.assign({},old,item);
+  if(k==='Events'){
+    if(!validDay(item.date)){listEditorError('Choose a date for this event.');dt.focus();return}
+    var allDay=document.getElementById('event-all-day').checked,end=document.getElementById('event-end'),
+      repeat=document.getElementById('event-repeat').value,until=document.getElementById('event-until');
+    if(allDay)item.time='';
+    else if(!item.time){listEditorError('Choose a start time or switch on All day.');t.focus();return}
+    item.eventOptions={location:document.getElementById('event-location').value.trim(),repeat:repeat,
+      until:repeat?until.value:'',end:allDay?'':end.value};
+    if(item.eventOptions.end&&!(new Date(item.date+'T'+item.eventOptions.end)>new Date(item.date+'T'+item.time))){
+      listEditorError('Choose an end time after the start time on the same day.');end.focus();return
+    }
+    if(item.eventOptions.until&&item.eventOptions.until<item.date){
+      listEditorError('Choose a repeat end date on or after the event date.');until.focus();return
+    }
+  }
   if(q&&k==='Groceries')item.quantity=q.value.trim();
   HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
   if(!hsave()){listEditorError(storageIssue);return}

@@ -25,7 +25,8 @@ with sync_playwright() as play:
                 page.locator('[data-a=gnew]').click()
                 controls = [page.locator('#gdte')]
                 if section == 'Events':
-                    controls.append(page.locator('#gt'))
+                    page.locator('#event-all-day').uncheck()
+                    controls.extend([page.locator('#gt'), page.locator('#event-end')])
                 for control in controls:
                     expect(control).to_be_visible()
                     geometry = control.evaluate("""el => {

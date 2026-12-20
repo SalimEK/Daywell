@@ -1059,3 +1059,23 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app.fit .hdr .privacy-eye::before {content:"";position:absolute;inset:-7px 0}
 #app.fit .hdr .home-private-progress {display:block}
 #app.fit .hdr .home-private-progress .bar {display:block}
+
+/* Event scheduling stays in the same compact, peach-accented editor. */
+#app > .list-editor .wc .event-all-day {
+  display:flex;align-items:center;gap:9px;min-height:44px;margin:6px 0 0;
+}
+#app > .list-editor .wc .event-all-day input {
+  appearance:auto;accent-color:var(--section-accent);width:21px;height:21px;
+  min-height:0;margin:0;padding:0;flex:none;
+}
+#app > .list-editor .event-times:not([hidden]) {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+}
+#app > .list-editor .event-more {
+  margin-top:10px;padding-top:1px;border-top:1px solid var(--section-line);
+}
+#app > .list-editor .event-more summary {
+  padding:12px 0 9px;cursor:pointer;color:#223951;font-size:14px;font-weight:650;
+}
+#app > .list-editor .event-more select {display:block;min-height:44px;border-left-color:var(--section-edge);box-shadow:none}
+#app > .list-editor .event-hint {margin:7px 0 0;color:#475d79;font-size:13px;line-height:1.4}
