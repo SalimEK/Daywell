@@ -26,7 +26,7 @@ function rows(k,isT){
   if(k==='To-do')return HS.lists[k].filter(function(x){return !x.date||x.date<=dk(sel)}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span></div>'}).join('');
   if(k==='Medicine')return medEntries(dk(sel)).map(function(x){
     var key=esc('Medicine|'+x.id+(x.medSlot===undefined?'':'|'+x.medSlot));
-    var detail=x.medSlot===undefined?[x.dose,x.frequency].filter(Boolean).join(' · '):x.medLabel;
+    var detail=x.medSlot===undefined?f12(x.time):x.medHomeTime;
     var locked=x.medSlot!==undefined&&dk(sel)>dk(new Date());
     return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+esc(x.name+(x.medSlot===undefined?'':' '+x.medLabel))+'" aria-pressed="'+!!x.done+'"'+(locked?' disabled':'')+'></button><span>'+esc(x.name)+'</span>'+(detail?'<em class="med-dose">'+esc(detail)+'</em>':'')+'</div>'
   }).join('');
@@ -919,7 +919,7 @@ function medEntries(ds){
     p.slots.forEach(function(slot,i){
       var label=medSlotText(slot);
       entries.push({id:x.id,name:x.name,done:logged.includes(i),dose:p.dose,
-        medSlot:i,medLabel:p.slots.length>1?'Dose '+(i+1)+' · '+label:label,medEditable:i===0})
+        medSlot:i,medHomeTime:slot.when==='any'?'':label,medLabel:p.slots.length>1?'Dose '+(i+1)+' · '+label:label,medEditable:i===0})
     })
   });
   return entries

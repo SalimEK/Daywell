@@ -48,8 +48,13 @@ with sync_playwright() as p:
     name_css="e=>{let s=getComputedStyle(e);return [s.fontFamily,s.fontSize,s.fontWeight,s.webkitTextStrokeWidth,s.color,s.fontStyle]}"
     assert q.locator('#l-Medicine .row > span').first.evaluate(name_css)==q.locator('[id="l-To-do"] .row > span').first.evaluate(name_css)
     assert q.locator('#l-Medicine .med-dose').first.evaluate(name_css)==q.locator('#l-Events .row > em').first.evaluate(name_css)
+    expect(q.locator('#l-Medicine .med-dose').first).to_have_text('7:00 AM')
+    expect(q.locator('#l-Medicine')).not_to_contain_text('Old amount')
+    assert q.locator('#l-Medicine .med-dose').first.evaluate("e=>Math.abs(e.parentElement.getBoundingClientRect().right-e.getBoundingClientRect().right)<12")
     role('Hide').click()
     go('Medicine')
+
+    expect(q.locator('.gr').filter(has_text='Existing item')).to_contain_text('Old amount')
 
     # Legacy edit leaves saved dose text, time, and checked state intact.
     q.locator('.gr').filter(has_text='Existing item').get_by_role('button',name='Edit').click()
@@ -175,6 +180,11 @@ with sync_playwright() as p:
     go('Home');show()
     expect(role('Toggle Daily fixture Dose 2 · 8:15 PM')).to_have_attribute('aria-pressed','true')
     expect(q.locator('.hd[data-go="Medicine"] b')).to_have_text('3/4')
+    expect(q.locator('#l-Medicine .row').filter(has_text='Daily fixture').locator('em')).to_have_text(['Morning','8:15 PM'])
+    expect(q.locator('#l-Medicine')).not_to_contain_text('Recorded amount')
+    select('2026-12-17')
+    expect(q.locator('#l-Medicine .row').filter(has_text='Weekday fixture').locator('em')).to_have_count(0)
+    role('Today').click()
     go('Settings')
     with tempfile.TemporaryDirectory() as temp:
         path=Path(temp)/'medicine-test.json'

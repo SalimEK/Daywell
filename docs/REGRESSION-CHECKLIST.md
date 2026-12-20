@@ -88,3 +88,5 @@ The browser smoke writes only **synthetic data in its new, disposable profiles**
 - Add Medicine starts with four schedule cards, not a frequency dropdown or date/time inputs. Verify Every day, Once a week (one weekday and dose), Specific weekdays, and Once a month (one fixed calendar date and dose). A monthly date that doesn't exist is not rescheduled; past monthly logs survive backup/restore. Back retains inputs. Habits and legacy unscheduled Medicine remain unchanged.
 
 - Medicine Step 3 mirrors Habits: review name, dose, schedule, timings and duration; Edit jumps to the correct step, and Back keeps fields. Test all four schedules and legacy editing. Verify that only saving from Review writes any data.
+
+- Home Medicine shows a booked time or named time of day on the right; leave it blank when unset. Dose amounts remain on the section rows and review; preserve the Home hide default and separate dose check-offs.
