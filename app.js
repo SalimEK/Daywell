@@ -83,7 +83,14 @@ function rows(k,isT){
     var state=st(h,sel),checked=homeHabitChecked(h,state),canTap=h.type!=='weekly'||weekEligible(h,sel),detail=habitHomeTime(h,state);
     return '<button type="button" class="row home-habit-row" data-a="ht" data-i="'+esc(h.id)+'" aria-label="Toggle '+esc(h.name)+'" aria-pressed="'+checked+'"'+(canTap?'':' disabled')+'><span class="ck'+(checked?' on':'')+'" aria-hidden="true"></span><span>'+esc(h.name)+'</span>'+(detail?'<em class="home-habit-time">'+esc(detail)+'</em>':'')+'</button>'
   }).join('');
-  if(k==='To-do')return HS.lists[k].filter(function(x){return !x.date||x.date<=dk(sel)}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span></div>'}).join('');
+  if(k==='To-do'){
+    var day=dk(sel);
+    return HS.lists[k].filter(function(x){return !x.date||x.date<=day}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){
+      var time=x.date===day?f12(x.time):'';
+      return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span>'+
+        (time?'<em class="home-task-time">'+esc(time)+'</em>':'')+'</div>'
+    }).join('')
+  }
   if(k==='Medicine')return homeMedicineEntries(dk(sel)).map(function(row){
     var x=row.dose,key=esc('Medicine|'+x.id+(x.medSlot===undefined?'':'|'+x.medSlot));
     var detail=row.detail;
@@ -953,6 +960,7 @@ function listEditor(k){
     '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
     '<label for="gn">'+nameLabel+'</label><input id="gn" maxlength="80" required placeholder="'+nameLabel+'" value="'+esc(x.name||'')+'">'+
     (k==='Events'?eventEditorFields(x,editing,x.body):isDT(k)?'<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'">':'')+
+    (k==='To-do'?'<label for="gt">Time <span>(optional)</span></label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
     (k==='Groceries'?'<label for="gq">Quantity <span>(optional)</span></label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
     (k==='Notes'||k==='To-do'?'<label for="gb">Details <span>(optional)</span></label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
@@ -1021,6 +1029,9 @@ function gact(a,i){
     if(item.eventOptions.until&&item.eventOptions.until<item.date){
       listEditorError('Choose a repeat end date on or after the event date.');until.focus();return
     }
+  }
+  if(k==='To-do'&&item.time&&!validDay(item.date)){
+    listEditorError('Choose a date if you set a time for this task.');dt.focus();return
   }
   if(q&&k==='Groceries')item.quantity=q.value.trim();
   HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);

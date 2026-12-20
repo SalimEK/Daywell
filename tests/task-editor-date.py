@@ -24,6 +24,9 @@ with sync_playwright() as play:
                 page.locator(f'.hd[data-go="{section}"]').click()
                 page.locator('[data-a=gnew]').click()
                 controls = [page.locator('#gdte')]
+                if section == 'To-do':
+                    expect(page.get_by_label('Time (optional)', exact=True)).to_have_value('')
+                    controls.append(page.locator('#gt'))
                 if section == 'Events':
                     page.locator('#event-all-day').uncheck()
                     controls.extend([page.locator('#gt'), page.locator('#event-end')])

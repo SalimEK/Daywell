@@ -1036,7 +1036,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .med-editor .med-review .rv b {max-width:64%;overflow-wrap:anywhere}
 
 /* Keep the next time and its remaining count intact on narrow Home cards. */
-.fit .grid .row > :is(.med-dose,.home-habit-time) {flex:0 0 auto;max-width:none;white-space:nowrap}
+.fit .grid .row > :is(.med-dose,.home-habit-time,.home-task-time) {flex:0 0 auto;max-width:none;white-space:nowrap}
 
 /* Privacy keeps the existing header and card grid; there is no extra Home row. */
 #app.fit .hdr .rt {gap:5px}
