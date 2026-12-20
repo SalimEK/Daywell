@@ -1080,3 +1080,12 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 }
 #app > .list-editor .wc input:disabled {opacity:.64}
 #app > .list-editor .event-hint {margin:7px 0 0;color:#475d79;font-size:13px;line-height:1.4}
+
+/* Keep the native picker while matching the field's focus ring to its section. */
+#app select:focus {
+  outline:2px solid var(--section-edge,var(--habit-row-edge));
+  outline-offset:1px;
+}
+@media (forced-colors:active) {
+  #app select:focus {outline-color:Highlight}
+}
