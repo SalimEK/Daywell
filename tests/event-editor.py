@@ -16,7 +16,7 @@ with sync_playwright() as p:
     device = dict(p.devices['iPhone 15 Pro Max'], viewport={'width': 320, 'height': 860})
     ctx = browser.new_context(**device, timezone_id='Asia/Beirut')
     page = ctx.new_page()
-    page.clock.install(time='2026-12-21T09:59:50Z')
+    page.clock.install(time='2026-12-21T09:00:00Z')
     page.goto(url)
     page.locator('.hd[data-go="Events"]').click()
 
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     expect(find('Weekly lesson')).to_contain_text('11:30 AM – 12:00 PM')
     expect(find('Weekly lesson')).to_contain_text('Music room')
     expect(find('Weekly lesson')).to_contain_text('Bring the score')
-    page.clock.fast_forward(20_000)
+    page.clock.fast_forward(61 * 60_000)
     expect(find('Weekly lesson','completed')).to_be_visible()
     date('2026-12-22')
     expect(find('Weekly lesson')).to_have_count(0)
