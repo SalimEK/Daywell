@@ -1433,3 +1433,36 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app.fit .becoming-launch{min-height:57px}
 #app.fit.wide-view .becoming-launch{margin:12px auto 0;max-width:520px}
 @media(max-width:360px){#app.fit .becoming-launch-arrow svg{width:19px;height:19px}}
+
+/* Installed phone Home: use the real safe insets, not an additional 28px
+   status-bar spacer. Reserve space for the footer by reclaiming empty card
+   gutters; preserve all four full rows on a tall phone. The other views keep
+   their existing spacing. A shorter viewport can still scroll normally. */
+@media (display-mode: standalone) and (pointer: coarse) and (max-width:600px) {
+  :root:has(#app.fit) {
+    --praxis-safe-top: env(safe-area-inset-top,0px);
+    --praxis-safe-bottom: env(safe-area-inset-bottom,0px);
+    --praxis-top-clearance: calc(var(--praxis-safe-top) + 3px);
+    padding-top: var(--praxis-top-clearance);
+    padding-bottom: var(--praxis-safe-bottom);
+    scroll-padding-top: var(--praxis-top-clearance);
+    background: #EEF3F9 linear-gradient(180deg,#dceaff 0px,#dceaff var(--praxis-safe-top),#c9dfff calc(var(--praxis-safe-top) + 48px),#e6f0fe 40%,#eef3f9 100%) no-repeat;
+  }
+  :root:has(#app.fit) body {
+    min-height:calc(100dvh - var(--praxis-top-clearance) - var(--praxis-safe-bottom));
+  }
+  #app.fit {
+    padding-top:4px;padding-bottom:5px;--home-wide-gap:8px;
+  }
+  #app.fit > .dp {margin-top:5px;margin-bottom:7px}
+  #app.fit > .grid {gap:8px}
+  #app.fit > .groceries-card {
+    min-height:0;padding-block:5px;
+  }
+  #app.fit > .groceries-card .chips {
+    min-height:57px;height:57px;max-height:57px;gap:4px;margin-top:3px;
+  }
+  #app.fit > .notes-card {min-height:0;padding-block:5px;margin-bottom:4px}
+  #app.fit > .wide-card .wide-ft {height:12px;min-height:12px}
+  #app.fit > .becoming-launch {min-height:53px;padding-block:5px;margin:0 auto}
+}
