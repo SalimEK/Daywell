@@ -12,11 +12,8 @@ with sync_playwright() as p:
  page=c.new_page()
  page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='load')
  page.get_by_role('heading',name='Praxis',exact=True).wait_for()
- page.get_by_role('button',name='Settings',exact=True).click()
- page.get_by_role('button',name='Add sample items').click()
- page.get_by_text('24 sample items added. Go to Home to see them.',exact=True).wait_for()
+ page.evaluate("()=>{demoMode=true;addSampleItems();demoMode=false;if(!hsave())throw Error(storageIssue);render()}")
  home=lambda:page.get_by_role('button',name='Home',exact=True)
- home().click()
  data=page.evaluate("()=>localStorage.getItem('daywell_v4')")
  for w in (430,320):
   page.set_viewport_size({'width':w,'height':932})

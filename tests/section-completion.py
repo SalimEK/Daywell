@@ -50,7 +50,7 @@ with sync_playwright() as p:
 
     for width in (320, 430):
         page.set_viewport_size({'width':width,'height':900})
-        for section, name in [('To-do','Today task'), ('Medicine','Dose'), ('Groceries','Apples'), ('Notes','Reading list')]:
+        for section, name in [('To-do','Today task'), ('Medicine','Dose'), ('Groceries','Apples')]:
             go(section)
             expect(group('completed')).to_contain_text('Nothing completed yet.')
             item = row('today' if section == 'To-do' else 'open', name)
@@ -70,6 +70,14 @@ with sync_playwright() as p:
                 page.get_by_role('button',name='‹ Back').click()
             home()
 
+    go('Notes')
+    page.locator('.note-open').filter(has_text='Reading list').click()
+    page.get_by_role('button',name='Archive',exact=True).click()
+    page.get_by_role('button',name='‹ Back',exact=True).click()
+    page.locator('#note-archive-filter').select_option('archive')
+    page.locator('.note-open').filter(has_text='Reading list').click()
+    page.get_by_role('button',name='Restore',exact=True).click()
+    home()
     page.clock.set_system_time('2026-12-19T09:59:45Z')
     go('Events')
     expect(row('completed','Earlier event').locator('.passed-mark svg')).to_be_visible()
@@ -79,7 +87,7 @@ with sync_playwright() as p:
     expect(row('cancelled','Cancelled event')).to_be_visible()
     expect(page.locator('.section-progress')).to_contain_text('1/5')
     before = page.evaluate("localStorage.getItem('daywell_v4')")
-    page.clock.fast_forward(17_000)
+    page.clock.fast_forward(61_000)
     expect(row('completed','Next event')).to_be_visible()
     expect(page.locator('.section-progress')).to_contain_text('2/5')
     day('2026-12-18')

@@ -314,7 +314,7 @@ function addSampleItems(){
     ['Events','event',['Coffee','Team call','Book club','Dinner','Planning']],
     ['Medicine','medicine',['Demo reminder']],
     ['Groceries','grocery',['Apples','Oats','Yogurt','Coffee','Berries']],
-    ['Notes','note',['Weekend ideas','Books to read','Packing list']]
+    ['Notes','note',['Weekend ideas','Books to read','Travel costs']]
   ];
   groups.forEach(function(group){
     var k=group[0];
@@ -323,6 +323,12 @@ function addSampleItems(){
       if(k==='Events'){item.date=day;item.time=['09:00','11:15','14:30','18:00','20:00'][i]}
       if(k==='Medicine')item.body='Sample item only. Not a medication.';
       if(k==='Groceries')item.purchaseType='Supermarket';
+      if(k==='Notes'){
+        item.noteArchived=false;item.noteKind=['text','checklist','records'][i];item.noteCategory=i===2?'Travel':'Personal';
+        if(i===0){item.noteFormatted=true;item.body='**Weekend ideas**\n- Read a chapter\n- Plan a walk'}
+        if(i===1)item.noteItems=[{id:'sample-book-1',text:'Pick a book',done:true},{id:'sample-book-2',text:'Read the first chapter',done:false}];
+        if(i===2){item.body='Example of a reusable record template.';item.noteFields=[{id:'sample-date',name:'Date',type:'date'},{id:'sample-item',name:'Item',type:'text'},{id:'sample-amount',name:'Amount',type:'currency'},{id:'sample-kind',name:'Type',type:'select',options:['Transport','Food','Other']}];item.noteRows=[{id:'sample-expense-1',created:new Date().toISOString(),values:{'sample-date':day,'sample-item':'Taxi','sample-amount':'12','sample-kind':'Transport'}},{id:'sample-expense-2',created:new Date().toISOString(),values:{'sample-date':day,'sample-item':'Lunch','sample-amount':'18.5','sample-kind':'Food'}}]}
+      }
       add(candidate.lists[k],item);
     });
   });
@@ -331,7 +337,7 @@ function addSampleItems(){
 }
 /* User-maintained dropdown lists. Presets are protected; record history stays intact. */
 var lookupFeedback={},lookupOpen='',lookupMerge=null;
-function lookupKinds(){return ['Habits','To-do','Events','Groceries']}
+function lookupKinds(){return ['Habits','To-do','Events','Groceries','Notes'].concat(noteLookupKinds())}
 function lookupConfig(kind){
   if(kind==='Habits')return {presets:['Health','Fitness','Home','Personal','Pets','Work'],values:HS.cats,refs:HS.habits.map(function(h){return [h,'cat']}),key:'cats',label:'categories',max:80};
   if(kind==='To-do')return {presets:todoDefaultCategories(),values:HS.taskCategories||[],refs:HS.lists['To-do'].map(function(x){return [x,'taskCategory']}),key:'taskCategories',label:'categories',max:80};
@@ -344,14 +350,14 @@ function lookupConfig(kind){
     return {presets:EVENT_CATEGORIES,values:HS.eventCustomCategories||[],refs:refs,key:'eventCustomCategories',label:'categories',max:80,omit:true};
   }
   if(kind==='Groceries')return {presets:PURCHASE_TYPES,values:HS.purchaseCustomTypes||[],refs:HS.lists.Groceries.map(function(x){return [x,'purchaseType']}),key:'purchaseCustomTypes',label:'types',max:60};
-  return null
+  return noteLookupConfig(kind)
 }
 function lookupName(c){return todoCleanCategory(c)}
 function lookupKey(c){return todoCategoryKey(c)}
 function lookupChoices(kind){
   var cfg=lookupConfig(kind);if(!cfg)return [];
   var seen=new Set(),choices=[];
-  cfg.presets.concat(cfg.values,kind==='Habits'||kind==='To-do'?cfg.refs.map(function(r){return r[0][r[1]]||''}):[]).forEach(function(c){
+  cfg.presets.concat(cfg.values,kind==='Habits'||kind==='To-do'||cfg.includeRefs?cfg.refs.map(function(r){return r[0][r[1]]||''}):[]).forEach(function(c){
     c=lookupName(c);var key=lookupKey(c);
     if(c&&!seen.has(key)){seen.add(key);choices.push(c)}
   });
@@ -362,6 +368,7 @@ function lookupCustom(kind){
   return lookupChoices(kind).filter(function(c){return !presetKeys.has(lookupKey(c))})
 }
 function lookupCanonical(kind,c){var key=lookupKey(c);return lookupChoices(kind).find(function(x){return lookupKey(x)===key})||''}
+function lookupRefMatches(r,key){var v=r[0][r[1]];return Array.isArray(v)?v.some(function(x){return lookupKey(x)===key}):lookupKey(v)===key}
 function lookupWrite(kind,action,old,value){
   var cfg=lookupConfig(kind);if(!cfg||hbad)return 'Changes are unavailable in recovery mode.';
   var existing=lookupChoices(kind),presetKeys=new Set(cfg.presets.map(lookupKey)),key=lookupKey(old),custom=lookupCustom(kind);
@@ -379,13 +386,17 @@ function lookupWrite(kind,action,old,value){
   if(kind==='To-do'&&!validTodoCategories(next))return 'The category list is full or contains invalid names.';
   if(kind==='Events'&&!validEventCategories(next))return 'The category list is full or contains invalid names.';
   if(kind==='Groceries'&&!validPurchaseTypes(next))return 'The purchase type list is full or contains invalid names.';
+  if(kind==='Notes'&&!noteOptionsValid(next,noteDefaultCategories()))return 'Choose a unique category name.';
+  if(cfg.validate&&!cfg.validate(next))return 'Choose a unique valid choice name.';
   if(action!=='add'){
     cfg.refs.forEach(function(r){
-      if(lookupKey(r[0][r[1]])!==key)return;
-      if(action==='remove'&&cfg.omit)delete r[0][r[1]];else r[0][r[1]]=action==='remove'?'':value
+      if(!lookupRefMatches(r,key))return;
+      if(Array.isArray(r[0][r[1]])){
+        r[0][r[1]]=Array.from(new Set(r[0][r[1]].map(function(v){return lookupKey(v)===key?(action==='remove'?'':value):v}).filter(Boolean)));
+      }else if(action==='remove'&&cfg.omit)delete r[0][r[1]];else r[0][r[1]]=action==='remove'?'':value
     });
   }
-  HS[cfg.key]=next;
+  if(cfg.write)cfg.write(next);else HS[cfg.key]=next;
   if(!hsave())return storageIssue;
   if(kind==='Habits'&&lookupKey(hf.c)===key&&action!=='add')hf.c=action==='remove'?'':value;
   if(kind==='To-do'&&todoFilter===todoCategoryChoice(old)&&action!=='add')todoFilter=action==='remove'?'':todoCategoryChoice(value);
@@ -399,9 +410,9 @@ function lookupManager(kind){
   function button(action,c,label,aria){
     return '<button type="button" data-lookup-action="'+action+'"'+attr+' data-choice="'+esc(c)+'" aria-label="'+esc(aria||label+' '+c)+'">'+label+'</button>'
   }
-  return '<details class="lookup-manager"'+(lookupOpen===kind?' open':'')+'><summary>'+esc(sectionTitle(kind)+' · '+cfg.label)+' <span class="lookup-count">'+custom.length+' custom</span></summary>'+
-    '<p class="hp">Built-in choices (fixed): '+cfg.presets.map(esc).join(' · ')+'</p>'+
-    '<div class="lookup-add"><input aria-label="New '+(kind==='Groceries'?'type':'category')+'" placeholder="New '+(kind==='Groceries'?'type':'category')+'" maxlength="'+cfg.max+'"><button type="button" data-lookup-action="add"'+attr+'>Add</button></div>'+
+  return '<details class="lookup-manager"'+(lookupOpen===kind?' open':'')+'><summary>'+esc(cfg.title||sectionTitle(kind)+' · '+cfg.label)+' <span class="lookup-count">'+custom.length+' custom</span></summary>'+
+    '<p class="hp">'+(cfg.presets.length?'Built-in choices (fixed): '+cfg.presets.map(esc).join(' · '):'All choices in this list are custom.')+'</p>'+
+    '<div class="lookup-add"><input aria-label="New '+(cfg.label==='types'?'type':cfg.label==='choices'?'choice':'category')+'" placeholder="New '+(cfg.label==='types'?'type':cfg.label==='choices'?'choice':'category')+'" maxlength="'+cfg.max+'"><button type="button" data-lookup-action="add"'+attr+'>Add</button></div>'+
     (custom.length?custom.map(function(c){
       var panel=lookupMerge&&lookupMerge.kind===kind&&lookupMerge.choice===c?
         '<div class="lookup-merge"><label>Merge into<select aria-label="Merge '+esc(c)+' into"><option value="">Choose existing entry</option>'+lookupChoices(kind).filter(function(x){return lookupKey(x)!==lookupKey(c)}).map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('')+'</select></label><div class="lookup-actions">'+button('merge-cancel',c,'Cancel','Cancel merge')+button('merge-confirm',c,'Merge entries','Confirm merge '+c)+'</div></div>':'';
@@ -434,7 +445,7 @@ document.addEventListener?.('click',function(e){
   }else if(action==='add')value=b.closest('.lookup-manager').querySelector('.lookup-add input').value;
   else if(action==='rename'){value=prompt('Rename '+old,old);if(value===null)return;var merge=lookupCanonical(kind,value);if(merge&&lookupKey(merge)!==lookupKey(old)&&!confirm('Merge '+old+' into '+merge+'? All linked values will change to '+merge+'.'))return}
   else if(action==='remove'){
-    var used=cfg.refs.filter(function(r){return lookupKey(r[0][r[1]])===lookupKey(old)}).length;
+    var used=cfg.refs.filter(function(r){return lookupRefMatches(r,lookupKey(old))}).length;
     if(!confirm('Delete "'+old+'"? '+(used?'This clears the value in '+used+' linked '+(used===1?'entry':'entries')+'. ':'')+'No records will be deleted.'))return;
   }else return;
   lookupFeedback[kind]=lookupWrite(kind,action,old,value)||({add:'Choice added.',rename:'Choice renamed.',remove:'Choice deleted.',merge:'Choices merged.'})[action];
@@ -484,7 +495,7 @@ function fitWideScreen(){
     if(undoWideLayout){undoWideLayout();undoWideLayout=null}
     return;
   }
-  if(undoWideLayout||view==='Custom lists')return;
+  if(undoWideLayout||view==='Custom lists'||view==='Notes')return;
   var saved=[],made=[],focus=document.activeElement;
   function node(tag,cls,label){
     var el=document.createElement(tag);if(cls)el.className=cls;if(label)el.textContent=label;made.push(el);return el;
@@ -615,7 +626,7 @@ document.addEventListener('click',function(e){
   if(d.demoExit!==undefined&&demoMode){switchDemo(false);return}
   if(d.privacyEye!==undefined&&view==='home'&&!demoMode){togglePrivacy();return}
   if(privacyHidden&&d.go&&d.go!=='Home'&&d.go!=='Settings')return;
-  if(d.go){if(view==='Custom lists'||d.go==='Custom lists'){lookupMerge=null;lookupOpen=''}if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
+  if(d.go){if(view==='Notes'||d.go==='Notes')noteResetView();if(view==='Custom lists'||d.go==='Custom lists'){lookupMerge=null;lookupOpen=''}if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){today=mid(new Date());sel=today;render()}
@@ -723,7 +734,7 @@ function validState(d) {
     return validReminderFields(x,true)&&hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
   })&&LK.every(function(k){
     return Object.prototype.hasOwnProperty.call(d.lists,k)&&Array.isArray(d.lists[k])&&uniqueIds(d.lists[k],function(x){
-      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||(validReminderFields(x,false)&&validMedRecord(x)))&&(k!=='Events'||(validEventOptions(x,allowedEventCategories)&&(x.calendarKnown===undefined||typeof x.calendarKnown==='boolean')))&&(k!=='Groceries'||validPurchaseRecord(x))&&(k!=='To-do'||validTodoRecord(x))
+      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||(validReminderFields(x,false)&&validMedRecord(x)))&&(k!=='Events'||(validEventOptions(x,allowedEventCategories)&&(x.calendarKnown===undefined||typeof x.calendarKnown==='boolean')))&&(k!=='Groceries'||validPurchaseRecord(x))&&(k!=='To-do'||validTodoRecord(x))&&(k!=='Notes'||validNoteRecord(x))
     })
   })&&Object.keys(d.log).every(function(id){
     return safeId(id)&&validObject(d.log[id])&&Object.keys(d.log[id]).every(function(day){
@@ -731,7 +742,7 @@ function validState(d) {
       return validDay(day)&&Array.isArray(xs)&&xs.every(function(x){return ['skip','x','done'].includes(x)||slots.includes(x)})
     })
   });
-  if(!ok||!validPurchaseTypes(d.purchaseCustomTypes)||!validTodoCategories(d.taskCategories)||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
+  if(!ok||!validPurchaseTypes(d.purchaseCustomTypes)||!validTodoCategories(d.taskCategories)||!noteOptionsValid(d.noteCategories,noteDefaultCategories())||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
   return d
 }
 function prepareBackup(p){
@@ -1345,7 +1356,7 @@ function lsD(k){
   var L=HS.lists[k],ds=dk(sel);
   if(k==='To-do')return todoHomeEntries(ds).map(function(o){return [o.record.name,o.done?1:0]});
   if(k==='Groceries')return L.filter(function(x){return !x.done}).map(function(x){return x.name});
-  if(k==='Notes')return L.map(function(x){return x.name});
+  if(k==='Notes')return noteHomeNames();
   if(k==='Medicine')return medEntries(ds).map(function(x){return [x.name,x.done?1:0]});
   if(k==='Events'){
     var now=new Date();
@@ -1565,6 +1576,7 @@ function listGroup(k,label,state,items,empty){
 }
 function gv(k){
   if(k==='To-do')return todoView();
+  if(k==='Notes')return noteView();
   if(k==='Groceries')return groceriesView();
   if(k==='Events')return eventGroupView();
   var L=HS.lists[k],ds=dk(sel),now=new Date(),isToday=ds===dk(now),f=L;
@@ -2467,14 +2479,14 @@ document.addEventListener('change',function(e){
 });
 /* Local PDF generation: a small page renderer, using device fonts so medicine
    names and notes are not uploaded or limited to ASCII. */
-function medPDF(title,lines){
+function medPDF(title,lines,subtitle,accent){
   var W=1000,H=1414,margin=65,bottom=H-90,pages=[],canvas,ctx,y,page=0;
   function begin(){
     canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d');
     ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#9f4265';ctx.fillRect(margin,54,W-margin*2,5);
+    ctx.fillStyle=accent||'#9f4265';ctx.fillRect(margin,54,W-margin*2,5);
     ctx.font='bold 37px system-ui, sans-serif';ctx.fillStyle='#18243e';ctx.fillText('Praxis · '+title,margin,110);
-    ctx.font='21px system-ui, sans-serif';ctx.fillStyle='#53627a';ctx.fillText('Private medication records · '+new Date().toLocaleDateString('en-GB'),margin,148);
+    ctx.font='21px system-ui, sans-serif';ctx.fillStyle='#53627a';ctx.fillText((subtitle||'Private medication records')+' · '+new Date().toLocaleDateString('en-GB'),margin,148);
     y=195;page++
   }
   function finish(){
@@ -2816,7 +2828,7 @@ var PRAXIS_TOUR=[
  {title:'Events',text:'Plan appointments, occasions and repeating events. See what’s coming, and add reminders to Apple Calendar when you choose.',target:'.grid > .card:nth-child(3)',tone:'var(--home-events-accent,#dea17e)'},
  {title:'Medicine',text:'Track your prescribed schedules, log doses and revisit your history. Medicine starts hidden on Home for privacy. Tap Show when you need it.',target:'.grid > .card:nth-child(4)',tone:'var(--home-medicine-accent,#df6792)'},
  {title:'Shopping',text:'Organize shopping by purchase type, add quantities and details, and quickly reuse items you buy regularly.',target:'.groceries-card',tone:'var(--home-groceries-accent,#54ad8c)'},
- {title:'Notes',text:'Keep ideas, reminders, reference information and the things you want to remember in one place.',target:'.notes-card',tone:'var(--home-notes-accent,#cfb35a)'},
+ {title:'Notes',text:'Keep formatted notes, reusable checklists and custom record templates. Search, pin and archive notes; export records when needed.',target:'.notes-card',tone:'var(--home-notes-accent,#cfb35a)'},
  {title:'Becoming',text:'Tap the progress bubble for your weekly reflection. Review what worked, what got in the way, and what you want to improve.',target:'.becoming-entry',tone:'#7fa6bb'},
  {title:'Privacy & backups',text:'Your records stay on this device. Use the eye to hide personal details, Demo to show sample data, and Settings to export a backup or revisit this tour.',target:'.rt',tone:'#7393bc'}
 ];
@@ -2918,6 +2930,314 @@ document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   if(!h)return;
   if(id==='wn')h.name=x.value;else if(id==='wcat')h.cat=x.value;else if(id==='wt')h.time=x.value;else if(id==='ws')h.start=x.value;else if(id==='we')h.end=x.value;else if(id==='wr')h.reminder=x.value;else if(x.dataset.hcalTime!==undefined){h.calendarTimes=h.calendarTimes||{};h.calendarTimes[x.dataset.hcalTime]=x.value}else if(id==='hcal-weekday')h.calendarWeekday=x.value===''?null:+x.value;else if(id==='wd')h.iDate=x.value;
   else if(id==='wev')h.every=parseInt(x.value,10)||0;else if(id==='wmd')h.mDate=+x.value;else if(id==='wu'){h.unit=x.value;render()}});
+
+/* Notes — local notes, reusable checklists and user-defined data collections. */
+var noteScreen='list',noteSelected='',noteDraft=null,noteRecordDraft=null,noteQuery='',noteTypeFilter='',noteCategoryFilter='',noteArchiveFilter='active',noteMessage='',noteRowQuery='',noteRowFilter='',noteSort='',noteSortDirection='desc';
+function noteDefaultCategories(){return ['Personal','Work','Home','Health','Pets','Finance','Travel','Ideas','Reference','Other']}
+function noteKinds(){return {text:'Free-form note',checklist:'Checklist',records:'Structured records'}}
+function noteFieldTypes(){return {text:'Text',long:'Long text',number:'Number / decimal',date:'Date',time:'Time',datetime:'Date & time',yesno:'Yes / No',select:'Dropdown',multi:'Multi-select',currency:'Currency / amount',url:'Web link'}}
+function noteKind(x){return x.noteKind||'text'}
+function noteArchived(x){return x.noteArchived===undefined?!!x.done:x.noteArchived}
+function noteFields(x){return (x.noteFields||[]).filter(function(f){return !f.archived})}
+function noteOptionsValid(xs,presets){
+  if(xs===undefined)return true;
+  if(!Array.isArray(xs))return false;
+  var seen=new Set((presets||[]).map(lookupKey));
+  return xs.every(function(v){if(typeof v!=='string'||!v||v.length>80||lookupName(v)!==v||/[\x00-\x1f\x7f]/.test(v)||seen.has(lookupKey(v)))return false;seen.add(lookupKey(v));return true})
+}
+function validNoteValue(v,f){
+  if(f.type==='multi')return Array.isArray(v)&&new Set(v).size===v.length&&v.every(function(x){return (f.options||[]).includes(x)});
+  if(typeof v!=='string')return false;
+  if(!v)return true;
+  if(f.type==='date')return validDay(v);
+  if(f.type==='time')return calTime(v);
+  if(f.type==='datetime')return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)&&validDay(v.slice(0,10))&&calTime(v.slice(11));
+  if(f.type==='number'||f.type==='currency')return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)&&Number.isFinite(Number(v));
+  if(f.type==='yesno')return ['yes','no'].includes(v);
+  if(f.type==='select')return (f.options||[]).includes(v);
+  if(f.type==='url')return /^https?:\/\//i.test(v)&&v.length<=3000;
+  return true
+}
+function validNoteRecord(x){
+  if(x.noteKind!==undefined&&!Object.hasOwnProperty.call(noteKinds(),x.noteKind))return false;
+  if(x.noteCategory!==undefined&&typeof x.noteCategory!=='string')return false;
+  if(['notePinned','noteArchived','noteFormatted'].some(function(k){return x[k]!==undefined&&typeof x[k]!=='boolean'}))return false;
+  if(['noteCreated','noteUpdated'].some(function(k){return x[k]!==undefined&&(typeof x[k]!=='string'||!Number.isFinite(Date.parse(x[k])))}))return false;
+  if(x.noteItems!==undefined&&(!Array.isArray(x.noteItems)||new Set(x.noteItems.map(function(v){return v?.id})).size!==x.noteItems.length||!x.noteItems.every(function(v){return validObject(v)&&safeId(v.id)&&typeof v.text==='string'&&typeof v.done==='boolean'})))return false;
+  if(x.noteFields!==undefined){
+    var names=new Set(),ids=new Set();
+    if(!Array.isArray(x.noteFields)||!x.noteFields.every(function(f){
+      if(!validObject(f)||!safeId(f.id)||ids.has(f.id)||typeof f.name!=='string'||!lookupName(f.name)||names.has(lookupKey(f.name))||!Object.hasOwnProperty.call(noteFieldTypes(),f.type)||(f.archived!==undefined&&typeof f.archived!=='boolean')||(['select','multi'].includes(f.type)&&(!Array.isArray(f.options)||!noteOptionsValid(f.options))))return false;
+      names.add(lookupKey(f.name));ids.add(f.id);return true
+    }))return false
+  }
+  if(x.noteRows!==undefined){
+    if(!Array.isArray(x.noteRows)||new Set(x.noteRows.map(function(v){return v?.id})).size!==x.noteRows.length)return false;
+    var byId=new Map((x.noteFields||[]).map(function(f){return [f.id,f]}));
+    if(!x.noteRows.every(function(r){return validObject(r)&&safeId(r.id)&&validObject(r.values)&&
+      (r.created===undefined||typeof r.created==='string'&&Number.isFinite(Date.parse(r.created)))&&Object.entries(r.values).every(function(e){return byId.has(e[0])&&validNoteValue(e[1],byId.get(e[0]))})}))return false
+  }
+  return true
+}
+function noteLookupKinds(){
+  return HS.lists.Notes.flatMap(function(x){return (x.noteFields||[]).filter(function(f){return ['select','multi'].includes(f.type)}).map(function(f){return 'noteField:'+x.id+':'+f.id})})
+}
+function noteLookupConfig(kind){
+  if(kind==='Notes')return {presets:noteDefaultCategories(),values:HS.noteCategories||[],refs:HS.lists.Notes.map(function(x){return [x,'noteCategory']}),key:'noteCategories',label:'categories',max:80,includeRefs:true};
+  if(!kind.startsWith('noteField:'))return null;
+  var parts=kind.split(':'),x=HS.lists.Notes.find(function(n){return n.id===parts[1]}),f=x?.noteFields?.find(function(field){return field.id===parts[2]});
+  if(!f||!['select','multi'].includes(f.type))return null;
+  return {presets:[],values:f.options||[],refs:(x.noteRows||[]).map(function(r){return [r.values,f.id]}),label:'choices',title:'Notes · '+x.name+' · '+f.name+(f.archived?' (hidden field)':''),max:80,write:function(v){f.options=v},validate:function(v){return noteOptionsValid(v)},array:f.type==='multi'}
+}
+function noteFind(){return HS.lists.Notes.find(function(x){return x.id===noteSelected})}
+function noteSorted(rows){return rows.slice().sort(function(a,b){return Number(!!b.notePinned)-Number(!!a.notePinned)||(b.noteUpdated||b.noteCreated||'').localeCompare(a.noteUpdated||a.noteCreated||'')||a.name.localeCompare(b.name)})}
+function noteHomeNames(){return noteSorted(HS.lists.Notes.filter(function(x){return !noteArchived(x)})).map(function(x){return x.name})}
+function noteCategoryOptions(value,all){
+  return '<option value="">'+(all?'All categories':'No category')+'</option>'+lookupChoices('Notes').map(function(c){return '<option value="'+esc(c)+'"'+(lookupKey(c)===lookupKey(value)&&value?' selected':'')+'>'+esc(c)+'</option>'}).join('')
+}
+function noteFormat(x){
+  if(!x.noteFormatted)return '<div class="note-body">'+esc(x.body||'').replace(/\n/g,'<br>')+'</div>';
+  function line(s){
+    s=esc(s);s=s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/gi,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>');
+    if(/^#{1,3}\s/.test(s))return '<h3>'+s.replace(/^#{1,3}\s+/,'')+'</h3>';
+    if(/^[-•]\s/.test(s))return '<div class="note-bullet">• '+s.slice(2)+'</div>';
+    return '<div>'+ (s||'<br>')+'</div>'
+  }
+  return '<div class="note-body">'+String(x.body||'').split(/\r?\n/).map(line).join('')+'</div>'
+}
+function noteDescription(x){
+  var kind=noteKind(x);
+  if(kind==='checklist'){var rows=x.noteItems||[];return rows.filter(function(r){return r.done}).length+'/'+rows.length+' checked'}
+  if(kind==='records')return (x.noteRows||[]).length+' records · '+noteFields(x).length+' fields';
+  return String(x.body||'').replace(/\s+/g,' ').trim().slice(0,100)
+}
+function noteSearchText(x){return [x.name,x.body,x.noteCategory,(x.noteItems||[]).map(function(i){return i.text}).join(' '),(x.noteFields||[]).map(function(f){return f.name}).join(' '),(x.noteRows||[]).map(function(r){return Object.values(r.values).flat().join(' ')}).join(' ')].join(' ').toLowerCase()}
+function noteButton(action,label,extra,cls){return '<button type="button" class="'+(cls||'bk')+'" data-note-action="'+action+'"'+(extra||'')+'>'+esc(label)+'</button>'}
+function noteInfo(x){return [noteKinds()[noteKind(x)],x.noteCategory||'',x.notePinned?'Pinned':''].filter(Boolean).join(' · ')}
+function noteListRows(){
+  var rows=noteSorted(HS.lists.Notes.filter(function(x){
+    return (noteArchiveFilter==='all'||(noteArchiveFilter==='archive')===noteArchived(x))&&(!noteTypeFilter||noteKind(x)===noteTypeFilter)&&(!noteCategoryFilter||lookupKey(x.noteCategory)===lookupKey(noteCategoryFilter))&&(!noteQuery||noteSearchText(x).includes(noteQuery.trim().toLowerCase()))
+  }));
+  function group(title,items){return items.length?'<section class="list-group"><h2 class="hs">'+title+'</h2>'+items.map(function(x){
+    return '<div class="gr note-row"><button type="button" class="hm note-open" data-note-action="open" data-note-id="'+esc(x.id)+'"><b>'+esc(x.name)+'</b><span>'+esc(noteInfo(x))+'</span>'+(noteDescription(x)?'<span>'+esc(noteDescription(x))+'</span>':'')+'</button><button type="button" class="hv" data-note-action="open" data-note-id="'+esc(x.id)+'" aria-label="Open '+esc(x.name)+'">›</button></div>'
+  }).join('')+'</section>':''}
+  return group('Pinned',rows.filter(function(x){return x.notePinned}))+
+    ['text','checklist','records'].map(function(k){return group({text:'Free-form notes',checklist:'Checklists',records:'Structured records'}[k],rows.filter(function(x){return noteKind(x)===k&&!x.notePinned}))}).join('')||
+    '<p class="empty">No matching notes.</p>'
+}
+function noteMain(){
+  var active=HS.lists.Notes.filter(function(x){return !noteArchived(x)});
+  if(noteCategoryFilter&&!lookupCanonical('Notes',noteCategoryFilter))noteCategoryFilter='';
+  return listSectionStart('Notes','notes-page')+sectionHeader('Notes','Capture, organise and revisit.',listSectionProgress('Notes',active,new Date()))+
+    '<div class="note-filters"><input id="note-search" type="search" aria-label="Search notes" placeholder="Search notes and records" value="'+esc(noteQuery)+'">'+
+    '<select id="note-type-filter" aria-label="Note type filter">'+medOptions({'':'All types',text:'Free-form notes',checklist:'Checklists',records:'Structured records'},noteTypeFilter)+'</select>'+
+    '<select id="note-category-filter" aria-label="Note category filter">'+noteCategoryOptions(noteCategoryFilter,true)+'</select>'+
+    '<select id="note-archive-filter" aria-label="Note status filter">'+medOptions({active:'Active notes',archive:'Archived notes',all:'All notes'},noteArchiveFilter)+'</select></div>'+
+    '<div class="list-groups" id="note-groups">'+noteListRows()+'</div>'+noteButton('new','+ Add note','','add')+'</div>'
+}
+function notePageHeader(title,subtitle,back){
+  return listSectionStart('Notes','notes-page')+sectionHeader(title,subtitle)+(back?noteButton(back,'‹ Back','','bk note-back'):'')
+}
+function noteChoose(){return notePageHeader('New note','Choose what you want to keep.','list')+[
+  ['text','Free-form note','Ideas, information, formatted text and links.'],['checklist','Checklist','A reusable list with individual checkboxes.'],['records','Structured records','Build your own fields and enter multiple records.']
+].map(function(k){return '<button type="button" class="wc note-choice" data-note-action="kind" data-kind="'+k[0]+'"><b>'+k[1]+'</b><span>'+k[2]+'</span></button>'}).join('')+'</div>'}
+function noteBegin(kind,old){
+  noteDraft=old?JSON.parse(JSON.stringify(old)):{id:uid(),name:'',body:'',noteKind:kind,noteCategory:'',notePinned:false,noteArchived:false,noteFormatted:true};
+  noteDraft.noteKind=kind;noteDraft.noteArchived=old?noteArchived(old):false;
+  if(kind==='checklist')noteDraft.noteItems=noteDraft.noteItems||[];
+  if(kind==='records'){noteDraft.noteFields=noteDraft.noteFields||[];noteDraft.noteRows=noteDraft.noteRows||[]}
+  noteSelected=old?.id||'';noteMessage='';noteScreen='edit';renderAtTop()
+}
+function noteFieldEditor(f,i,old){
+  var locked=!!old?.noteFields?.some(function(v){return v.id===f.id}),id=esc(f.id),attr=' data-field="'+id+'"';
+  if(f.archived)return '<div class="note-field"><span>'+esc(f.name)+' (hidden)</span>'+noteButton('field-restore','Restore',attr)+'</div>';
+  return '<div class="note-field"><label for="note-field-name-'+id+'">Field '+(i+1)+' name</label><input id="note-field-name-'+id+'" value="'+esc(f.name)+'" placeholder="Field name" maxlength="80">'+
+    '<label for="note-field-type-'+id+'">Field type</label><select id="note-field-type-'+id+'" data-note-field-type="'+id+'"'+(locked?' disabled':'')+'>'+medOptions(noteFieldTypes(),f.type)+'</select>'+
+    (['select','multi'].includes(f.type)?(locked?'<p class="hp">Manage choices in Settings → Edit custom lists.</p>':'<label for="note-field-options-'+id+'">Choices, one per line</label><textarea id="note-field-options-'+id+'" rows="3">'+esc((f.options||[]).join('\n'))+'</textarea>'):'')+
+    '<div class="note-small-actions">'+noteButton('field-up','↑',attr)+noteButton('field-down','↓',attr)+noteButton('field-hide',locked?'Hide field':'Remove field',attr)+'</div></div>'
+}
+function noteEditor(){
+  var x=noteDraft,kind=noteKind(x),old=noteFind();
+  return notePageHeader(old?'Edit '+(kind==='records'?'template':'note'):'New '+({text:'note',checklist:'checklist',records:'record template'}[kind]),noteKinds()[kind],null)+
+    '<form id="note-editor-form"><div class="wc"><label for="note-title">Title</label><input id="note-title" required maxlength="120" value="'+esc(x.name)+'"><label for="note-category">Category</label><select id="note-category">'+noteCategoryOptions(x.noteCategory,false)+'</select>'+
+    '<label for="note-text">'+(kind==='text'?'Note':'Description / notes')+'</label>'+
+    (kind==='text'?'<div class="note-small-actions note-toolbar">'+noteButton('format-bold','Bold')+noteButton('format-italic','Italic')+noteButton('format-heading','Heading')+noteButton('format-bullet','List')+noteButton('format-link','Link')+'</div>':'')+
+    '<textarea id="note-text" rows="'+(kind==='text'?9:3)+'" placeholder="Write here…">'+esc(x.body||'')+'</textarea>'+
+    (kind==='checklist'?'<label for="note-checklist">Items · one per line</label><textarea id="note-checklist" rows="6" placeholder="One item per line">'+esc((x.noteItems||[]).map(function(i){return i.text}).join('\n'))+'</textarea><p class="hp">Reorder lines here or move individual items in the checklist.</p>':'')+
+    (kind==='records'?'<h3>Custom fields</h3><p class="hp">Add as many fields as needed. Existing field types remain fixed to protect stored data. Hidden fields retain their values.</p>'+x.noteFields.map(function(f,i){return noteFieldEditor(f,i,old)}).join('')+noteButton('field-add','+ Add field','','add'):'')+
+    '</div><p class="ms" role="alert">'+esc(noteMessage)+'</p><div class="list-editor-actions">'+noteButton('editor-back','‹ Back')+'<button type="submit" class="add">Save '+(kind==='records'?'template':'note')+'</button></div></form></div>'
+}
+function noteSyncDraft(){
+  var x=noteDraft;if(!x||noteScreen!=='edit')return;
+  var get=function(id){return document.getElementById(id)};
+  x.name=get('note-title').value;x.noteCategory=get('note-category').value;x.body=get('note-text').value;
+  if(x.noteKind==='checklist'){
+    var previous=(x.noteItems||[]).slice();x.noteItems=get('note-checklist').value.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean).map(function(text){var i=previous.findIndex(function(r){return r.text===text});return i<0?{id:uid(),text:text,done:false}:previous.splice(i,1)[0]})
+  }
+  if(x.noteKind==='records')x.noteFields.forEach(function(f){
+    if(f.archived)return;
+    f.name=get('note-field-name-'+f.id).value.trim();
+    var sel=get('note-field-type-'+f.id),options=get('note-field-options-'+f.id);
+    if(sel&&!sel.disabled)f.type=sel.value;
+    if(options)f.options=options.value.split(/\r?\n/).map(lookupName).filter(Boolean).filter(function(v,i,all){return all.findIndex(function(a){return lookupKey(a)===lookupKey(v)})===i});
+    if(['select','multi'].includes(f.type))f.options=f.options||[]
+  })
+}
+function noteError(message){noteMessage=message;render()}
+function notePersist(x){
+  var list=HS.lists.Notes,old=list.find(function(n){return n.id===x.id});
+  x.noteCreated=x.noteCreated||new Date().toISOString();x.noteUpdated=new Date().toISOString();
+  if(!validNoteRecord(x))return 'Check the note or field values.';
+  var next=Object.assign({},HS,{lists:Object.assign({},HS.lists,{Notes:old?list.map(function(n){return n.id===x.id?x:n}):list.concat(x)})});
+  return writeState(next,false)?'':storageIssue
+}
+function noteSave(){
+  noteSyncDraft();var x=noteDraft;x.name=x.name.trim();
+  if(!x.name)return noteError('Enter a title.');
+  if(x.noteKind==='records'&&!noteFields(x).length)return noteError('Add at least one field.');
+  if(x.noteKind==='records'&&x.noteFields.some(function(f){return !f.name||!f.archived&&['select','multi'].includes(f.type)&&!f.options.length&&!noteFind()?.noteFields?.some(function(v){return v.id===f.id})}))return noteError('Enter field names and at least one choice for each new choice field.');
+  if(x.noteKind==='records'&&new Set(x.noteFields.map(function(f){return lookupKey(f.name)})).size!==x.noteFields.length)return noteError('Use a unique name for each field.');
+  var err=notePersist(x);if(err)return noteError(err);
+  noteSelected=x.id;noteDraft=null;noteMessage='';noteScreen='detail';renderAtTop()
+}
+function noteFieldValueText(v,f){if(Array.isArray(v))return v.join(', ');if(f.type==='yesno')return v==='yes'?'Yes':v==='no'?'No':'';return v||''}
+function noteRowItems(x){
+  var fields=noteFields(x),query=noteRowQuery.trim().toLowerCase(),filter=fields.find(function(f){return f.id===noteRowFilter}),sort=fields.find(function(f){return f.id===noteSort});
+  var rows=(x.noteRows||[]).filter(function(r){return !query||(filter?[filter]:fields).some(function(f){return noteFieldValueText(r.values[f.id],f).toLowerCase().includes(query)})});
+  return rows.slice().sort(function(a,b){
+    var av=sort?noteFieldValueText(a.values[sort.id],sort):a.created||'',bv=sort?noteFieldValueText(b.values[sort.id],sort):b.created||'';
+    var n=sort&&['number','currency'].includes(sort.type)&&av!==''&&bv!==''?Number(av)-Number(bv):av.localeCompare(bv,undefined,{numeric:true});
+    return noteSortDirection==='asc'?n:-n
+  })
+}
+function noteTable(x){
+  var fields=noteFields(x),rows=noteRowItems(x);
+  if(!rows.length)return '<p class="empty">No matching records.</p>';
+  return '<div class="note-table-scroll"><table class="note-table"><thead><tr>'+fields.map(function(f){return '<th>'+esc(f.name)+'</th>'}).join('')+'<th>Record</th></tr></thead><tbody>'+rows.map(function(r){
+    return '<tr>'+fields.map(function(f){return '<td>'+esc(noteFieldValueText(r.values[f.id],f)||'—')+'</td>'}).join('')+'<td>'+noteButton('row-edit','Open',' data-row="'+esc(r.id)+'"')+'</td></tr>'
+  }).join('')+'</tbody></table></div>'
+}
+function noteRecordFilters(x){
+  var fields=noteFields(x);function fopts(value){return fields.map(function(f){return '<option value="'+esc(f.id)+'"'+(value===f.id?' selected':'')+'>'+esc(f.name)+'</option>'}).join('')}
+  return '<div class="note-filters note-record-filters"><input id="note-row-search" type="search" aria-label="Search records" placeholder="Search records" value="'+esc(noteRowQuery)+'">'+
+    '<select id="note-row-filter" aria-label="Search field"><option value="">All fields</option>'+fopts(noteRowFilter)+'</select><select id="note-row-sort" aria-label="Sort records"><option value="">Date added</option>'+fopts(noteSort)+'</select>'+
+    '<select id="note-row-direction" aria-label="Sort direction">'+medOptions({desc:'Descending',asc:'Ascending'},noteSortDirection)+'</select></div>'
+}
+function noteDetail(){
+  var x=noteFind();if(!x){noteScreen='list';return noteMain()}
+  var kind=noteKind(x),rows=x.noteItems||[],body=x.body?noteFormat(x):'';
+  var actions='<div class="note-detail-actions">'+noteButton('edit',kind==='records'?'Edit template':'Edit')+noteButton('pin',x.notePinned?'Unpin':'Pin')+noteButton('archive',noteArchived(x)?'Restore':'Archive')+noteButton('pdf','PDF')+noteButton('delete','Delete')+'</div>';
+  if(kind==='text')return notePageHeader(x.name,noteInfo(x),'list')+actions+'<div class="wc">'+(body||'<p class="empty">Empty note.</p>')+'</div></div>';
+  if(kind==='checklist')return notePageHeader(x.name,noteInfo(x),'list')+actions+'<div class="wc">'+body+'<h3>'+rows.filter(function(r){return r.done}).length+'/'+rows.length+' checked</h3>'+
+    (rows.length?rows.map(function(r,i){var attr=' data-item="'+esc(r.id)+'"';return '<div class="gr note-check-row"><button class="gk'+(r.done?' on':'')+'" type="button" data-note-action="check"'+attr+' aria-label="Toggle '+esc(r.text)+'" aria-pressed="'+r.done+'">'+(r.done?checkedCircle():'')+'</button><span>'+esc(r.text)+'</span>'+noteButton('check-up','↑',attr)+noteButton('check-down','↓',attr)+'</div>'}).join(''):'<p class="empty">No checklist items.</p>')+
+    '<div class="note-small-actions">'+noteButton('reset','Reset checklist')+'</div></div></div>';
+  return notePageHeader(x.name,noteInfo(x),'list')+actions+(body?'<div class="wc">'+body+'</div>':'')+
+    noteRecordFilters(x)+'<div class="wc note-record-panel"><div class="note-record-header"><b>'+((x.noteRows||[]).length)+' records</b>'+noteButton('csv','CSV')+'</div><div id="note-record-table">'+noteTable(x)+'</div></div>'+noteButton('row-add','+ Add record','','add')+'</div>'
+}
+function noteRecordField(f,v){
+  var id='note-value-'+f.id,tag='<label for="'+id+'">'+esc(f.name)+'</label>';
+  if(f.type==='long')return tag+'<textarea id="'+id+'" rows="3">'+esc(v||'')+'</textarea>';
+  if(f.type==='yesno')return tag+'<select id="'+id+'">'+medOptions({'':'Not recorded',yes:'Yes',no:'No'},v||'')+'</select>';
+  if(f.type==='select')return tag+'<select id="'+id+'"><option value="">No selection</option>'+(f.options||[]).map(function(o){return '<option value="'+esc(o)+'"'+(v===o?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>';
+  if(f.type==='multi')return '<fieldset class="note-multi"><legend>'+esc(f.name)+'</legend>'+(f.options||[]).map(function(o,i){return '<label><input type="checkbox" data-note-multi="'+esc(f.id)+'" value="'+esc(o)+'"'+(Array.isArray(v)&&v.includes(o)?' checked':'')+'>'+esc(o)+'</label>'}).join('')+'</fieldset>';
+  var type=({number:'number',currency:'number',date:'date',time:'time',datetime:'datetime-local',url:'url',text:'text'})[f.type]||'text';
+  return tag+'<input type="'+type+'" id="'+id+'" value="'+esc(v||'')+'"'+(['number','currency'].includes(f.type)?' step="any"':'')+'>'
+}
+function noteRowScreen(){
+  var x=noteFind(),r=noteRecordDraft;if(!x||!r)return noteMain();
+  return notePageHeader(r.edit?'Edit record':'New record',x.name,null)+'<form id="note-row-form"><div class="wc">'+noteFields(x).map(function(f){return noteRecordField(f,r.values[f.id])}).join('')+
+    '</div><p class="ms" role="alert">'+esc(noteMessage)+'</p><div class="list-editor-actions">'+noteButton('detail','‹ Back')+'<button class="add" type="submit">Save record</button></div></form>'+(r.edit?noteButton('row-delete','Delete record',' data-row="'+esc(r.id)+'"'):'')+'</div>'
+}
+function noteReadRow(){
+  var x=noteFind(),r=noteRecordDraft,v=Object.assign({},r.values);
+  noteFields(x).forEach(function(f){v[f.id]=f.type==='multi'?Array.from(document.querySelectorAll('[data-note-multi="'+f.id+'"]:checked')).map(function(i){return i.value}):document.getElementById('note-value-'+f.id).value});
+  r.values=v;return r
+}
+function noteSaveRow(){
+  var r=noteReadRow(),x=JSON.parse(JSON.stringify(noteFind()));
+  if(!noteFields(x).some(function(f){var v=r.values[f.id];return Array.isArray(v)?v.length:!!v}))return noteError('Enter at least one field.');
+  if(noteFields(x).some(function(f){return !validNoteValue(r.values[f.id],f)}))return noteError('Check the entered field values.');
+  var newRow={id:r.id,created:r.created||new Date().toISOString(),values:r.values},rows=x.noteRows||[];x.noteRows=r.edit?rows.map(function(v){return v.id===r.id?newRow:v}):rows.concat(newRow);
+  var err=notePersist(x);if(err)return noteError(err);noteRecordDraft=null;noteScreen='detail';noteMessage='';renderAtTop()
+}
+function noteDownload(blob,name){
+  var file=typeof File==='function'?new File([blob],name,{type:blob.type}):null;
+  function download(){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
+  if(file&&navigator.canShare?.({files:[file]}))navigator.share({files:[file],title:name}).catch(function(e){if(e.name!=='AbortError')download()});else download()
+}
+function noteCsvCell(v,numeric){
+  v=String(v||'');if(!numeric&&/^\s*[=+\-@\t\r]/.test(v))v="'"+v;
+  return '"'+v.replace(/"/g,'""')+'"'
+}
+function noteExport(x,csv){
+  if(privacyHidden||hbad)return;
+  var name='Praxis-'+x.name.replace(/[^a-z0-9]+/gi,'-').slice(0,60)+'-'+dk(new Date());
+  try{
+    if(csv){var fields=noteFields(x),lines=[fields.map(function(f){return noteCsvCell(f.name,false)}).join(',')].concat(noteRowItems(x).map(function(r){return fields.map(function(f){return noteCsvCell(noteFieldValueText(r.values[f.id],f),['number','currency'].includes(f.type))}).join(',')}));
+      noteDownload(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),name+'.csv');return}
+    var lines=[],add=function(text,bold){lines.push({text:text,bold:!!bold})};add(noteInfo(x),true);if(x.body)add(x.body);
+    if(noteKind(x)==='checklist')(x.noteItems||[]).forEach(function(i){add((i.done?'[x] ':'[ ] ')+i.text)});
+    if(noteKind(x)==='records')noteRowItems(x).forEach(function(r,i){add('Record '+(i+1),true);noteFields(x).forEach(function(f){add(f.name+': '+(noteFieldValueText(r.values[f.id],f)||'—'))})});
+    noteDownload(medPDF(x.name,lines,'Private notes and records','#b49a45'),name+'.pdf')
+  }catch(e){alert('Unable to export. Your saved records have not changed.')}
+}
+function noteResetView(){noteScreen='list';noteSelected='';noteDraft=null;noteRecordDraft=null;noteMessage='';noteRowQuery='';noteRowFilter='';noteSort='';noteSortDirection='desc'}
+function noteView(){return noteScreen==='choose'?noteChoose():noteScreen==='edit'&&noteDraft?noteEditor():noteScreen==='detail'?noteDetail():noteScreen==='row'&&noteRecordDraft?noteRowScreen():noteMain()}
+function noteAction(b){
+  if(view!=='Notes'||privacyHidden||hbad)return;
+  var a=b.dataset.noteAction,x=noteFind(),i,old;
+  if(a==='new'){noteScreen='choose';renderAtTop();return}
+  if(a==='kind'){if(Object.hasOwnProperty.call(noteKinds(),b.dataset.kind))noteBegin(b.dataset.kind,null);return}
+  if(a==='list'){noteResetView();renderAtTop();return}
+  if(a==='open'){noteSelected=b.dataset.noteId;noteScreen='detail';noteRowQuery='';noteRowFilter='';noteSort='';noteSortDirection='desc';renderAtTop();return}
+  if(a==='edit'&&x){noteBegin(noteKind(x),x);return}
+  if(a==='editor-back'){noteDraft=null;noteScreen=noteSelected?'detail':'choose';noteMessage='';renderAtTop();return}
+  if(a==='detail'){noteRecordDraft=null;noteScreen='detail';noteMessage='';renderAtTop();return}
+  if(a.startsWith('format-')&&noteDraft){
+    var t=document.getElementById('note-text'),start=t.selectionStart,end=t.selectionEnd,selected=t.value.slice(start,end),parts={bold:['**','**'],italic:['*','*'],heading:['# ',''],bullet:['- ',''],link:['[','](https://example.com)']}[a.slice(7)];
+    if(parts){t.setRangeText(parts[0]+(selected||'Text')+parts[1],start,end,'end');noteDraft.noteFormatted=true;t.focus()}return
+  }
+  if(a.startsWith('field-')&&noteDraft){
+    noteSyncDraft();var fs=noteDraft.noteFields,i=fs.findIndex(function(f){return f.id===b.dataset.field});
+    if(a==='field-add')fs.push({id:uid(),name:'',type:'text'});
+    else if(i>=0){if(a==='field-hide'){if(x?.noteFields?.some(function(f){return f.id===fs[i].id})){if(!confirm('Hide this field? Its existing values will be kept.'))return;fs[i].archived=true}else fs.splice(i,1)}
+      else if(a==='field-restore')delete fs[i].archived;
+      else {var j=i+(a==='field-up'?-1:1);if(j>=0&&j<fs.length){var tmp=fs[i];fs[i]=fs[j];fs[j]=tmp}}
+    }
+    noteMessage='';render();return
+  }
+  if(!x)return;
+  if(a==='pdf'||a==='csv'){noteExport(x,a==='csv');return}
+  if(a==='delete'){
+    if(!confirm('Delete "'+x.name+'"? This also removes its checklist or records.'))return;
+    var list=HS.lists.Notes.filter(function(n){return n.id!==x.id});if(writeState(Object.assign({},HS,{lists:Object.assign({},HS.lists,{Notes:list})}),false)){noteResetView();renderAtTop()}else alert(storageIssue);return
+  }
+  if(a==='row-add'||a==='row-edit'){
+    old=(x.noteRows||[]).find(function(r){return r.id===b.dataset.row});if(a==='row-edit'&&!old)return;
+    noteRecordDraft=old?Object.assign(JSON.parse(JSON.stringify(old)),{edit:true}):{id:uid(),values:{},edit:false};noteMessage='';noteScreen='row';renderAtTop();return
+  }
+  x=JSON.parse(JSON.stringify(x));
+  if(a==='pin')x.notePinned=!x.notePinned;
+  else if(a==='archive'){x.noteArchived=!noteArchived(x)}
+  else if(a==='reset'){if(!confirm('Uncheck all items so you can reuse this checklist?'))return;(x.noteItems||[]).forEach(function(r){r.done=false})}
+  else if(a==='check'||a==='check-up'||a==='check-down'){
+    var items=x.noteItems||[];i=items.findIndex(function(r){return r.id===b.dataset.item});if(i<0)return;
+    if(a==='check')items[i].done=!items[i].done;else{var j=i+(a==='check-up'?-1:1);if(j<0||j>=items.length)return;var tmp=items[i];items[i]=items[j];items[j]=tmp}
+  }else if(a==='row-delete'){if(!confirm('Delete this record?'))return;x.noteRows=(x.noteRows||[]).filter(function(r){return r.id!==b.dataset.row});noteRecordDraft=null;noteScreen='detail'}
+  else return;
+  var err=notePersist(x);if(err){alert(err);return}render()
+}
+document.addEventListener('click',function(e){var b=e.target.closest?.('[data-note-action]');if(view==='Notes'&&b?.dataset?.noteAction){e.preventDefault();noteAction(b)}});
+document.addEventListener('submit',function(e){if(view!=='Notes')return;if(e.target.id==='note-editor-form'){e.preventDefault();noteSave()}else if(e.target.id==='note-row-form'){e.preventDefault();noteSaveRow()}});
+function noteRefreshFilter(){var target=document.getElementById('note-groups');if(target)target.innerHTML=noteListRows();var table=document.getElementById('note-record-table');if(table&&noteFind())table.innerHTML=noteTable(noteFind())}
+document.addEventListener('input',function(e){if(view!=='Notes')return;if(e.target.id==='note-search'){noteQuery=e.target.value;noteRefreshFilter()}else if(e.target.id==='note-row-search'){noteRowQuery=e.target.value;noteRefreshFilter()}});
+document.addEventListener('change',function(e){
+  if(view!=='Notes')return;var t=e.target,id=t.id;
+  if(t.dataset.noteFieldType!==undefined&&noteDraft){noteSyncDraft();render();return}
+  if(id==='note-type-filter')noteTypeFilter=t.value;else if(id==='note-category-filter')noteCategoryFilter=t.value;else if(id==='note-archive-filter')noteArchiveFilter=t.value;else if(id==='note-row-filter')noteRowFilter=t.value;else if(id==='note-row-sort')noteSort=t.value;else if(id==='note-row-direction')noteSortDirection=t.value;else return;
+  noteRefreshFilter()
+});
 
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 if(demoMode)addSampleItems();else render();

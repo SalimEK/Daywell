@@ -1296,3 +1296,48 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > [data-section="Groceries"] .purchase-search-row > input {display:block;width:100%;min-width:0;box-sizing:border-box;margin:0}
 #app > [data-section="Groceries"] .purchase-filters {gap:5px}
 #app > [data-section="Groceries"] .purchase-filters label {font-size:13px;font-weight:650;color:var(--section-dark);margin:0}
+
+/* Notes: compact, section-matched cards and an adaptable local record workspace. */
+#app > .notes-page .note-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 14px}
+#app > .notes-page .note-filters > input,#app > .notes-page .note-filters > select {box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:9px 8px;border:1px solid var(--ln);border-left:2px solid var(--section-edge);border-radius:12px;background:#fff;color:var(--tx);font:inherit;min-height:42px}
+#app > .notes-page .note-filters > input,#app > .notes-page #note-archive-filter,#app > .notes-page #note-row-direction {grid-column:1/-1}
+#app .notes-page .note-row {gap:8px;min-height:54px}
+#app .notes-page .note-row .note-open {flex:1;min-width:0;padding:0;text-align:left;background:transparent;border:0;box-shadow:none}
+#app .notes-page .note-open b {display:block;overflow-wrap:anywhere}
+#app .notes-page .note-open span {display:block;white-space:normal;overflow-wrap:anywhere}
+#app .notes-page .note-choice {width:100%;text-align:left;display:block;padding:14px 13px;min-height:62px;margin:8px 0;background:var(--section-row);border-left:3px solid var(--section-edge);box-shadow:0 4px 10px rgba(47,56,77,.055);border-radius:12px;color:#172644}
+#app .notes-page .note-choice b,#app .notes-page .note-choice span {display:block}
+#app .notes-page .note-choice span {font-size:13px;color:var(--mut);margin-top:6px;line-height:1.35}
+#app .notes-page .note-back {margin:2px 0 8px}
+#app .notes-page :is(.note-detail-actions,.note-small-actions,.note-record-header) {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:7px 0}
+#app .notes-page :is(.note-detail-actions,.note-small-actions) > button {flex:1 1 auto;min-width:0;font-size:12px;min-height:35px;white-space:normal}
+#app .notes-page :is(.note-detail-actions,.note-small-actions,.note-check-row,.note-record-header,.note-table) .bk {border:1px solid var(--section-line);border-left:2px solid var(--section-edge);box-shadow:none;border-radius:9px;color:var(--section-dark);background:var(--section-row);padding:6px 8px;font-size:12px;font-weight:600}
+#app .notes-page [data-note-action="delete"],#app .notes-page [data-note-action="row-delete"] {color:#9d2850}
+#app .notes-page .note-body {font-size:15px;line-height:1.6;color:#263651;white-space:normal;overflow-wrap:anywhere}
+#app .notes-page .note-body h3 {font-size:17px;margin:8px 0 4px}
+#app .notes-page .note-body a {color:var(--section-dark);text-decoration:underline}
+#app .notes-page .note-bullet {padding-left:12px}
+#app > .notes-page .wc label,#app .notes-page .note-multi legend {display:block;font-size:14px;font-weight:650;color:#223951;margin:10px 0 5px}
+#app .notes-page .wc :is(input,select,textarea) {box-sizing:border-box;width:100%;min-width:0;max-width:100%;border-left-color:var(--section-edge);background:#fff;box-shadow:none;color:var(--tx);font:inherit}
+#app .notes-page .wc :is(input,select) {min-height:42px;padding:9px}
+#app .notes-page .wc textarea {min-height:75px;resize:vertical;padding:9px}
+#app .notes-page .wc label:first-child {margin-top:0}
+#app .notes-page .note-field {border:1px solid var(--section-line);border-left:3px solid var(--section-edge);padding:10px;margin:9px 0;border-radius:11px;background:var(--section-row)}
+#app .notes-page .note-field .note-small-actions {margin:6px 0 0}
+#app .notes-page .note-toolbar {margin:5px 0}
+#app .notes-page .note-toolbar .bk {min-height:32px;padding:5px 7px}
+#app .notes-page .note-check-row {gap:7px;padding:6px 8px;min-height:44px}
+#app .notes-page .note-check-row > span {flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+#app .notes-page .note-check-row .bk {min-width:29px;min-height:31px;padding:3px 7px}
+#app .notes-page .note-record-panel {min-width:0;padding:10px}
+#app .notes-page .note-record-header {justify-content:space-between;margin-top:0}
+#app .notes-page .note-table-scroll {max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#app .notes-page .note-table {border-collapse:collapse;min-width:100%;color:#263651;text-align:left;font-size:13px}
+#app .notes-page .note-table :is(td,th) {padding:8px 9px;min-width:85px;max-width:220px;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid var(--section-line);vertical-align:top}
+#app .notes-page .note-table th {background:var(--section-row);color:var(--section-dark);font-weight:650}
+#app .notes-page .note-table .bk {white-space:nowrap;min-height:34px}
+#app .notes-page .note-multi {border:1px solid var(--section-line);border-radius:9px;margin:10px 0;padding:7px}
+#app .notes-page .note-multi label {display:flex!important;align-items:center;gap:9px;margin:4px 0;font-weight:400}
+#app .notes-page .note-multi input {width:18px!important;min-height:18px!important;height:18px!important;accent-color:var(--section-dark)}
+#app .notes-page .note-record-filters {margin:8px 0}
+#app .notes-page .section-header h1 {min-width:0;overflow-wrap:anywhere}
