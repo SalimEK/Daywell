@@ -1101,3 +1101,10 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 /* Keep the ordinary save action and the optional calendar handoff distinct. */
 #app > .list-editor .calendar-add {width:100%;min-height:44px;margin:10px 0 0}
 #app > .list-editor .calendar-copy-hint {text-align:center;margin:5px 0 0}
+
+/* Pending Apple Calendar handoffs stay inside their own section. */
+.calendar-reminder-panel .calendar-transfer{padding:10px 0;border-top:1px solid rgba(100,130,160,.18);border-top:1px solid color-mix(in srgb,var(--c,#5684bd) 18%,transparent)}
+.calendar-reminder-panel .calendar-transfer:first-of-type{border-top:0}
+.calendar-reminder-panel .calendar-transfer .bk{display:block;width:100%;min-height:36px;margin:6px 0 0;white-space:normal}
+.calendar-reminder-panel .hp{margin:6px 0;line-height:1.4}
+.calendar-reopen{flex:0 0 26px;font-size:18px;color:var(--cd)}

@@ -227,7 +227,8 @@ function restoreBackup(file){
       var p=JSON.parse(r.result);incoming=prepareBackup(p);version=p.schemaVersion
     }catch(e){alert('Restore cancelled: '+e.message);return}
     var count=incoming.habits.length+LK.reduce(function(n,k){return n+incoming.lists[k].length},0);
-    var details=version===2?' Undated habit history stays in the archive. Schedules with missing details are paused for review.':'';
+    var details=(HS.calendarLinks?.length||incoming.calendarLinks?.length)?' Apple Calendar copies are separate and are not added or removed by a restore. Review them in Calendar afterward.':'';
+     details+=version===2?' Undated habit history stays in the archive. Schedules with missing details are paused for review.':'';
     if(incoming.reviews===undefined&&HS.reviews&&Object.keys(HS.reviews).length){
       incoming=Object.assign({},incoming,{reviews:HS.reviews});
       details+=' This backup has no weekly review section. Your existing reviews will stay on this device.';
@@ -527,6 +528,11 @@ function loadPraxis(){
   }catch(e){hbad=true;storageIssue='Existing Praxis data could not be read. Preserve it in Settings before restoring a backup.'}
 }
 var REVIEW_FIELDS=['worked','blocked','change','focus','action'];
+/* Calendar reminders: export separate recurring copies, never claim a native sync.
+   Track the exact handoffs locally so an edit or deletion can reopen old UIDs. */
+var CAL_ALERTS=[['','No reminder set'],['At the time','At the time'],['10 minutes before','10 minutes before'],['1 hour before','1 hour before'],['The day before','The day before']];
+var CAL_TRIGGERS={'At the time':'PT0S','10 minutes before':'-PT10M','1 hour before':'-PT1H','The day before':'-P1D'};
+var CAL_DAY=['SU','MO','TU','WE','TH','FR','SA'];
 var MED_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 var MED_TIMES={any:'No fixed time',morning:'Morning',noon:'Noon',afternoon:'Afternoon',evening:'Evening',night:'Night',exact:'Specific time'};
 if(!demoMode){
@@ -543,6 +549,17 @@ function validDay(x){
   var d=new Date(x+'T12:00:00Z');
   return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===x
 }
+function validReminderFields(x,habit){
+  if(x.calendarReminder!==undefined&&!calValidAlarm(x.calendarReminder))return false;
+  if(x.calendarTimes!==undefined){
+    if(habit){
+      if(!validObject(x.calendarTimes)||!Object.keys(x.calendarTimes).every(function(k){return ['custom','morning','afternoon','evening','night'].includes(k)&&(x.calendarTimes[k]===''||calTime(x.calendarTimes[k]))}))return false
+    }else if(!Array.isArray(x.calendarTimes)||x.calendarTimes.length>12||!x.calendarTimes.every(function(t){return t===''||calTime(t)}))return false
+  }
+  if(habit&&x.calendarDays!==undefined&&(!Array.isArray(x.calendarDays)||!x.calendarDays.every(function(d){return Number.isInteger(d)&&d>=0&&d<7})))return false;
+  if(habit&&x.calendarWeekday!==undefined&&x.calendarWeekday!==null&&(!Number.isInteger(x.calendarWeekday)||x.calendarWeekday<0||x.calendarWeekday>6))return false;
+  return true
+}
 function validState(d) {
   var hb=['daily','weekdays','weekly','monthly','interval'],slots=['morning','afternoon','evening','night'];
   function optionalText(o,k){return o[k]===undefined||typeof o[k]==='string'}
@@ -556,10 +573,10 @@ function validState(d) {
   function days(xs){return Array.isArray(xs)&&xs.every(function(x){return integer(x,0,6)})}
   if(!validObject(d)||d.v!==1||!Array.isArray(d.habits)||!Array.isArray(d.cats)||!d.cats.every(function(x){return typeof x==='string'})||!validObject(d.log)||!validObject(d.lists))throw Error('Backup does not contain a complete Praxis data structure.');
   var ok=uniqueIds(d.habits,function(x){
-    return hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
+    return validReminderFields(x,true)&&hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
   })&&LK.every(function(k){
     return Object.prototype.hasOwnProperty.call(d.lists,k)&&Array.isArray(d.lists[k])&&uniqueIds(d.lists[k],function(x){
-      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||validMedRecord(x))&&(k!=='Events'||validEventOptions(x))&&(k!=='Groceries'||optionalText(x,'purchaseType'))
+      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||(validReminderFields(x,false)&&validMedRecord(x)))&&(k!=='Events'||(validEventOptions(x)&&(x.calendarKnown===undefined||typeof x.calendarKnown==='boolean')))&&(k!=='Groceries'||optionalText(x,'purchaseType'))
     })
   })&&Object.keys(d.log).every(function(id){
     return safeId(id)&&validObject(d.log[id])&&Object.keys(d.log[id]).every(function(day){
@@ -567,7 +584,7 @@ function validState(d) {
       return validDay(day)&&Array.isArray(xs)&&xs.every(function(x){return ['skip','x','done'].includes(x)||slots.includes(x)})
     })
   });
-  if(!ok||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
+  if(!ok||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
   return d
 }
 function prepareBackup(p){
@@ -691,7 +708,7 @@ function ord(h){var t=h.type;
   return 'Every '+h.every+' '+h.unit}
 /* --- landing --- */
 function match(h){var q=hq.toLowerCase();return(!q||h.name.toLowerCase().indexOf(q)>-1)&&(!hf.c||h.cat===hf.c)&&(!hf.t||h.type===hf.t)&&h.status===hf.s}
-function exb(h){if(hdet!==h.id)return '';var a=h.status==='active';return '<div class="ex"><button data-a="edit" data-i="'+esc(h.id)+'">Edit</button>'+(a&&due(h,sel)&&!st(h,sel).done&&!st(h,sel).sk?'<button data-a="skip" data-i="'+esc(h.id)+'">Skip today</button>':'')+(a?'<button data-a="pause" data-i="'+esc(h.id)+'">Pause</button>':'<button data-a="resume" data-i="'+esc(h.id)+'">Resume</button>')+(h.status!=='archived'?'<button data-a="arch" data-i="'+esc(h.id)+'">Archive</button>':'')+'<button class="dg" data-a="hdel" data-i="'+esc(h.id)+'">'+(dar===h.id?'Confirm delete':'Delete')+'</button></div>'}
+function exb(h){if(hdet!==h.id)return '';var a=h.status==='active';return '<div class="ex"><button data-a="edit" data-i="'+esc(h.id)+'">Edit</button>'+(a&&due(h,sel)&&!st(h,sel).done&&!st(h,sel).sk?'<button data-a="skip" data-i="'+esc(h.id)+'">Skip today</button>':'')+(a?'<button data-a="pause" data-i="'+esc(h.id)+'">Pause</button>':'<button data-a="resume" data-i="'+esc(h.id)+'">Resume</button>')+(h.status!=='archived'?'<button data-a="arch" data-i="'+esc(h.id)+'">Archive</button>':'')+calItemControl('Habits',h.id)+'<button class="dg" data-a="hdel" data-i="'+esc(h.id)+'">'+(dar===h.id?'Confirm delete':'Delete')+'</button></div>'}
 function chev(h){return '<button class="hv" data-a="exp" data-i="'+esc(h.id)+'" aria-label="Details">'+(hdet===h.id?'⌃':'⌄')+'</button>'}
 function wrow(h){var m=mw(sel),r='<div class="wr" role="group" aria-label="Days this week">';for(var i=0;i<7;i++){var d=addD(m,i),l=lg(h,d),on=l.length&&l[0]!=='skip',off=!weekEligible(h,d);r+='<button class="wd'+(on?' on':'')+(same(d,sel)?' cur':'')+'" data-a="wday" data-i="'+esc(h.id)+'" data-s="'+dk(d)+'"'+(off?' disabled':'')+' aria-pressed="'+(!!on)+'" aria-label="'+d.toDateString()+(on?', done. Tap to undo':'. Tap to mark done')+'"><span>'+'MTWTFSS'.charAt(i)+'</span><i></i></button>'}return r+'</div>'}
 function hc(h){
@@ -716,13 +733,13 @@ function hv(){
   var fp=hfo?'<div class="fp"><select id="fc" aria-label="Category">'+opt([['','All categories']].concat(HS.cats.map(function(c){return [c,c]})),hf.c)+'</select><select id="ft" aria-label="Schedule type">'+opt([['','All schedules'],['daily','Every day'],['weekdays','Specific weekdays'],['weekly','Times per week'],['monthly','Monthly'],['interval','Custom interval']],hf.t)+'</select><select id="fs" aria-label="Status">'+opt([['active','Active'],['paused','Paused'],['archived','Archived']],hf.s)+'</select></div>':'';
   var progressLabel=same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   return sectionHeader('Habits','Build consistency, one day at a time.',sectionProgress(progressLabel,dn,dl.length))+dpanel()+
-  '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
+  '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+calPanel('Habits')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
 /* --- actions --- */
 function fh(i){return HS.habits.filter(function(h){return h.id===i})[0]}
 function homeHabitChecked(h,state){return state.sk||(h.type==='weekly'?state.l.length>0:state.done)}
 function setLog(h,l){var L=HS.log[h.id]=HS.log[h.id]||{},k=dk(sel);if(l&&l.length)L[k]=l;else delete L[k]}
 function act(a,i,s){
-  var h=fh(i);
+  var h=fh(i),calJob=null;
   if(a==='homeTick'&&h){
     if(!due(h,sel)||(h.type==='weekly'&&!weekEligible(h,sel)))return;
     var homeState=st(h,sel);
@@ -737,14 +754,18 @@ function act(a,i,s){
   else if(a==='undo'&&h)setLog(h,[]);
   else if(a==='wday'&&h&&h.type==='weekly'&&typeof s==='string'&&weekEligible(h,pd(s))&&same(mw(pd(s)),mw(sel))){var L=HS.log[h.id]=HS.log[h.id]||{};if((L[s]||[]).length)delete L[s];else L[s]=['x']}
   else if(a==='skip'&&h)setLog(h,['skip']);
-  else if(a==='pause'&&h)h.status='paused';else if(a==='resume'&&h)h.status='active';else if(a==='arch'&&h)h.status='archived';
+  else if(['pause','resume','arch'].includes(a)&&h){
+    var updated=Object.assign({},h,{status:a==='pause'?'paused':a==='resume'?'active':'archived'});
+    try{calJob=calStage('Habits',h,updated,a==='resume'&&!!updated.reminder)}catch(e){alert(e.message);return}
+    h.status=updated.status
+  }
   else if(a==='exp'){hdet=hdet===i?null:i;dar=null;render();return}
-  else if(a==='hdel'&&h){if(dar===i){HS.habits=HS.habits.filter(function(x){return x.id!==i});delete HS.log[i];dar=null;hdet=null}else{dar=i;render();return}}
+  else if(a==='hdel'&&h){if(dar===i){calJob=calStage('Habits',h,null,false);HS.habits=HS.habits.filter(function(x){return x.id!==i});delete HS.log[i];dar=null;hdet=null}else{dar=i;render();return}}
   else if(a==='filt'){hfo=!hfo;render();return}
   else if(a==='new'){dr=newDraft();editId=null;wst=1;wmsg='';view='wiz';renderAtTop();return}
   else if(a==='edit'&&h){dr=JSON.parse(JSON.stringify(h));editId=h.id;wst=1;wmsg='';view='wiz';renderAtTop();return}
   else return;
-  wmsg='';hsave();render()}
+  wmsg='';var saved=hsave();render();if(saved&&calJob)calAdvance(calJob)}
 /* --- wizard --- */
 function newDraft(){return{name:'',cat:'',type:'',days:[],target:3,restrict:false,mMode:'',mDate:0,mWeek:0,mWd:null,every:2,unit:'weeks',iDays:[],iDate:'',slots:[],time:'',start:'',end:'',reminder:'',status:'active'}}
 var TC={daily:['#4f8a5e','#E5F3E8'],weekdays:['#b8793f','#FBEBDD'],weekly:['#4a64a0','#DCEBFA'],monthly:['#b45f80','#F8E6ED'],interval:['#3f8387','#DDF0F0']},SC={morning:'#e0a030',afternoon:'#e07a3a',evening:'#c4607a',night:'#5a63b8'};
@@ -768,7 +789,7 @@ function w2(){var h=dr,t=h.type,b='<div class="wc"><p class="selected-schedule">
   b+='<h3>Preferred time</h3><div class="ch t">'+SLK.map(function(k){return chb('ps',k,SLN[k],h.slots.indexOf(k)>-1,'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:'+SC[k]+'">'+IC[k]+'</svg>')}).join('')+'</div>'+(t==='daily'?'<p class="hp" style="margin-top:6px">Pick several to repeat the habit, for example Morning, Afternoon and Evening.</p>':'')+'<h3 style="font-size:15px;color:var(--mut);font-weight:400">Or set a specific time</h3><input id="wt" type="time" aria-label="Specific time" value="'+esc(h.time)+'">'+
   (t==='weekdays'?'<h3>Which days?</h3>'+dayChips(h.days,'day'):'')+
   '<h3>Duration</h3><div class="g2 duration-fields"><div><label for="ws">Start date</label><input id="ws" type="date" value="'+esc(h.start)+'"></div><div><label for="we">End date</label><input id="we" type="date" value="'+esc(h.end)+'"></div></div><p class="hp" style="margin-top:6px">Leave the end date empty for Never. An empty start date means today.</p>'+
-  '<div class="rh"><h3 style="margin:16px 0 8px">Reminder</h3></div><select id="wr" aria-label="Reminder">'+[['','No reminder set'],['At the time','At the time'],['10 minutes before','10 minutes before'],['1 hour before','1 hour before'],['The day before','The day before']].map(function(o){return '<option value="'+o[0]+'"'+(h.reminder===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select><p class="hp" style="margin-top:6px">This only records your preference. iPhone alerts need the Reminders app.</p></div>'+
+  '<div class="rh"><h3 style="margin:16px 0 8px">Reminder</h3></div><select id="wr" aria-label="Reminder">'+[['','No reminder set'],['At the time','At the time'],['10 minutes before','10 minutes before'],['1 hour before','1 hour before'],['The day before','The day before']].map(function(o){return '<option value="'+o[0]+'"'+(h.reminder===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select><p class="hp" style="margin-top:6px">For phone alerts, choose a reminder and confirm its Calendar copy.</p>'+calHabitFields(h)+'</div>'+
   (wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><button class="bk" data-a="back">‹ Back</button><button class="pr" data-a="next">Continue</button></div>';return b}
 function rvr(a,b){return b?'<div class="rv"><span>'+a+'</span><b>'+esc(b)+'</b></div>':''}
 function w3(){var h=dr,r='<div class="wc"><div class="rh"><h3 style="margin:0">Habit details</h3><button data-a="goto" data-i="1">Edit</button></div>'+rvr('Name',h.name)+rvr('Category',h.cat)+'</div>';
@@ -778,7 +799,7 @@ function w3(){var h=dr,r='<div class="wc"><div class="rh"><h3 style="margin:0">H
   if(h.type==='monthly')sc+=h.mMode==='date'?rvr('When','Day '+h.mDate):rvr('When',ORD[h.mWeek]+' week')+rvr('Preferred weekday',h.mWd!=null?['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][h.mWd]:'');
   if(h.type==='interval')sc+=rvr('Repeats','Every '+h.every+' '+h.unit)+(h.unit==='weeks'&&h.iDays.length?rvr('Weekday',sd(h.iDays).join(', ')):'')+(h.iDate?rvr('Date',h.iDate):'');
   sc+=rvr('Preferred time',h.slots.map(function(k){return SLN[k]}).join(', '))+rvr('Specific time',h.time);
-  r+='<div class="wc"><div class="rh"><h3 style="margin:0">Schedule</h3><button data-a="goto" data-i="2">Edit</button></div>'+sc+'<h3>Duration</h3><div class="duration-summary">'+rvr('Start date',h.start||dk(today)+' (today)')+rvr('End date',h.end||'Never')+'</div><h3>Reminder</h3>'+rvr('Reminder',h.reminder||'No reminder set')+'</div>';
+  r+='<div class="wc"><div class="rh"><h3 style="margin:0">Schedule</h3><button data-a="goto" data-i="2">Edit</button></div>'+sc+'<h3>Duration</h3><div class="duration-summary">'+rvr('Start date',h.start||dk(today)+' (today)')+rvr('End date',h.end||'Never')+'</div><h3>Reminder</h3>'+rvr('Reminder',h.reminder||'No reminder set')+(h.reminder?calHabitSlots(h).map(function(s){return rvr(s.label,s.time?f12(s.time):'Not set')}).join(''):'')+'</div>';
   return r+(wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><button class="bk" data-a="back">‹ Back</button><button class="pr" data-a="save">✓ Save habit</button></div>'}
 function wz(){var sub=wst===1?'Build consistency, one day at a time.':wst===2?'Habit settings':'Review your habit';
   return '<div class="wp'+(wst===1?' wizard-step-1':'')+'"><div class="wt"><div><h1>'+(editId?'Edit habit':'New habit')+'</h1><p>'+sub+'</p></div><span class="bd">'+wst+' of 3</span></div><div class="sg">'+[1,2,3].map(function(x){return '<i class="'+(x<=wst?'on':'')+'"></i>'}).join('')+'</div>'+(wst===1?w1():wst===2?w2():w3())+'</div>'}
@@ -789,7 +810,9 @@ function vld(){var h=dr;h.name=h.name.trim();
   if(h.type==='weekly'&&h.restrict&&h.target>h.days.length)return 'Weekly target cannot exceed the number of selected days.';
   if(h.type==='monthly'){if(!h.mMode)return 'Choose a date or a week of the month.';if(h.mMode==='date'&&!h.mDate)return 'Select a day of the month.';if(h.mMode==='week'&&!h.mWeek)return 'Select which week.'}
   if(h.type==='interval'&&(!(h.every>=1)))return 'Enter an interval of 1 or more.';
-  if(h.start&&h.end&&h.end<h.start)return 'The end date must be after the start date.';return ''}
+  if(h.start&&h.end&&h.end<h.start)return 'The end date must be after the start date.';
+  if(h.reminder&&!demoMode){try{calHabitSchedule(h)}catch(e){return e.message}}
+  return ''}
 function wact(a,i){var h=dr;
   if(a==='ftype'){h.type=i;if(i==='monthly'&&!h.mMode)h.mMode='';wmsg=''}
   else if(a==='ncat'){var v=document.getElementById('nc').value.trim();if(v&&HS.cats.indexOf(v)<0){HS.cats.push(v);if(!hsave()){render();return}}if(v)h.cat=v}
@@ -801,12 +824,15 @@ function wact(a,i){var h=dr;
   else if(a==='iday'){var m=+i,k2=h.iDays.indexOf(m);if(k2>-1)h.iDays.splice(k2,1);else h.iDays.push(m)}
   else if(a==='mwd'){h.mWd=h.mWd===+i?null:+i}
   else if(a==='wk')h.mWeek=+i;else if(a==='mm')h.mMode=i;
+  else if(a==='calday'){h.calendarDays=h.calendarDays||[];var d=+i;h.calendarDays=h.calendarDays.includes(d)?h.calendarDays.filter(function(x){return x!==d}):h.calendarDays.concat(d)}
   else if(a==='rs')h.restrict=i==='1';
   else if(a==='tm')h.target=Math.max(1,h.target-1);else if(a==='tp')h.target=Math.min(7,h.target+1);
   else if(a==='ps'){var q=h.slots.indexOf(i);if(q>-1)h.slots.splice(q,1);else if(h.type==='daily')h.slots.push(i);else h.slots=[i];h.slots=SLK.filter(function(x){return h.slots.indexOf(x)>-1})}
   else if(a==='save'){wmsg=vld();if(wmsg){render();return}var c=JSON.parse(JSON.stringify(h));if(!c.start)c.start=dk(today);if(c.type!=='interval'&&(!Number.isInteger(c.every)||c.every<1))c.every=1;if(c.type==='daily'&&c.slots.length>1)c.every=1;
-    if(editId){HS.habits=HS.habits.map(function(x){return x.id===editId?Object.assign(c,{id:editId}):x})}else{c.id=uid();HS.habits.push(c)}
-    if(!hsave()){render();return}dr=null;editId=null;view='Habits';renderAtTop();return}
+    var old=editId?fh(editId):null;c.id=editId||uid();var job;
+    try{job=calStage('Habits',old,c,!!c.reminder)}catch(e){wmsg=e.message;render();return}
+    if(editId){HS.habits=HS.habits.map(function(x){return x.id===editId?c:x})}else HS.habits.push(c);
+    if(!hsave()){render();return}dr=null;editId=null;view='Habits';renderAtTop();if(job)calAdvance(job);return}
   else return;
   render()}
 /* --- basic sections --- */
@@ -819,7 +845,7 @@ function validEventOptions(x){
   if(x.eventOptions===undefined)return true;
   var o=x.eventOptions;
   return validObject(o)&&validDay(x.date)&&typeof o.location==='string'&&o.location.length<=160&&
-    ['','daily','weekly','monthly','yearly'].includes(o.repeat)&&
+    ['','daily','weekly','monthly','yearly'].includes(o.repeat)&&(o.reminder===undefined||calValidAlarm(o.reminder))&&
     (o.until===''||(o.repeat&&validDay(o.until)&&o.until>=x.date))&&
     (o.end===''||(typeof o.end==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(o.end)&&
       x.time&&new Date(x.date+'T'+o.end)>new Date(x.date+'T'+x.time)))
@@ -876,7 +902,7 @@ function groupRow(k,x,state){
   return '<div class="gr" data-state="'+state+'">'+indicator+
     '<div class="hm"><b>'+esc(x.name)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div>'+
     (toggle&&done&&!locked?'<button type="button" class="un list-undo" data-a="gt" data-i="'+toggleKey+'" aria-label="Undo '+label+'">Undo</button>':'')+
-    (!hasSlot||x.medEditable?'<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="'+(series?'Edit series':'Edit')+'">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+key+'" aria-label="'+(series?'Delete series':'Delete')+'">'+(dar===x.id?(series?'Delete series':'Confirm'):'×')+'</button>':'')+'</div>'
+    (!hasSlot||x.medEditable?(calSection(k)?calItemControl(k,x.id):'')+'<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="'+(series?'Edit series':'Edit')+'">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+key+'" aria-label="'+(series?'Delete series':'Delete')+'">'+(dar===x.id?(series?'Delete series':'Confirm'):'×')+'</button>':'')+'</div>'
 }
 function listGroup(k,label,state,items,empty){
   return '<section class="list-group" aria-label="'+esc(label)+'" data-group="'+state+'"><h2 class="hs'+(state==='completed'?' s':'')+'">'+esc(label)+'</h2>'+
@@ -908,7 +934,7 @@ function gv(k){
   if(later.length)groups+=listGroup(k,'Upcoming tasks','upcoming',later,'');
   if(other.length)groups+=listGroup(k,k==='Events'?'Cancelled':'Inactive',k==='Events'?'cancelled':'inactive',other,'');
   return listSectionStart(k)+sectionHeader(sectionTitle(k),subtitle,listSectionProgress(k,f,now))+(isDT(k)||k==='Medicine'?dpanel():'')+(k==='Medicine'&&medLogMessage?'<p class="ms" role="alert">'+esc(medLogMessage)+'</p>':'')+(k==='Events'&&eventCalendarMessage?'<p class="ms" role="status">'+esc(eventCalendarMessage)+'</p>':'')+
-    '<div class="list-groups">'+groups+'</div><button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
+    (calSection(k)?calPanel(k):'')+'<div class="list-groups">'+groups+'</div><button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
 }
 // Re-check the visible schedule as time passes or the app returns from the background.
 // Never change stored records, interrupt an editor, or close a pending delete confirmation.
@@ -951,7 +977,7 @@ function eventEditorFields(x,editing,body){
       }).join('')+'</select>'+
       '<label for="event-until">Repeat until</label>'+
       '<input id="event-until" type="date" value="'+esc(o.until||'')+'"'+(mode?'':' disabled')+'>'+
-      '<p class="event-hint" id="event-repeat-hint"'+(mode?'':' hidden')+'>Leave blank to repeat indefinitely. Monthly and yearly repeats skip dates that don’t exist. Edits apply to the whole series.</p></div>'
+      '<p class="event-hint" id="event-repeat-hint"'+(mode?'':' hidden')+'>Leave blank to repeat indefinitely. Monthly and yearly repeats skip dates that don’t exist. Edits apply to the whole series.</p><label for="event-reminder">Reminder</label><select id="event-reminder">'+calOptions(o.reminder||'')+'</select><p class="hp">Confirm the Calendar alert before adding. All-day reminders are relative to midnight; choose a timed event for a precise alert time.</p></div>'
 }
 document.addEventListener('change',function(e){
   var t=e.target;
@@ -1010,25 +1036,239 @@ async function purgeCalendarExports(){
     }))
   }catch(ignore){}
 }
-async function openEventCalendar(item){
-  // Do not hand off sample records, hidden records, or failed saves.
-  if(demoMode||privacyHidden||view!=='Events')return;
+async function openCalendarPayload(file,k,commit){
+  if(demoMode||privacyHidden||view!==k||listEditorOpen)return;
   try{
     if(!navigator.serviceWorker?.controller||typeof caches==='undefined'||!crypto.randomUUID)throw Error('Unavailable');
     await purgeCalendarExports();
     var url=new URL('./praxis-calendar-'+crypto.randomUUID()+'.ics',location.href);
     var cache=await caches.open(CALENDAR_CACHE);
-    await cache.put(url.href,new Response(eventCalendarFile(item),{headers:{
+    await cache.put(url.href,new Response(file,{headers:{
       'Content-Type':'text/calendar; charset=utf-8','Cache-Control':'no-store','X-Praxis-Expires':String(Date.now()+15*60000)
     }}));
-    // Never put appointment content in the URL, and never send it over the network.
-    if(view!=='Events'||listEditorOpen||privacyHidden){await cache.delete(url.href);return}
+    if(view!==k||listEditorOpen||privacyHidden||demoMode||!commit()){await cache.delete(url.href);return}
     location.href=url.href
   }catch(e){
-    eventCalendarMessage='Saved in Praxis. Calendar could not open. Reopen Praxis online and try Save & Add to Calendar from Edit.';
-    if(view==='Events'&&!listEditorOpen&&!privacyHidden)render()
+    calendarStatusSection=k;calendarStatus='Calendar could not open. Your Praxis data is saved. Reopen Praxis online and retry the Calendar reminder.';
+    if(view===k&&!listEditorOpen&&!privacyHidden)render()
   }
 }
+function calSection(k){return ['Habits','Medicine','Events'].includes(k)}
+function calOptions(value){return CAL_ALERTS.map(function(row){return '<option value="'+esc(row[0])+'"'+(value===row[0]?' selected':'')+'>'+row[1]+'</option>'}).join('')}
+function calTime(t){return typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(t)}
+function calValidAlarm(a){return a===''||Object.hasOwnProperty.call(CAL_TRIGGERS,a)}
+function calDateRule(n){return n<=28?'BYMONTHDAY='+n:'BYMONTHDAY='+Array.from({length:n},function(_,i){return i+1}).join(',')+';BYSETPOS=-1'}
+function calDayRule(days){return 'BYDAY='+Array.from(new Set(days)).sort().map(function(d){return CAL_DAY[d]}).join(',')}
+function calFirst(start,end,match){
+  var day=pd(start);
+  // A selected fixed weekday/date can be at most a few months away. Interval
+  // schedules begin at the stored anchor and are bounded by the wizard.
+  for(var i=0;i<37000;i++,day=addD(day,1)){
+    var key=dk(day);if(end&&key>end)return null;
+    if(match(day,key))return key;
+  }
+  return null
+}
+function calSpec(id,name,date,time,rule,until,alarm){
+  return {id:id,name:name,date:date,time:time||'',rule:rule||'',until:until||'',alarm:alarm||'',end:'',location:'',body:''}
+}
+function calHabitSlots(h){
+  var slots=h.slots||[];
+  if(h.type==='daily'&&slots.length>1)return slots.map(function(s){return {key:s,label:SLN[s],time:h.calendarTimes?.[s]||''}});
+  var key=slots[0]||'custom';
+  return [{key:key,label:slots[0]?SLN[slots[0]]:'Reminder time',time:h.time||h.calendarTimes?.[key]||''}]
+}
+function calHabitSchedule(h){
+  if(!h.reminder||!calValidAlarm(h.reminder)||h.status!=='active')return [];
+  var start=h.start||dk(today),end=h.end||'',rule='',select=h.calendarDays||[],monthWeek=h.calendarWeekday;
+  var match=function(d){return sched(h,d)};
+  if(h.type==='daily')rule='FREQ=DAILY';
+  else if(h.type==='weekdays')rule='FREQ=WEEKLY;'+calDayRule(h.days)+';WKST=MO';
+  else if(h.type==='weekly'){
+    var days=h.restrict?h.days:select;
+    if(!days.length)throw Error('Choose fixed weekdays for Calendar reminders.');
+    rule='FREQ=WEEKLY;'+calDayRule(days)+';WKST=MO';
+    match=function(d){return sched(h,d)&&days.includes(d.getDay())}
+  }else if(h.type==='monthly'){
+    rule='FREQ=MONTHLY;';
+    if(h.mMode==='date')rule+=calDateRule(h.mDate);
+    else{
+      var weekday=h.mWd===null?monthWeek:h.mWd;
+      if(!Number.isInteger(weekday)||weekday<0||weekday>6)throw Error('Choose a fixed reminder weekday.');
+      rule+='BYDAY='+(h.mWeek===5?-1:h.mWeek)+CAL_DAY[weekday];
+      match=function(d){return sched(h,d)&&d.getDay()===weekday}
+    }
+  }else if(h.type==='interval'){
+    if(h.every>99)throw Error('Calendar reminders support intervals up to 99.');
+    rule='FREQ='+({days:'DAILY',weeks:'WEEKLY',months:'MONTHLY'}[h.unit])+';INTERVAL='+h.every;
+    if(h.unit==='weeks')rule+=';'+calDayRule(h.iDays.length?h.iDays:[pd(start).getDay()])+';WKST=MO';
+    if(h.unit==='months')rule+=';'+calDateRule(pd(h.iDate||start).getDate())
+  }
+  var slots=calHabitSlots(h);
+  if(slots.some(function(s){return !calTime(s.time)}))throw Error('Set an exact reminder time for each selected time of day.');
+  if(new Set(slots.map(function(s){return s.time})).size!==slots.length)throw Error('Choose different reminder times.');
+  var first=calFirst(start,end,match);
+  if(!first)return [];
+  return slots.map(function(s,i){return calSpec('habit-'+h.id+'-'+i,h.name,first,s.time,rule,end,h.reminder)})
+}
+function calMedicineSchedule(x){
+  if(!x.calendarReminder||!calValidAlarm(x.calendarReminder)||!visibleMedicine(x))return [];
+  var p=x.medPlans?.[x.medPlans.length-1];
+  if(!p)throw Error('Choose a medication schedule before adding Calendar reminders.');
+  var start=p.start>p.effective?p.start:p.effective,end=p.end,rule;
+  if(p.kind==='daily')rule='FREQ=DAILY';
+  else if(p.kind==='weekdays')rule='FREQ=WEEKLY;'+calDayRule(p.days.map(function(d){return (d+1)%7}))+';WKST=MO';
+  else rule='FREQ=MONTHLY;BYMONTHDAY='+p.monthDay;
+  var times=p.slots.map(function(s,i){return s.when==='exact'?s.time:x.calendarTimes?.[i]||''});
+  if(times.some(function(t){return !calTime(t)}))throw Error('Set an exact reminder time for each dose.');
+  if(new Set(times).size!==times.length)throw Error('Choose different reminder times for each dose.');
+  var first=calFirst(start,end,function(d,key){return medDue(p,key)});
+  if(!first)return [];
+  return times.map(function(t,i){return calSpec('medicine-'+x.id+'-'+i,'Praxis · Medicine reminder',first,t,rule,end,x.calendarReminder)})
+}
+function calEventSchedule(x){
+  if(!x||!validDay(x.date)||/^cancell?ed$/i.test(x.status||''))return [];
+  var o=x.eventOptions||{},rule=o.repeat?'FREQ='+o.repeat.toUpperCase():'';
+  var s=calSpec(x.id,x.name,x.date,x.time,rule,o.until,o.reminder||'');
+  s.end=o.end||'';s.location=o.location||'';s.body=x.body||'';
+  return [s]
+}
+function calSpecs(k,x){
+  if(!x)return [];
+  return k==='Habits'?calHabitSchedule(x):k==='Medicine'?calMedicineSchedule(x):calEventSchedule(x)
+}
+function calFile(spec){
+  var day=icsDate(spec.date),timed=!!spec.time;
+  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Praxis//Calendar//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+    'UID:praxis-'+spec.id+'@praxis.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'),'SUMMARY:'+icsText(spec.name)];
+  if(timed){lines.push('DTSTART:'+day+'T'+icsTime(spec.time));if(spec.end)lines.push('DTEND:'+day+'T'+icsTime(spec.end))}
+  else lines.push('DTSTART;VALUE=DATE:'+day,'DTEND;VALUE=DATE:'+icsDate(dk(addD(pd(spec.date),1))));
+  if(timed&&/^(habit|medicine)-/.test(spec.id)){lines.push('DURATION:PT1M','TRANSP:TRANSPARENT')}
+  if(spec.rule)lines.push('RRULE:'+spec.rule+(spec.until?';UNTIL='+icsDate(spec.until)+(timed?'T235959':''):''));
+  if(spec.location)lines.push('LOCATION:'+icsText(spec.location));
+  if(spec.body)lines.push('DESCRIPTION:'+icsText(spec.body));
+  if(spec.alarm)lines.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:'+CAL_TRIGGERS[spec.alarm],'DESCRIPTION:'+icsText(spec.name),'END:VALARM');
+  lines.push('END:VEVENT','END:VCALENDAR');return lines.map(icsFold).join('\r\n')+'\r\n'
+}
+function validCalendarLinks(links){
+  if(links===undefined)return true;
+  if(!Array.isArray(links))return false;
+  var keys=new Set();
+  function spec(s){
+    return validObject(s)&&typeof s.id==='string'&&/^[A-Za-z0-9_-]{1,170}$/.test(s.id)&&typeof s.name==='string'&&validDay(s.date)&&
+      (s.time===''||calTime(s.time))&&(s.end===''||calTime(s.end))&&(s.until===''||validDay(s.until))&&calValidAlarm(s.alarm)&&
+      typeof s.body==='string'&&typeof s.location==='string'&&typeof s.rule==='string'&&/^(?:|FREQ=(?:DAILY|WEEKLY|MONTHLY|YEARLY)(?:;[A-Z]+=[A-Z0-9,-]+)*)$/.test(s.rule)
+  }
+  return links.every(function(l){
+    if(!validObject(l)||!calSection(l.section)||!safeId(l.id)||typeof l.name!=='string'||typeof l.removing!=='boolean'||typeof l.opened!=='boolean'||keys.has(l.section+'|'+l.id))return false;
+    keys.add(l.section+'|'+l.id);
+    return ['copies','pending','target'].every(function(k){return Array.isArray(l[k])&&l[k].length<=12&&l[k].every(spec)&&new Set(l[k].map(function(s){return s.id})).size===l[k].length})&&(!l.removing||l.copies.length>0)&&(!l.opened||l.removing)
+  })
+}
+var calendarStatus='',calendarStatusSection='',calendarBusy=false;
+function calFind(k,id){return (HS.calendarLinks||[]).find(function(l){return l.section===k&&l.id===id})}
+function calSame(a,b){
+  // No needless updates for a medicine whose metadata changed without affecting
+  // its future schedule. Date is significant for actual event and recurrence anchors.
+  return JSON.stringify(a)===JSON.stringify(b)
+}
+// Called as part of the same local transaction as the record edit/deletion.
+function calStage(k,old,item,want){
+  if(!calSection(k)||demoMode)return null;
+  var id=(item||old).id,l=calFind(k,id);
+  var legacy=k==='Events'&&old&&!old.calendarKnown&&!l&&(want||!item);
+  if(item&&k==='Events'&&(!old||old.calendarKnown||want))item.calendarKnown=true;
+  if(!l&&!want&&!legacy)return null;
+  var target=item?calSpecs(k,item):[];
+  if(!l){
+    l={section:k,id:id,name:(item||old).name,copies:legacy?calEventSchedule(old):[],pending:[],target:[],removing:false,opened:false};
+    HS.calendarLinks=(HS.calendarLinks||[]).concat(l)
+  }
+  l.name=(item||old).name;
+  if(!calSame(l.target,target)||!item||legacy){
+    l.target=target;l.pending=target.slice();
+    if(l.copies.length){l.removing=true;l.opened=false}else{l.removing=false;l.opened=false}
+  }
+  if(!l.copies.length&&!l.pending.length){HS.calendarLinks=HS.calendarLinks.filter(function(x){return x!==l});return null}
+  return l.removing||l.pending.length?{section:k,id:id}:null
+}
+function calPanel(k){
+  if(demoMode||privacyHidden||hbad)return '';
+  var links=(HS.calendarLinks||[]).filter(function(l){return l.section===k&&(l.removing||l.pending.length)});
+  var result=calendarStatus&&calendarStatusSection===k?'<p class="hp" role="status">'+esc(calendarStatus)+'</p>':'';
+  if(!links.length)return result;
+  return result+'<div class="wc calendar-reminder-panel"><h3>Calendar reminders</h3>'+links.map(function(l){
+    var id=esc(l.id),s=l.removing?l.copies[0]:l.pending[0],remaining=l.removing?l.copies.length:l.pending.length;
+    return '<div class="calendar-transfer"><b>'+esc(l.name)+'</b><p class="hp">'+
+      (l.removing?'Remove the old Calendar '+(remaining===1?'copy':'copies')+' ('+remaining+' remaining). If Calendar offers Add instead of Remove, cancel: that copy is not present.':'Add '+remaining+' remaining Calendar '+(remaining===1?'copy':'copies')+'. '+(k==='Events'?'Select your usual calendar':'Select your Praxis Reminders calendar')+' and verify the alert before confirming.')+
+      (s&&s.time?' '+esc(f12(s.time))+'.':'')+'</p>'+
+      '<button type="button" class="bk" data-cal-action="open" data-cal-id="'+id+'">'+(l.removing?'Open Calendar to remove':'Open Calendar to add')+'</button>'+
+      (l.removing&&l.opened?'<button type="button" class="bk" data-cal-action="removed" data-cal-id="'+id+'">Removed / not present</button>':'')+'</div>'
+  }).join('')+'</div>'
+}
+function calItemControl(k,id){
+  if(demoMode||hbad||privacyHidden)return '';
+  var l=calFind(k,id);if(!l||l.removing||l.pending.length||!l.copies.length)return '';
+  return '<button type="button" class="hv calendar-reopen" data-cal-action="reopen" data-cal-id="'+esc(id)+'" aria-label="Open Calendar copy" title="Open Calendar copy">◷</button>'
+}
+async function calAdvance(job){
+  if(!job||demoMode||privacyHidden||view!==job.section||listEditorOpen)return;
+  var l=calFind(job.section,job.id);if(!l||calendarBusy)return;
+  var removing=l.removing,s=removing?l.copies[0]:l.pending[0];if(!s)return;
+  calendarBusy=true;
+  // After leaving Praxis we cannot verify what was added, removed or cancelled.
+  // Keep an exact copy of the UID for later reopening, and require an explicit
+  // user confirmation before dropping an old UID from the removal queue.
+  try{await openCalendarPayload(calFile(s),job.section,function(){
+    var live=calFind(job.section,job.id);if(live!==l||l.removing!==removing||(removing?l.copies[0]:l.pending[0])!==s)return false;
+    if(l.removing)l.opened=true;
+    else{l.copies.push(l.pending.shift());l.opened=false}
+    if(!hsave())return false;
+    calendarStatusSection=job.section;calendarStatus=l.removing?'Confirm removal in Calendar, then return here.':'Confirm Add in Calendar and verify the alert. Praxis cannot check whether it was added.';
+    render();return true
+  })}finally{calendarBusy=false}
+}
+function calAction(action,id){
+  if(demoMode||privacyHidden||hbad||calendarBusy||!calSection(view)||listEditorOpen)return;
+  var l=calFind(view,id);if(!l)return;
+  if(action==='open'){calAdvance({section:view,id:id});return}
+  if(action==='reopen'&&!l.removing&&!l.pending.length&&l.copies.length){
+    // For several slots choose an individual copy, not a bulk import that
+    // could behave differently in iOS.
+    var index=l.copies.length===1?0:Number(prompt('Which Calendar copy? '+l.copies.map(function(s,i){return (i+1)+': '+f12(s.time)}).join(' · '),'1'))-1;
+    if(index>=0&&index<l.copies.length)openCalendarPayload(calFile(l.copies[index]),view,()=>true);return
+  }
+  if(action==='removed'&&l.removing&&l.opened){
+    l.copies.shift();l.opened=false;
+    if(!l.copies.length)l.removing=false;
+    if(!l.copies.length&&!l.pending.length)HS.calendarLinks=HS.calendarLinks.filter(function(x){return x!==l});
+    if(hsave()){calendarStatusSection=view;calendarStatus=l.removing?'Open the next old Calendar copy.':l.pending.length?'Old copies cleared. Add the updated reminder.':'Calendar removal recorded.';render()}
+  }
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button[data-cal-action]');if(b?.dataset.calAction){e.preventDefault();calAction(b.dataset.calAction,b.dataset.calId)}
+});
+function calHabitFields(h){
+  if(!h.reminder)return '';
+  var slotFields=calHabitSlots(h).map(function(s){
+    if(h.time&&calHabitSlots(h).length===1)return '';
+    return '<label for="hcal-'+s.key+'">'+esc(s.label)+' · Calendar time</label><input type="time" id="hcal-'+s.key+'" data-hcal-time="'+s.key+'" value="'+esc(s.time)+'">'
+  }).join('');
+  var days=h.type==='weekly'&&!h.restrict?'<h3>Reminder weekdays</h3><div class="ch">'+WO.map(function(d){
+    return chb('calday',d,WDS[d],(h.calendarDays||[]).includes(d))
+  }).join('')+'</div>':'';
+  var month=h.type==='monthly'&&h.mMode==='week'&&h.mWd===null?'<label for="hcal-weekday">Reminder weekday</label><select id="hcal-weekday"><option value="">Choose weekday</option>'+WO.map(function(d){
+    return '<option value="'+d+'"'+(h.calendarWeekday===d?' selected':'')+'>'+WDS[d]+'</option>'
+  }).join('')+'</select>':'';
+  return slotFields+days+month+'<p class="hp">Calendar alerts repeat on fixed days even if you complete the habit early. Save the reminder, then confirm it in Apple Calendar.</p>'
+}
+function calMedFields(x){
+  return '<label for="med-cal-alert">Reminder</label><select id="med-cal-alert">'+calOptions(x.calendarReminder||'')+'</select>'+
+    (x.calendarReminder?((['weekly','monthly'].includes(x.kind)?x.slots.slice(0,1):x.slots).map(function(s,i){
+      return s.when==='exact'?'':'<label for="med-cal-time-'+i+'">Dose '+(i+1)+' · Calendar time</label><input type="time" id="med-cal-time-'+i+'" value="'+esc(x.calendarTimes?.[i]||'')+'">'
+    }).join('')+'<p class="hp">Calendar alerts use a private title (“Praxis · Medicine reminder”), without a medicine name or dose. Choose the times prescribed for you, then confirm each Calendar copy.</p>'):'')
+}
+
 
 function listEditor(k){
   if(k==='Medicine')return medEditor();
@@ -1044,7 +1284,7 @@ function listEditor(k){
     (k==='Notes'||k==='To-do'?'<label for="gb">Details</label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
     '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div>'+
-    (k==='Events'&&!demoMode&&x.status!=='cancelled'?'<button type="submit" class="add calendar-add" data-calendar-add>Save &amp; Add to Calendar</button><p class="event-hint calendar-copy-hint">Adds a separate Calendar copy. Later changes do not sync.</p>':'')+'</form></div>'
+    (k==='Events'&&!demoMode&&x.status!=='cancelled'?'<button type="submit" class="add calendar-add" data-calendar-add>'+(editing&&(calFind(k,x.id)||!x.calendarKnown)?'Save &amp; Update Calendar':'Save &amp; Add to Calendar')+'</button><p class="event-hint calendar-copy-hint">Calendar copies are separate. Confirm old-copy removal before adding an updated one.</p>':'')+'</form></div>'
 }
 function focusListScreen(id){
   var target=document.getElementById(id);
@@ -1062,7 +1302,7 @@ document.addEventListener('submit',function(e){
 function gact(a,i,addToCalendar){
  var p=(i||'').split('|'),k=p[0]||view;
  if(LK.indexOf(k)<0)return;
- var L=HS.lists[k];
+ var L=HS.lists[k],calJob=null;
  if(a==='mday'||a==='mback'||a==='mkind'||a==='mgoto'){
   if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
   syncMedDraft();
@@ -1079,7 +1319,7 @@ function gact(a,i,addToCalendar){
   if(k==='Medicine'&&record&&record.medPlans){medToggle(record,p[2]);return}
   if(record)record.done=!record.done
  }
- else if(a==='gd'){if(dar===p[1]){HS.lists[k]=L.filter(function(x){return x.id!==p[1]});dar=null}else{dar=p[1];render();return}}
+ else if(a==='gd'){if(dar===p[1]){var deleted=L.find(function(x){return x.id===p[1]});if(calSection(k)&&deleted)calJob=calStage(k,deleted,null,false);HS.lists[k]=L.filter(function(x){return x.id!==p[1]});dar=null}else{dar=p[1];render();return}}
  else if(a==='gnew'||a==='ge'){
   if(view!==k||listEditorOpen||(a==='ge'&&!L.some(function(x){return x.id===p[1]})))return;
   editListId=a==='ge'?p[1]:null;if(k==='Medicine')beginMedDraft(L.find(function(x){return x.id===editListId}));listEditorOpen=true;dar=null;renderAtTop();focusListScreen('list-editor-title');return
@@ -1103,6 +1343,7 @@ function gact(a,i,addToCalendar){
     else if(!item.time){listEditorError('Choose a start time or switch on All day.');t.focus();return}
     item.eventOptions={location:document.getElementById('event-location').value.trim(),repeat:repeat,
       until:repeat?until.value:'',end:allDay?'':end.value};
+     var reminder=document.getElementById('event-reminder').value;if(reminder)item.eventOptions.reminder=reminder;
     if(item.eventOptions.end&&!(new Date(item.date+'T'+item.eventOptions.end)>new Date(item.date+'T'+item.time))){
       listEditorError('Choose an end time after the start time on the same day.');end.focus();return
     }
@@ -1117,15 +1358,16 @@ function gact(a,i,addToCalendar){
      item.quantity=q.value.trim();
      item.purchaseType=purchaseType({purchaseType:document.getElementById('purchase-type').value})
    }
-  HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
+  if(k==='Events'){try{calJob=calStage(k,old,item,!!addToCalendar||!!item.eventOptions.reminder)}catch(e){listEditorError(e.message);return}}
+   HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
   if(!hsave()){listEditorError(storageIssue);return}
   editListId=null;listEditorOpen=false;
    if(k==='Events')eventCalendarMessage='';
    renderAtTop();focusSectionAdd();
-   if(k==='Events'&&addToCalendar&&!demoMode)openEventCalendar(item);
+   if(calJob)calAdvance(calJob);
    return
  }else return;
- hsave();render()
+ var saved=hsave();render();if(saved&&calJob)calAdvance(calJob)
 }
 function focusSectionAdd(){
   var button=document.querySelector?.('#app [data-a="gnew"]');
@@ -1202,7 +1444,7 @@ function beginMedDraft(x){
   medDraft={name:x?x.name:'',dose:p?p.dose:(x?[x.dose,x.frequency].filter(Boolean).join(' · '):''),
     kind:p?(p.kind==='weekdays'&&p.days.length===1&&p.slots.length===1?'weekly':p.kind):(x?'legacy':''),
     days:p?p.days.slice():[],weeklyDay:p&&p.days.length===1?p.days[0]:null,monthDay:p&&p.monthDay||null,start:p?p.start:dk(new Date()),end:p?p.end:'',
-    slots:p?p.slots.map(function(s){return Object.assign({},s)}):[{when:x&&x.time?'exact':'any',time:x&&x.time||''}]}
+    slots:p?p.slots.map(function(s){return Object.assign({},s)}):[{when:x&&x.time?'exact':'any',time:x&&x.time||''}],calendarReminder:x?.calendarReminder||'',calendarTimes:(x?.calendarTimes||[]).slice()}
 }
 function medOptions(values,chosen){
   return Object.keys(values).map(function(v){return '<option value="'+esc(v)+'"'+(v===chosen?' selected':'')+'>'+esc(values[v])+'</option>'}).join('')
@@ -1238,7 +1480,7 @@ function medEditor(){
     (single?x.slots.slice(0,1):x.slots).map(function(slot,i){return '<div class="med-slot"><label for="med-when-'+i+'">Dose '+(i+1)+' timing</label><select id="med-when-'+i+'" data-med-slot="'+i+'">'+medOptions(MED_TIMES,slot.when)+'</select>'+
       (slot.when==='exact'?'<label for="med-time-'+i+'">Time for dose '+(i+1)+'</label><input type="time" id="med-time-'+i+'" value="'+esc(slot.time)+'" required>':'')+'</div>'}).join('')+
     '<div class="med-dates"><div><label for="med-start">Start date</label><input type="date" id="med-start" value="'+esc(x.start)+'" required></div><div><label for="med-end">End date</label><input type="date" id="med-end" value="'+esc(x.end)+'"></div></div>'+
-    '<p class="hp">Times are for tracking in Praxis, not phone alerts.'+esc(editNote)+'</p>';
+    calMedFields(x)+'<p class="hp">'+esc(editNote)+'</p>';
   var title=editListId?'Edit medicine':'New medicine',subtitle=first?'Choose a schedule':review?'Review your medicine':'Schedule details';
   var steps='<div class="sg" aria-hidden="true">'+[1,2,3].map(function(n){return '<i'+(n<=medStep?' class="on"':'')+'></i>'}).join('')+'</div>';
   return listSectionStart('Medicine','list-editor med-editor')+'<header class="wt"><div><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>'+subtitle+'</p></div><span class="bd" aria-label="Step '+medStep+' of 3">'+medStep+' of 3</span></header>'+steps+
@@ -1256,6 +1498,8 @@ function medReview(x,old,editNote){
     schedule+=(single?x.slots.slice(0,1):x.slots).map(function(slot,i){return rvr('Dose '+(i+1)+' timing',medSlotText(slot))}).join('')+
       rvr('Start date',fmt(x.start))+rvr('End date',x.end?fmt(x.end):'No end date');
     if(x.kind==='monthly'&&x.monthDay>28)schedule+='<p class="hp">Months without day '+x.monthDay+' won’t have a scheduled dose.</p>';
+    schedule+=rvr('Reminder',x.calendarReminder||'No reminder set');
+    if(x.calendarReminder)schedule+=(single?x.slots.slice(0,1):x.slots).map(function(s,i){return rvr('Calendar alert '+(i+1),f12(s.when==='exact'?s.time:x.calendarTimes[i]))}).join('');
     if(editNote)schedule+='<p class="hp">'+esc(editNote.trim())+'</p>';
   }
   return '<div class="med-review">'+medReviewCard('Medicine details',1,details)+medReviewCard('Schedule',2,schedule)+'</div>'
@@ -1289,7 +1533,9 @@ function syncMedDraft(){
   else if(medStep===2&&medDraft.kind!=='legacy'){
     var month=get('med-month-day');if(month)medDraft.monthDay=Number(month.value)||null;
     medDraft.start=get('med-start').value;medDraft.end=get('med-end').value;
-    medDraft.slots.forEach(function(s,i){var t=get('med-time-'+i);if(t)s.time=t.value})
+    medDraft.slots.forEach(function(s,i){var t=get('med-time-'+i);if(t)s.time=t.value});
+    var al=get('med-cal-alert');if(al)medDraft.calendarReminder=al.value;
+    medDraft.calendarTimes=medDraft.slots.map(function(s,i){var t=get('med-cal-time-'+i);return t?t.value:medDraft.calendarTimes[i]||''})
   }
 }
 function redrawMed(id){
@@ -1314,6 +1560,11 @@ function medSubmit(){
     var slots=x.kind==='weekly'||x.kind==='monthly'?x.slots.slice(0,1):x.slots;
     if(!validDay(x.start)||(x.end&&(!validDay(x.end)||x.end<x.start))){listEditorError('End date cannot be before the start date.');return}
     if(slots.some(function(s){return s.when==='exact'&&!s.time})){listEditorError('Enter a time for every dose set to Specific time.');return}
+    if(x.calendarReminder&&!demoMode){
+      var rt=slots.map(function(s,i){return s.when==='exact'?s.time:x.calendarTimes[i]||''});
+      if(rt.some(function(t){return !calTime(t)})){listEditorError('Set an exact reminder time for each dose.');return}
+      if(new Set(rt).size!==rt.length){listEditorError('Choose different reminder times for each dose.');return}
+    }
     if(medStep===2){openMedStep(3);return}
     var now=dk(new Date()),plans=item.medPlans||[],prev=plans[plans.length-1];
     var plan={effective:now,start:x.start,end:x.end,kind:x.kind==='weekly'?'weekdays':x.kind,
@@ -1327,14 +1578,18 @@ function medSubmit(){
       item.medPlans=plans.filter(function(p){return p.effective<plan.effective}).concat(plan)
     }
   }
+  if(x.kind!=='legacy'&&x.calendarReminder){item.calendarReminder=x.calendarReminder;item.calendarTimes=x.calendarTimes.slice(0,['weekly','monthly'].includes(x.kind)?1:x.slots.length)}else{delete item.calendarReminder;delete item.calendarTimes}
+  var job;
+  try{job=calStage('Medicine',old,item,!!item.calendarReminder)}catch(e){listEditorError(e.message);return}
   var lists=Object.assign({},HS.lists,{Medicine:old?L.map(function(r){return r.id===item.id?item:r}):L.concat(item)});
   if(!writeState(Object.assign({},HS,{lists:lists}),false)){listEditorError(storageIssue);return}
-  editListId=null;listEditorOpen=false;medDraft=null;medLogMessage='';renderAtTop();focusSectionAdd()
+  editListId=null;listEditorOpen=false;medDraft=null;medLogMessage='';renderAtTop();focusSectionAdd();if(job)calAdvance(job)
 }
 document.addEventListener('change',function(e){
   if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
   var t=e.target,id=t.id;
-  if(id==='med-month-day'){syncMedDraft();document.querySelector('.med-summary').textContent=medDraftSummary(medDraft)}
+  if(id==='med-cal-alert'){syncMedDraft();redrawMed(id)}
+  else if(id==='med-month-day'){syncMedDraft();document.querySelector('.med-summary').textContent=medDraftSummary(medDraft)}
   else if(id==='med-count'){
     syncMedDraft();
     while(medDraft.slots.length<Number(t.value))medDraft.slots.push({when:'any',time:''});
@@ -1428,11 +1683,14 @@ document.addEventListener('click',function(e){var t=e.target.closest('button');i
   if(a!=='hdel'&&a!=='gd'&&dar)dar=null;
   if(view==='wiz')wact(a,i);else if(view==='Habits')act(a,i,t.dataset.s);else if(LK.indexOf(view)>-1){if(a!=='ga')gact(a,i)}else if(view==='Settings')settingsAct(a);else if(view==='Becoming')reviewAct(a);else if(view==='home'){if(a==='ht')act('homeTick',i);else gact(a,i)}});
 document.addEventListener('change',function(e){if(e.target.id==='restore'&&e.target.files&&e.target.files[0]){var file=e.target.files[0];e.target.value='';restoreBackup(file)}});
+document.addEventListener('change',function(e){
+  if(view==='wiz'&&dr&&e.target.id==='wr'){dr.reminder=e.target.value;render()}else if(view==='wiz'&&dr&&e.target.id==='wt'&&dr.reminder){dr.time=e.target.value;render()}
+});
 document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   if(id==='hsq'){hq=x.value;document.getElementById('hl').innerHTML=hlist();return}
   if(id==='fc'||id==='ft'||id==='fs'){hf[id==='fc'?'c':id==='ft'?'t':'s']=x.value;render();return}
   if(!h)return;
-  if(id==='wn')h.name=x.value;else if(id==='wcat')h.cat=x.value;else if(id==='wt')h.time=x.value;else if(id==='ws')h.start=x.value;else if(id==='we')h.end=x.value;else if(id==='wr')h.reminder=x.value;else if(id==='wd')h.iDate=x.value;
+  if(id==='wn')h.name=x.value;else if(id==='wcat')h.cat=x.value;else if(id==='wt')h.time=x.value;else if(id==='ws')h.start=x.value;else if(id==='we')h.end=x.value;else if(id==='wr')h.reminder=x.value;else if(x.dataset.hcalTime!==undefined){h.calendarTimes=h.calendarTimes||{};h.calendarTimes[x.dataset.hcalTime]=x.value}else if(id==='hcal-weekday')h.calendarWeekday=x.value===''?null:+x.value;else if(id==='wd')h.iDate=x.value;
   else if(id==='wev')h.every=parseInt(x.value,10)||0;else if(id==='wmd')h.mDate=+x.value;else if(id==='wu'){h.unit=x.value;render()}});
 
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
