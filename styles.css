@@ -1089,3 +1089,11 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 @media (forced-colors:active) {
   #app select:focus {outline-color:Highlight}
 }
+
+/* A longer shopping title must fit narrow phones; the tile height stays unchanged. */
+#app .groceries-card .hd h2 {min-width:0;overflow-wrap:anywhere}
+#app > .sv[data-section="Groceries"] .section-header h1 {min-width:0;overflow-wrap:anywhere}
+#app > .list-editor #purchase-type {
+  box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:44px;
+  border-left-color:var(--section-edge);box-shadow:none;
+}

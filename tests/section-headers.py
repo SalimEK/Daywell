@@ -22,7 +22,7 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':w,'height':932})
   for section,label in [('Habits','Today · 2/5'),('To-do','Done · 1/5'),('Events','Passed ·'),('Medicine','Taken · 0/1'),('Groceries','Bought · 0/5'),('Notes','3 notes')]:
    page.locator('.fit .hd[data-go="'+section+'"]').click()
-   title=page.get_by_role('heading',name=section,exact=True)
+   title=page.get_by_role('heading',name="Groceries/Other Purchases" if section=="Groceries" else section,exact=True)
    title.wait_for()
    assert title.evaluate('(e)=>[getComputedStyle(e).color,getComputedStyle(e).fontSize]')==['rgb(22, 37, 74)','22px']
    if section in ('Habits','To-do','Events','Medicine'):

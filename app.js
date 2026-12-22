@@ -6,6 +6,15 @@ var SEC={
  Groceries:{c:'#D9F5F8',a:'#14B8C8',d:'#0A6F7B',h:'rgba(20,184,200,.2)',i:'<path d="M3 10h18l-2 9H5z"/><path d="M8 10l3-6M16 10l-3-6"/>'},
  Notes:{c:'#ECE6FD',a:'#8B67F0',d:'#5B3FC4',h:'rgba(139,103,240,.2)',i:'<rect x="5" y="4" width="12" height="16" rx="2"/><path d="M9 9h4M9 13h3M15 18l5-5"/>'}
 };
+var PURCHASE_TYPES=['Supermarket','Pharmacy','Pet Stores','Household & Hardware','Personal Care & Beauty','Clothing & Accessories','Electronics','Books & Stationery','Other'];
+function sectionTitle(k){return k==='Groceries'?'Groceries/Other Purchases':k}
+function purchaseType(x){return PURCHASE_TYPES.includes(x.purchaseType)?x.purchaseType:'Other'}
+function purchaseTypeFields(x,editing){
+  var value=editing?purchaseType(x):PURCHASE_TYPES[0];
+  return '<label for="purchase-type">Type</label><select id="purchase-type">'+PURCHASE_TYPES.map(function(type){
+    return '<option value="'+esc(type)+'"'+(type===value?' selected':'')+'>'+esc(type)+'</option>'
+  }).join('')+'</select>'
+}
 var D={Habits:[], 'To-do':[], Events:[], Medicine:[], Groceries:[], Notes:[]};
 var today=mid(new Date()),sel=today,view='home',medHidden=true;
 // Only the launch preference is persisted. Demo has its own in-memory store.
@@ -116,7 +125,7 @@ function wide(k,isT){
   if(privacyHidden)inner='<div class="home-tail '+(k==='Groceries'?'chips':'nl')+'"><div class="empty">Hidden</div></div>';
   else if(k==='Groceries'){var items=HS.lists[k].filter(function(x){return !x.done});n=items.length;inner='<div class="chips home-tail" id="l-Groceries">'+items.map(function(x){return '<button class="chip" data-a="gt" data-i="Groceries|'+esc(x.id)+'">'+esc(x.name)+'</button>'}).join('')+'</div>'}
   else inner='<div class="nl home-tail" id="l-Notes">'+D[k].map(function(x){return '<div class="row"><span>'+esc(x)+'</span></div>'}).join('')+'</div>';
-  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd"'+(privacyHidden?' disabled':' data-go="'+k+'"')+'>'+svg(k)+'<h2>'+k+'</h2>'+(privacyHidden?'':'<b>'+n+'</b>')+'</button>'+inner+'<div class="ft wide-ft"><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div></section>'
+  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd"'+(privacyHidden?' disabled':' data-go="'+k+'"')+'>'+svg(k)+'<h2>'+esc(sectionTitle(k))+'</h2>'+(privacyHidden?'':'<b>'+n+'</b>')+'</button>'+inner+'<div class="ft wide-ft"><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div></section>'
 }
 function progress(isT){
   if(!isT)return [0,0];var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
@@ -305,6 +314,7 @@ function addSampleItems(){
       var item={id:'praxis-sample-'+group[1]+'-'+i,name:name,done:k==='To-do'&&i===3};
       if(k==='Events'){item.date=day;item.time=['09:00','11:15','14:30','18:00','20:00'][i]}
       if(k==='Medicine')item.body='Sample item only. Not a medication.';
+      if(k==='Groceries')item.purchaseType='Supermarket';
       add(candidate.lists[k],item);
     });
   });
@@ -549,7 +559,7 @@ function validState(d) {
     return hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
   })&&LK.every(function(k){
     return Object.prototype.hasOwnProperty.call(d.lists,k)&&Array.isArray(d.lists[k])&&uniqueIds(d.lists[k],function(x){
-      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||validMedRecord(x))&&(k!=='Events'||validEventOptions(x))
+      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||validMedRecord(x))&&(k!=='Events'||validEventOptions(x))&&(k!=='Groceries'||optionalText(x,'purchaseType'))
     })
   })&&Object.keys(d.log).every(function(id){
     return safeId(id)&&validObject(d.log[id])&&Object.keys(d.log[id]).every(function(day){
@@ -862,7 +872,7 @@ function groupRow(k,x,state){
   var series=k==='Events'&&!!x.eventOptions?.repeat;
   var time=x.time?f12(x.time):k==='Events'&&x.date?'All day':'';
   if(k==='Events'&&x.time&&x.eventOptions?.end)time+=' – '+f12(x.eventOptions.end);
-  var detail=[date,time,k==='Events'?x.eventOptions?.location:'',series?eventRepeatLabel(x.eventOptions.repeat):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.medLabel,x.quantity].filter(Boolean).join(' · ');
+  var detail=[date,time,k==='Events'?x.eventOptions?.location:'',series?eventRepeatLabel(x.eventOptions.repeat):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.medLabel,x.quantity,k==='Groceries'&&state==='completed'?purchaseType(x):''].filter(Boolean).join(' · ');
   return '<div class="gr" data-state="'+state+'">'+indicator+
     '<div class="hm"><b>'+esc(x.name)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div>'+
     (toggle&&done&&!locked?'<button type="button" class="un list-undo" data-a="gt" data-i="'+toggleKey+'" aria-label="Undo '+label+'">Undo</button>':'')+
@@ -888,12 +898,16 @@ function gv(k){
     else if(state==='inactive'||state==='cancelled')other.push(x);
     else open.push(x)
   });
-  var groups=listGroup(k,heading,'open',open,k==='Events'?'No upcoming events for this day.':'Nothing pending.')+
-    listGroup(k,'Completed','completed',completed,'Nothing completed yet.');
+  var openGroups=k==='Groceries'?PURCHASE_TYPES.map(function(type){
+    var items=open.filter(function(x){return purchaseType(x)===type});
+    return items.length?listGroup(k,type,'open',items,''):''
+  }).join(''):listGroup(k,heading,'open',open,k==='Events'?'No upcoming events for this day.':'Nothing pending.');
+  if(!openGroups)openGroups=listGroup(k,heading,'open',[],'Nothing pending.');
+  var groups=openGroups+listGroup(k,'Completed','completed',completed,'Nothing completed yet.');
   if(k==='Medicine'&&medOther(ds).length)groups+=listGroup(k,'Another day','another-day',medOther(ds),'');
   if(later.length)groups+=listGroup(k,'Upcoming tasks','upcoming',later,'');
   if(other.length)groups+=listGroup(k,k==='Events'?'Cancelled':'Inactive',k==='Events'?'cancelled':'inactive',other,'');
-  return listSectionStart(k)+sectionHeader(k,subtitle,listSectionProgress(k,f,now))+(isDT(k)||k==='Medicine'?dpanel():'')+(k==='Medicine'&&medLogMessage?'<p class="ms" role="alert">'+esc(medLogMessage)+'</p>':'')+
+  return listSectionStart(k)+sectionHeader(sectionTitle(k),subtitle,listSectionProgress(k,f,now))+(isDT(k)||k==='Medicine'?dpanel():'')+(k==='Medicine'&&medLogMessage?'<p class="ms" role="alert">'+esc(medLogMessage)+'</p>':'')+
     '<div class="list-groups">'+groups+'</div><button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
 }
 // Re-check the visible schedule as time passes or the app returns from the background.
@@ -955,12 +969,12 @@ function listEditor(k){
   var editing=editListId?HS.lists[k].find(function(x){return x.id===editListId}):null;
   var x=editing||{},title=k==='Events'&&x.eventOptions?.repeat?'Edit event series':listEditorTitle(k),nameLabel=k==='Notes'?'Title':'Name';
   return listSectionStart(k,'list-editor')+
-    '<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>'+esc(k)+'</p></header>'+
+    '<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>'+esc(sectionTitle(k))+'</p></header>'+
     '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
     '<label for="gn">'+nameLabel+'</label><input id="gn" maxlength="80" required placeholder="'+nameLabel+'" value="'+esc(x.name||'')+'">'+
     (k==='Events'?eventEditorFields(x,editing,x.body):isDT(k)?'<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'">':'')+
     (k==='To-do'?'<label for="gt">Time</label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
-    (k==='Groceries'?'<label for="gq">Quantity</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
+    (k==='Groceries'?purchaseTypeFields(x,editing)+'<label for="gq">Quantity</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
     (k==='Notes'||k==='To-do'?'<label for="gb">Details</label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
     '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div></form></div>'
@@ -1032,7 +1046,10 @@ function gact(a,i){
   if(k==='To-do'&&item.time&&!validDay(item.date)){
     listEditorError('Choose a date if you set a time for this task.');dt.focus();return
   }
-  if(q&&k==='Groceries')item.quantity=q.value.trim();
+  if(q&&k==='Groceries'){
+     item.quantity=q.value.trim();
+     item.purchaseType=purchaseType({purchaseType:document.getElementById('purchase-type').value})
+   }
   HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
   if(!hsave()){listEditorError(storageIssue);return}
   editListId=null;listEditorOpen=false;renderAtTop();focusSectionAdd();return
