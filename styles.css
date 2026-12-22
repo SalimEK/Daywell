@@ -1097,3 +1097,7 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;min-height:44px;
   border-left-color:var(--section-edge);box-shadow:none;
 }
+
+/* Keep the ordinary save action and the optional calendar handoff distinct. */
+#app > .list-editor .calendar-add {width:100%;min-height:44px;margin:10px 0 0}
+#app > .list-editor .calendar-copy-hint {text-align:center;margin:5px 0 0}

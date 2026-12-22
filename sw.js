@@ -2,7 +2,7 @@
 
 // A complete, coherent release stays active until all old Praxis windows close.
 // Match these versioned asset URLs to index.html.
-const RELEASE = '69';
+const RELEASE = '70';
 const scope = new URL(self.registration.scope);
 const asset = path => new URL(path, scope).href;
 // Keep the original cache prefix so this release can retire the previous cache.
@@ -10,8 +10,8 @@ const PREFIX = 'daywell-shell:' + scope.href + ':';
 const CACHE = PREFIX + RELEASE;
 const HOME = asset('./');
 const INDEX = asset('./index.html');
-const CSS = asset('./styles.css?v=63');
-const APP = asset('./app.js?v=50');
+const CSS = asset('./styles.css?v=64');
+const APP = asset('./app.js?v=51');
 const ASSETS = new Set([CSS, APP, asset('./manifest.webmanifest'), asset('./assets/praxis-wordmark.ttf'),
   asset('./assets/praxis-circle-mark.svg'), asset('./assets/praxis-circle-icon-180.png'), asset('./assets/praxis-circle-icon-192.png'), asset('./assets/praxis-circle-icon-512.png')]);
 
@@ -22,7 +22,7 @@ self.addEventListener('install', event => {
       await cache.addAll([HOME, INDEX, ...ASSETS].map(url => new Request(url, { cache: 'reload' })));
       for (const url of [HOME, INDEX]) {
         const html = await (await cache.match(url)).text();
-        if (!html.includes('./styles.css?v=63') || !html.includes('./app.js?v=50')) {
+        if (!html.includes('./styles.css?v=64') || !html.includes('./app.js?v=51')) {
           throw new Error('Praxis release has not finished propagating.');
         }
       }
@@ -49,6 +49,21 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const current = new URL(request.url);
   const path = current.origin + current.pathname;
+  // Serve a calendar export from device-local Cache Storage only. The opaque URL
+  // contains no appointment details and is never fetched from the host.
+  const relative = current.pathname.startsWith(scope.pathname) ? current.pathname.slice(scope.pathname.length) : '';
+  if (current.origin === scope.origin && /^praxis-calendar-[0-9a-f-]{36}\.ics$/.test(relative)) {
+    event.respondWith((async () => {
+      try {
+        const local = await caches.open('praxis-calendar-local-v1');
+        const response = await local.match(request.url);
+        if (response && Number(response.headers.get('X-Praxis-Expires')) > Date.now()) return response;
+        if (response) await local.delete(request.url);
+      } catch (_) {}
+      return new Response('Calendar file unavailable. Return to Praxis and try again.', {status:404,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
+    })());
+    return;
+  }
   if (request.mode === 'navigate' && (path === HOME || path === INDEX)) {
     event.respondWith((async () => {
       try {

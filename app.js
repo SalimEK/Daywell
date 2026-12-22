@@ -907,7 +907,7 @@ function gv(k){
   if(k==='Medicine'&&medOther(ds).length)groups+=listGroup(k,'Another day','another-day',medOther(ds),'');
   if(later.length)groups+=listGroup(k,'Upcoming tasks','upcoming',later,'');
   if(other.length)groups+=listGroup(k,k==='Events'?'Cancelled':'Inactive',k==='Events'?'cancelled':'inactive',other,'');
-  return listSectionStart(k)+sectionHeader(sectionTitle(k),subtitle,listSectionProgress(k,f,now))+(isDT(k)||k==='Medicine'?dpanel():'')+(k==='Medicine'&&medLogMessage?'<p class="ms" role="alert">'+esc(medLogMessage)+'</p>':'')+
+  return listSectionStart(k)+sectionHeader(sectionTitle(k),subtitle,listSectionProgress(k,f,now))+(isDT(k)||k==='Medicine'?dpanel():'')+(k==='Medicine'&&medLogMessage?'<p class="ms" role="alert">'+esc(medLogMessage)+'</p>':'')+(k==='Events'&&eventCalendarMessage?'<p class="ms" role="status">'+esc(eventCalendarMessage)+'</p>':'')+
     '<div class="list-groups">'+groups+'</div><button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
 }
 // Re-check the visible schedule as time passes or the app returns from the background.
@@ -964,6 +964,72 @@ document.addEventListener('change',function(e){
     document.getElementById('event-until').disabled=!t.value
   }
 });
+/* Calendar handoff: a private, short-lived file served entirely by this app's worker. */
+var eventCalendarMessage='';
+var CALENDAR_CACHE='praxis-calendar-local-v1';
+function icsText(value){
+  return String(value||'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,')
+}
+function icsFold(line){
+  var bytes=0,out='',encoder=new TextEncoder();
+  for(var ch of line){
+    var n=encoder.encode(ch).length;
+    if(bytes+n>75){out+='\r\n ';bytes=1}
+    out+=ch;bytes+=n
+  }
+  return out
+}
+function icsDate(day){return day.replace(/-/g,'')}
+function icsTime(time){return time.slice(0,8).replace(/:/g,'').padEnd(6,'0')}
+function eventCalendarFile(item){
+  var o=item.eventOptions||{},day=icsDate(item.date),timed=!!item.time;
+  var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Praxis//Events//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+    'UID:praxis-'+item.id+'@praxis.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'),
+    'SUMMARY:'+icsText(item.name)];
+  if(timed){
+    lines.push('DTSTART:'+day+'T'+icsTime(item.time));
+    if(o.end)lines.push('DTEND:'+day+'T'+icsTime(o.end))
+  }else{
+    lines.push('DTSTART;VALUE=DATE:'+day,'DTEND;VALUE=DATE:'+icsDate(dk(addD(pd(item.date),1))))
+  }
+  if(o.location)lines.push('LOCATION:'+icsText(o.location));
+  if(item.body)lines.push('DESCRIPTION:'+icsText(item.body));
+  if(['daily','weekly','monthly','yearly'].includes(o.repeat)){
+    lines.push('RRULE:FREQ='+o.repeat.toUpperCase()+(o.until?';UNTIL='+icsDate(o.until)+(timed?'T235959':''):''))
+  }
+  lines.push('END:VEVENT','END:VCALENDAR');
+  return lines.map(icsFold).join('\r\n')+'\r\n'
+}
+async function purgeCalendarExports(){
+  if(typeof caches==='undefined')return;
+  try{
+    var cache=await caches.open(CALENDAR_CACHE),keys=await cache.keys();
+    await Promise.all(keys.map(async function(key){
+      var response=await cache.match(key);
+      if(!response||!(Number(response.headers.get('X-Praxis-Expires'))>Date.now()))await cache.delete(key)
+    }))
+  }catch(ignore){}
+}
+async function openEventCalendar(item){
+  // Do not hand off sample records, hidden records, or failed saves.
+  if(demoMode||privacyHidden||view!=='Events')return;
+  try{
+    if(!navigator.serviceWorker?.controller||typeof caches==='undefined'||!crypto.randomUUID)throw Error('Unavailable');
+    await purgeCalendarExports();
+    var url=new URL('./praxis-calendar-'+crypto.randomUUID()+'.ics',location.href);
+    var cache=await caches.open(CALENDAR_CACHE);
+    await cache.put(url.href,new Response(eventCalendarFile(item),{headers:{
+      'Content-Type':'text/calendar; charset=utf-8','Cache-Control':'no-store','X-Praxis-Expires':String(Date.now()+15*60000)
+    }}));
+    // Never put appointment content in the URL, and never send it over the network.
+    if(view!=='Events'||listEditorOpen||privacyHidden){await cache.delete(url.href);return}
+    location.href=url.href
+  }catch(e){
+    eventCalendarMessage='Saved in Praxis. Calendar could not open. Reopen Praxis online and try Save & Add to Calendar from Edit.';
+    if(view==='Events'&&!listEditorOpen&&!privacyHidden)render()
+  }
+}
+
 function listEditor(k){
   if(k==='Medicine')return medEditor();
   var editing=editListId?HS.lists[k].find(function(x){return x.id===editListId}):null;
@@ -977,7 +1043,8 @@ function listEditor(k){
     (k==='Groceries'?purchaseTypeFields(x,editing)+'<label for="gq">Quantity</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
     (k==='Notes'||k==='To-do'?'<label for="gb">Details</label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
-    '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div></form></div>'
+    '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div>'+
+    (k==='Events'&&!demoMode&&x.status!=='cancelled'?'<button type="submit" class="add calendar-add" data-calendar-add>Save &amp; Add to Calendar</button><p class="event-hint calendar-copy-hint">Adds a separate Calendar copy. Later changes do not sync.</p>':'')+'</form></div>'
 }
 function focusListScreen(id){
   var target=document.getElementById(id);
@@ -990,9 +1057,9 @@ function listEditorError(message){
 document.addEventListener('submit',function(e){
   if(e.target.id!=='list-editor-form')return;
   e.preventDefault();
-  if(listEditorOpen)gact('ga',view)
+  if(listEditorOpen)gact('ga',view,!!e.submitter?.hasAttribute('data-calendar-add'))
 });
-function gact(a,i){
+function gact(a,i,addToCalendar){
  var p=(i||'').split('|'),k=p[0]||view;
  if(LK.indexOf(k)<0)return;
  var L=HS.lists[k];
@@ -1052,7 +1119,11 @@ function gact(a,i){
    }
   HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
   if(!hsave()){listEditorError(storageIssue);return}
-  editListId=null;listEditorOpen=false;renderAtTop();focusSectionAdd();return
+  editListId=null;listEditorOpen=false;
+   if(k==='Events')eventCalendarMessage='';
+   renderAtTop();focusSectionAdd();
+   if(k==='Events'&&addToCalendar&&!demoMode)openEventCalendar(item);
+   return
  }else return;
  hsave();render()
 }
@@ -1374,6 +1445,6 @@ if(typeof window.setTimeout==='function'){
   document.addEventListener('visibilitychange',refreshEventClock);
   window.addEventListener('pageshow',refreshEventClock)
 }
-if(!demoMode)checkStorageProtection();
+if(!demoMode){checkStorageProtection();purgeCalendarExports()}
 
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(function(){})})}
