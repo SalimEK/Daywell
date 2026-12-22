@@ -160,7 +160,7 @@ function placeholder(k){
  if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
    '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div>'+praxisTourSettings()+'</div>';
  return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+praxisTourSettings()+
-   (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div>'+lookupSettings()+calCleanupSettings()+'</div>')
+   (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div>'+lookupSettings()+calCleanupSettings()+'</div>')
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -278,13 +278,9 @@ async function checkStorageProtection(){
     setStorageMode(await manager.persist()?'On':'Off');
   }catch(e){setStorageMode('Could not check')}
 }
-var sampleStatus='';
-function sampleSettings(){
-  return '<h3>Sample items</h3><p class="hp">Add examples to all six Home cards. Existing records stay as they are. Sample events are dated today.</p>'+
-    '<button type="button" class="settings-action" data-a="add-samples"'+(hbad?' disabled':'')+'>Add sample items</button>'+
-    '<p class="hp" role="status">'+esc(sampleStatus||(hbad?'Sample items are unavailable in recovery mode.':''))+'</p>';
-}
+// Sample records exist exclusively in the isolated demo store.
 function addSampleItems(){
+  if(!demoMode)return;
   var candidate=JSON.parse(JSON.stringify(HS)), day=dk(new Date()), added=0;
   function add(records,item){
     var name=item.name.trim().toLowerCase();
@@ -314,11 +310,7 @@ function addSampleItems(){
       add(candidate.lists[k],item);
     });
   });
-  if(!added)sampleStatus='The sample items or matching entries are already here.';
-  else if(writeState(candidate,false)){
-    today=mid(new Date());sel=today;
-    sampleStatus=added+' sample '+(added===1?'item':'items')+' added. Go to Home to see them.';
-  }else sampleStatus=storageIssue;
+  if(added&&writeState(candidate,false)){today=mid(new Date());sel=today}
   render();
 }
 /* User-maintained dropdown lists. Presets are protected; record history stays intact. */
@@ -452,7 +444,7 @@ function settingsAct(a){
     render();document.querySelector('[data-a="'+a+'"]')?.focus({preventScroll:true});return
   }
   if(privacyHidden)return;
-  if(a==='add-samples')addSampleItems();else if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);}
+  if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);}
 
 var homeListWasScrollable=new WeakMap();
 function refreshHomeOverflow(){
@@ -2852,7 +2844,7 @@ document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
   else if(id==='wev')h.every=parseInt(x.value,10)||0;else if(id==='wmd')h.mDate=+x.value;else if(id==='wu'){h.unit=x.value;render()}});
 
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
-if(demoMode){addSampleItems();sampleStatus=''}else render();
+if(demoMode)addSampleItems();else render();
 window.__praxisStarted=true;
 maybePraxisTour();
 if(typeof window.setTimeout==='function'){
