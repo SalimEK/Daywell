@@ -1155,7 +1155,8 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .med-next-day{font-size:25px;font-weight:650;min-width:32px;min-height:36px;color:var(--section-dark)}
 
 /* To-do extensions, confined to the To-do section/editor. */
-#app .todo-filters { margin:12px 0; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:8px; }
+#app .todo-filters { margin:12px 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#app .todo-filters #todo-search { grid-column:1/-1; }
 #app .todo-filters :is(input,select) { width:100%; min-width:0; box-sizing:border-box; border:1px solid var(--ln); border-left:2px solid var(--section-accent); border-radius:12px; padding:10px 8px; background:#fff; color:var(--tx); font:inherit; }
 #app .todo-filters :is(input,select):focus { outline:1px solid var(--section-accent); }
 #app .todo-row .todo-priority { font-weight:600; color:var(--section-accent); }

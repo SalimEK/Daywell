@@ -581,7 +581,7 @@ function validState(d) {
       return validDay(day)&&Array.isArray(xs)&&xs.every(function(x){return ['skip','x','done'].includes(x)||slots.includes(x)})
     })
   });
-  if(!ok||!validPurchaseTypes(d.purchaseCustomTypes)||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
+  if(!ok||!validPurchaseTypes(d.purchaseCustomTypes)||!validTodoCategories(d.taskCategories)||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
   return d
 }
 function prepareBackup(p){
@@ -929,7 +929,24 @@ function eventNext(x,day){
 }
 function visibleMedicine(x){return x.status!=='archived'&&x.status!=='inactive'&&x.status!=='paused'}
 /* To-do: fixed recurrence, independent occurrence logs and local checklists. */
-var todoSearch='',todoFilter='';
+var todoSearch='',todoFilter='',todoPriorityFilter='';
+function todoDefaultCategories(){return ['Family','Finance','Fitness','Health','Home','Personal','Pets','Shopping','Work','Other']}
+function todoCleanCategory(s){return String(s||'').trim().replace(/\s+/g,' ')}
+function todoCategoryKey(s){return todoCleanCategory(s).normalize('NFKC').toLowerCase()}
+function validTodoCategories(xs){
+  if(xs===undefined)return true;
+  if(!Array.isArray(xs)||xs.length>200)return false;
+  var seen=new Set(todoDefaultCategories().map(todoCategoryKey));
+  return xs.every(function(c){
+    if(typeof c!=='string'||!c||c.length>80||todoCleanCategory(c)!==c||seen.has(todoCategoryKey(c)))return false;
+    seen.add(todoCategoryKey(c));return true
+  })
+}
+function todoPriorityChoices(){return [['','None'],['low','Low'],['medium','Medium'],['high','High']]}
+function todoCategoryChoice(c){var key=todoCategoryKey(c);return key?'cat:'+key:''}
+function todoCategoryLabel(c){var key=todoCategoryKey(c);return todoCategories().find(function(v){return todoCategoryKey(v)===key})||todoCleanCategory(c)}
+function todoCategoryOptions(){return todoCategories().map(function(c){return [todoCategoryChoice(c),c]})}
+
 function validTodoRecord(x){
   if(x.taskPriority!==undefined&&!['','low','medium','high'].includes(x.taskPriority))return false;
   if(x.taskCategory!==undefined&&typeof x.taskCategory!=='string')return false;
@@ -1038,13 +1055,13 @@ function todoChecklist(o){
 }
 var todoOpenChecklists=new Set();
 function todoRow(o,state){
-  var x=o.record,key=esc(todoKey(o)),priority=x.taskPriority||'',label=esc(x.name),detail=[o.date?todoDateLabel(o.date):'',x.time?f12(x.time):'',todoRepeatLabel(x.taskRepeat),x.taskCategory||''].filter(Boolean).join(' · ');
+  var x=o.record,key=esc(todoKey(o)),priority=x.taskPriority||'',label=esc(x.name),detail=[o.date?todoDateLabel(o.date):'',x.time?f12(x.time):'',todoRepeatLabel(x.taskRepeat),todoCategoryLabel(x.taskCategory)].filter(Boolean).join(' · ');
   return '<div class="gr todo-row" data-state="'+(o.done?'completed':state==='upcoming'?'upcoming':'open')+'"><button type="button" class="gk'+(o.done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+label+'" aria-pressed="'+o.done+'">'+(o.done?checkedCircle():'')+'</button><div class="hm"><b>'+label+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(priority?'<span class="todo-priority" data-priority="'+priority+'">'+esc(priority[0].toUpperCase()+priority.slice(1))+' priority</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+(o.done?'<span>'+(o.completedOn?'Completed '+esc(todoDateLabel(o.completedOn)):'Completion date not recorded')+'</span>':'')+todoChecklist(o)+'</div>'+
     (o.done?'<button type="button" class="un list-undo" data-a="gt" data-i="'+key+'" aria-label="Undo '+label+'">Undo</button>':'')+'<button type="button" class="hv" data-a="ge" data-i="'+esc('To-do|'+x.id)+'" aria-label="'+(x.taskRepeat?'Edit series':'Edit')+'">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+esc('To-do|'+x.id)+'" aria-label="'+(x.taskRepeat?'Delete series':'Delete')+'">'+(dar===x.id?(x.taskRepeat?'Delete series':'Confirm'):'×')+'</button></div>'
 }
 function todoMatches(o){
   var x=o.record,q=todoSearch.trim().toLowerCase();
-  return (!todoFilter||(x.taskCategory||'')===todoFilter)&&(!q||[x.name,x.body,x.taskCategory].concat((x.taskChecklist||[]).map(function(s){return s.name})).some(function(s){return String(s||'').toLowerCase().includes(q)}))
+  return (!todoFilter||(todoFilter==='none'?!todoCategoryChoice(x.taskCategory):todoCategoryChoice(x.taskCategory)===todoFilter))&&(!todoPriorityFilter||(x.taskPriority||'none')===todoPriorityFilter)&&(!q||[x.name,x.body,x.taskCategory].concat((x.taskChecklist||[]).map(function(s){return s.name})).some(function(s){return String(s||'').toLowerCase().includes(q)}))
 }
 function todoGroupHTML(g){
   var day=dk(sel);
@@ -1053,22 +1070,32 @@ function todoGroupHTML(g){
   }).join('')
 }
 function todoCategories(){
-  return Array.from(new Set(HS.lists['To-do'].map(function(x){return x.taskCategory||''}).filter(Boolean))).sort()
+  var seen=new Set(),categories=[];
+  todoDefaultCategories().concat(HS.taskCategories||[],HS.lists['To-do'].map(function(x){return x.taskCategory||''})).forEach(function(c){
+    c=todoCleanCategory(c);var key=todoCategoryKey(c);
+    if(c&&!seen.has(key)){seen.add(key);categories.push(c)}
+  });
+  return categories.sort(function(a,b){return a.localeCompare(b)})
 }
 function todoView(){
   var day=dk(sel),g=todoGroups(day),rows=todoHomeEntries(day);
-  if(todoFilter&&!todoCategories().includes(todoFilter))todoFilter='';
+  var choices=todoCategoryOptions();
+  if(todoFilter&&todoFilter!=='none'&&!choices.some(function(c){return c[0]===todoFilter}))todoFilter='';
   return listSectionStart('To-do','todo-page')+sectionHeader(sectionTitle('To-do'),'Your tasks',sectionProgress('Done',rows.filter(function(o){return o.done}).length,rows.length))+dpanel()+
-    '<div class="sr todo-filters"><input type="search" id="todo-search" aria-label="Search tasks" placeholder="Search tasks" value="'+esc(todoSearch)+'"><select id="todo-filter" aria-label="Filter category"><option value="">All categories</option>'+todoCategories().map(function(c){return '<option'+(todoFilter===c?' selected':'')+' value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'</select></div><div class="list-groups" id="todo-groups">'+todoGroupHTML(g)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="To-do">+ Add task</button></div>'
+    '<div class="sr todo-filters"><input type="search" id="todo-search" aria-label="Search tasks" placeholder="Search tasks" value="'+esc(todoSearch)+'">'+
+    todoSelect('todo-filter',[['','All categories'],['none','No category']].concat(choices),todoFilter,'Filter category')+
+    todoSelect('todo-priority-filter',[['','All priorities'],['none','No priority']].concat(todoPriorityChoices().slice(1)),todoPriorityFilter,'Filter priority')+
+    '</div><div class="list-groups" id="todo-groups">'+todoGroupHTML(g)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="To-do">+ Add task</button></div>'
 }
-function todoSelect(id,choices,value){return '<select id="'+id+'">'+choices.map(function(c){return '<option value="'+esc(c[0])+'"'+(c[0]===value?' selected':'')+'>'+esc(c[1])+'</option>'}).join('')+'</select>'}
+function todoSelect(id,choices,value,label){return '<select id="'+id+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+choices.map(function(c){return '<option value="'+esc(c[0])+'"'+(c[0]===value?' selected':'')+'>'+esc(c[1])+'</option>'}).join('')+'</select>'}
 function todoEditor(){
   var old=editListId?HS.lists['To-do'].find(function(x){return x.id===editListId}):null,x=old||{},r=x.taskRepeat;
   var title=listEditorTitle('To-do');
   return listSectionStart('To-do','list-editor todo-editor')+'<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>To-do</p></header><form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
     '<label for="gn">Name</label><input id="gn" maxlength="80" required placeholder="Name" value="'+esc(x.name||'')+'"><label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(old?x.date||'':dk(sel))+'"><label for="gt">Time</label><input id="gt" type="time" value="'+esc(x.time||'')+'">'+
-    '<label for="todo-priority">Priority</label>'+todoSelect('todo-priority',[['','None'],['low','Low'],['medium','Medium'],['high','High']],x.taskPriority||'')+
-    '<label for="todo-category">Category</label><input id="todo-category" maxlength="80" list="todo-categories" placeholder="e.g. Home, Work" value="'+esc(x.taskCategory||'')+'"><datalist id="todo-categories">'+todoCategories().map(function(c){return '<option value="'+esc(c)+'"></option>'}).join('')+'</datalist>'+
+    '<label for="todo-priority">Priority</label>'+todoSelect('todo-priority',todoPriorityChoices(),x.taskPriority||'')+
+    '<label for="todo-category">Category</label>'+todoSelect('todo-category',[['','No category']].concat(todoCategoryOptions(),[['new','+ New category']]),todoCategoryChoice(x.taskCategory))+
+    '<div id="todo-new-category-fields" hidden><label for="todo-new-category">New category name</label><input id="todo-new-category" maxlength="80" placeholder="Category name" disabled><p class="hp">Existing category names are reused automatically.</p></div>'+
     '<label for="todo-repeat">Repeat</label>'+todoSelect('todo-repeat',[['','Never'],['days','Days'],['weeks','Weeks'],['months','Months'],['years','Years']],r?r.unit:'')+
     '<div id="todo-repeat-fields"'+(r?'':' hidden')+'><label for="todo-every">Repeat every</label><input id="todo-every" type="number" min="1" max="365" step="1" value="'+(r?r.every:1)+'"'+(r?'':' disabled')+'><label for="todo-until">Repeat until</label><input id="todo-until" type="date" value="'+esc(r?r.until:'')+'"'+(r?'':' disabled')+'><p class="hp">Fixed schedule from the task date. Monthly and yearly repeats skip dates that do not exist. Leave the end date blank to repeat indefinitely.</p></div>'+
     '<label for="gb">Details</label><textarea id="gb" rows="2">'+esc(x.body||'')+'</textarea><label for="todo-steps">Checklist</label><textarea id="todo-steps" rows="3" placeholder="One step per line">'+esc((x.taskChecklist||[]).map(function(s){return s.name}).join('\n'))+'</textarea></div>'+
@@ -1084,8 +1111,22 @@ function todoSave(){
   if(unit&&until&&(!validDay(until)||until<date)){listEditorError('Choose a repeat end date on or after the task date.');return}
   var names=val('todo-steps').split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean);
   if(names.length>100){listEditorError('Use up to 100 checklist steps.');return}
+  var category=val('todo-category'),newCategory=null,chosen='';
+  if(category==='new'){
+    chosen=todoCleanCategory(val('todo-new-category'));
+    if(!chosen||chosen.length>80){listEditorError('Enter a category name.');return}
+    var canonical=todoCategories().find(function(c){return todoCategoryKey(c)===todoCategoryKey(chosen)});
+    if(canonical)chosen=canonical;
+    else{
+      newCategory=(HS.taskCategories||[]).concat(chosen);
+      if(!validTodoCategories(newCategory)){listEditorError('Choose an existing category or enter a unique new category.');return}
+    }
+  }else if(category){
+    chosen=todoCategories().find(function(c){return todoCategoryChoice(c)===category});
+    if(!chosen){listEditorError('Choose a valid category.');return}
+  }
   var previous=(old&&old.taskChecklist||[]).slice(),steps=names.map(function(name){var i=previous.findIndex(function(s){return s.name===name});return i>=0?previous.splice(i,1)[0]:{id:uid(),name:name}});
-  var item=Object.assign({},old||{id:uid(),done:false},{name:n,date:date,time:time,body:val('gb').trim(),taskPriority:val('todo-priority'),taskCategory:val('todo-category').trim(),taskRepeat:unit?{unit:unit,every:every,until:until}:null,taskChecklist:steps});
+  var item=Object.assign({},old||{id:uid(),done:false},{name:n,date:date,time:time,body:val('gb').trim(),taskPriority:val('todo-priority'),taskCategory:chosen,taskRepeat:unit?{unit:unit,every:every,until:until}:null,taskChecklist:steps});
   // When changing a one-off completed task into a series, keep its completion
   // linked to its original scheduled day, rather than completing all repeats.
   if(unit&&old&&!old.taskRepeat&&old.done){
@@ -1101,6 +1142,7 @@ function todoSave(){
   }
   if(!unit&&old&&old.taskRepeat){item.done=false;delete item.completedOn}
   if(!validTodoRecord(item)){listEditorError('Check the task details.');return}
+  if(newCategory)HS.taskCategories=newCategory;
   HS.lists['To-do']=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
   if(!hsave()){listEditorError(storageIssue);return}
   editListId=null;listEditorOpen=false;renderAtTop();focusSectionAdd()
@@ -1122,7 +1164,14 @@ document.addEventListener('input',function(e){
 });
 document.addEventListener('change',function(e){
   var t=e.target;
-  if(t.id==='todo-filter'){todoFilter=t.value;document.getElementById('todo-groups').innerHTML=todoGroupHTML(todoGroups(dk(sel)));return}
+  if(t.id==='todo-filter'||t.id==='todo-priority-filter'){
+    if(t.id==='todo-filter')todoFilter=t.value;else todoPriorityFilter=t.value;
+    document.getElementById('todo-groups').innerHTML=todoGroupHTML(todoGroups(dk(sel)));return
+  }
+  if(t.id==='todo-category'){
+    var fields=document.getElementById('todo-new-category-fields'),input=document.getElementById('todo-new-category');
+    fields.hidden=t.value!=='new';input.disabled=fields.hidden;return
+  }
   if(t.id==='todo-repeat'){var f=document.getElementById('todo-repeat-fields');f.hidden=!t.value;document.getElementById('todo-every').disabled=!t.value;document.getElementById('todo-until').disabled=!t.value;return}
   if(!t.dataset.todoStep)return;
   var p=t.dataset.todoStep.split('|'),x=HS.lists['To-do'].find(function(v){return v.id===p[1]});
