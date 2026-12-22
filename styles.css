@@ -1371,3 +1371,23 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .b-tone-goals{--tone:#738bb2}.b-page .b-intro{padding:15px 16px}.b-page .b-intro h2{font-size:23px;margin:5px 0}.b-page .b-intro p{font-size:14px}
 .b-page .b-tile{min-height:110px;padding:10px 12px;gap:4px}.b-page .b-tile .b-icon{display:flex;align-items:center;height:24px}.b-page .b-tile small{margin-top:3px}.b-page .b-tile strong{font-size:14px}.b-page .b-tile span:not(.b-icon){font-size:12px}
 @media(max-width:360px){.b-page .b-tile{padding:9px 8px}.b-page .b-intro h2{font-size:21px}}
+
+/* A distinct second destination, before the six organiser cards. */
+#app.fit .becoming-launch{
+  width:100%;flex:none;display:flex;align-items:center;gap:10px;min-height:51px;
+  margin:0 0 10px;padding:7px 12px;text-align:left;
+  background:linear-gradient(115deg,#244b51 0%,#3b6969 74%,#507d79 100%);
+  border:1px solid #c6b685;border-top:2px solid #dec99c;border-radius:14px;
+  color:#fff8e9;box-shadow:0 4px 10px rgba(33,65,73,.16);cursor:pointer;
+}
+#app.fit .becoming-launch-icon{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:50%;border:1px solid #c7b681;background:rgba(255,249,228,.08);color:#f1ddb0}
+#app.fit .becoming-launch-text{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:1px}
+#app.fit .becoming-launch-text strong{font:600 17px/1.1 "Praxis Wordmark",Georgia,serif;letter-spacing:.2px;color:#fff6df}
+#app.fit .becoming-launch-text small{font-size:11px;line-height:1.2;color:#e2ece7;white-space:normal}
+#app.fit .becoming-launch-arrow{display:grid;place-items:center;font:400 28px/1 sans-serif;color:#f1ddb0;flex:none}
+#app.fit .becoming-launch:focus-visible{outline:2px solid #2e6c72;outline-offset:3px}
+#app.fit .becoming-launch:disabled{cursor:default;opacity:.85}
+#app.fit.wide-view .becoming-launch{margin-bottom:16px;min-height:67px}
+#app.fit > .dp{margin-bottom:9px}
+#app.fit > .dp::after{display:none}
+@media(max-width:360px){#app.fit .becoming-launch{margin-bottom:8px;padding:7px 10px;gap:8px}}
