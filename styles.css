@@ -1290,3 +1290,9 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > [data-section="Groceries"] .purchase-filters > :is(input,select) {
   width:100%;min-width:0;max-width:100%;margin:0;
 }
+
+/* Search is the first shopping control; the labelled type filter is last. */
+#app > [data-section="Groceries"] .purchase-search-row {margin:0 0 10px}
+#app > [data-section="Groceries"] .purchase-search-row > input {display:block;width:100%;min-width:0;box-sizing:border-box;margin:0}
+#app > [data-section="Groceries"] .purchase-filters {gap:5px}
+#app > [data-section="Groceries"] .purchase-filters label {font-size:13px;font-weight:650;color:var(--section-dark);margin:0}

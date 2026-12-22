@@ -1414,10 +1414,10 @@ function purchaseGroupHtml(){
 function groceriesView(){
   if(purchaseFilter&&!purchaseTypes().includes(purchaseFilter))purchaseFilter='';
   return listSectionStart('Groceries')+sectionHeader(sectionTitle('Groceries'),'Your shopping list',listSectionProgress('Groceries',HS.lists.Groceries,new Date()))+
-    '<div class="wc purchase-tools"><form id="purchase-quick-form" class="purchase-inline"><input id="purchase-quick" aria-label="Quick add item" placeholder="Quick add item" maxlength="120" required><input id="purchase-qty" aria-label="Quick add quantity" placeholder="Qty" maxlength="60"><button class="purchase-button" type="submit">Add</button></form>'+
+    '<div class="wc purchase-tools"><div class="purchase-search-row"><input id="purchase-search" type="search" aria-label="Search purchases" placeholder="Search purchases" value="'+esc(purchaseQuery)+'"></div><form id="purchase-quick-form" class="purchase-inline"><input id="purchase-quick" aria-label="Quick add item" placeholder="Quick add item" maxlength="120" required><input id="purchase-qty" aria-label="Quick add quantity" placeholder="Qty" maxlength="60"><button class="purchase-button" type="submit">Add</button></form>'+
     '<p class="hp purchase-quantity-hint">Enter a quantity or type e.g. 4 socks, 2 kg apples.</p><div id="purchase-suggestions">'+purchaseSuggestionHtml('')+'</div>'+
     '<details><summary>Add several items</summary><form id="purchase-batch-form"><label for="purchase-batch">One item per line</label><textarea id="purchase-batch" rows="3" required placeholder="2 milk&#10;1 bread&#10;4 socks"></textarea><button class="purchase-button" type="submit">Add items</button></form></details>'+
-    '<div class="purchase-inline purchase-filters"><input id="purchase-search" type="search" aria-label="Search purchases" placeholder="Search purchases" value="'+esc(purchaseQuery)+'"><select id="purchase-filter" aria-label="Filter purchase type">'+purchaseTypeOptions(purchaseFilter,true)+'</select></div>'+
+    '<div class="purchase-inline purchase-filters"><label for="purchase-filter">Purchase type · Filter / Quick Add</label><select id="purchase-filter" aria-label="Filter purchase type">'+purchaseTypeOptions(purchaseFilter,true)+'</select></div>'+
     '<p id="purchase-message" class="purchase-message" role="status">'+esc(purchaseMessage)+'</p></div>'+
     '<div id="purchase-groups" class="list-groups">'+purchaseGroupHtml()+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Groceries">+ Add item</button></div>'
 }

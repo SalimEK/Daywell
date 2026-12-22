@@ -15,6 +15,9 @@ with sync_playwright() as p:
             search=page.locator('#purchase-search')
             dropdown=page.locator('#purchase-filter')
             expect(search).to_be_visible()
+            expect(page.locator('label[for="purchase-filter"]')).to_contain_text('Purchase type')
+            positions=[x.bounding_box()['y'] for x in (search,page.locator('#purchase-quick'),page.locator('summary').filter(has_text='Add several'),dropdown)]
+            assert positions==sorted(positions) and len(set(positions))==4,positions
             assert search.bounding_box()['width']>width*0.7,search.bounding_box()
             assert dropdown.bounding_box()['width']>width*0.7,dropdown.bounding_box()
             assert page.locator('#purchase-quick').bounding_box()['width']>=100
