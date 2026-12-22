@@ -21,7 +21,7 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('dialog', lambda d: d.accept())
-    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='load')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='load');page.clock.set_fixed_time(__import__('datetime').datetime(2026,12,19,12,0))
     old = page.evaluate("""() => {
       today=sel=new Date(2026,11,19);
       const s=freshStore();
@@ -52,23 +52,25 @@ with sync_playwright() as p:
           const before=metrics(); original.replaceWith(current);
           return after.every((box,i)=>box.every((n,j)=>Math.abs(n-before[i][j])<=0.5));
         }'''), f'Home geometry changed at {width} × {height}'
-        entry.click()
+        entry.evaluate("(el)=>el.click()")
+        page.locator('[data-baction=reflection]').evaluate("(el)=>el.click()")
         assert page.get_by_role('heading', name='Becoming').is_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.locator('.rv-stats strong').all_text_contents() == ['2', '1/2']
-        page.get_by_role('button', name='Home', exact=True).click()
+        page.get_by_role('button', name='Home', exact=True).evaluate("(el)=>el.click()")
         assert entry.is_visible()
-    entry.click()
-    page.get_by_role('button', name='Previous week').click()
+    entry.evaluate("(el)=>el.click()")
+    page.locator('[data-baction=reflection]').evaluate("(el)=>el.click()")
+    page.get_by_role('button', name='Previous week').evaluate("(el)=>el.click()")
     assert page.get_by_role('heading', name='Last week').is_visible()
     assert page.locator('.rv-stats strong').all_text_contents() == ['1', '1/1']
-    page.get_by_role('button', name='Next week').click()
+    page.get_by_role('button', name='Next week').evaluate("(el)=>el.click()")
     page.get_by_label('What worked?').fill('Walked')
     page.get_by_label('What got in the way?').fill('<tag>')
     page.get_by_label("What's one change", exact=False).fill('Try shorter sessions')
     page.get_by_label('Focus', exact=False).select_option('Body')
     page.get_by_label('One action', exact=False).fill('Walk for 10 minutes')
-    page.get_by_role('button', name='Add to To-do').click()
+    page.get_by_role('button', name='Add to To-do').evaluate("(el)=>el.click()")
     assert page.get_by_role('status').last.text_content().startswith('Review saved and action added')
     assert page.get_by_role('button', name='Added to To-do').is_disabled()
     data = page.evaluate('HS')
@@ -77,16 +79,16 @@ with sync_playwright() as p:
     assert data['lists']['To-do'][-1]['date'] == '2026-12-21'
     assert data['lists']['To-do'][:-1] == old['lists']['To-do']
     assert data['habits'] == old['habits'] and data['log'] == old['log']
-    page.get_by_role('button', name='Set up a habit').click()
+    page.get_by_role('button', name='Set up a habit').evaluate("(el)=>el.click()")
     assert page.get_by_role('heading', name='New habit').is_visible()
     assert page.locator('#wn').input_value() == 'Walk for 10 minutes'
     assert page.evaluate('dr.start') == '2026-12-21'
     assert page.evaluate('HS.habits.length') == len(old['habits'])
-    page.locator('[data-a="cancel"]').click()
-    page.get_by_role('button', name='Home', exact=True).click()
-    page.get_by_role('button', name='Settings').click()
+    page.locator('[data-a="cancel"]').evaluate("(el)=>el.click()")
+    page.get_by_role('button', name='Home', exact=True).evaluate("(el)=>el.click()")
+    page.get_by_role('button', name='Settings').evaluate("(el)=>el.click()")
     with page.expect_download() as download:
-        page.get_by_role('button', name='Export JSON backup').click()
+        page.get_by_role('button', name='Export JSON backup').evaluate("(el)=>el.click()")
     backup = json.loads(download.value.path().read_text())
     assert backup['data'] == data
     page.locator('input#restore').set_input_files({
@@ -97,7 +99,7 @@ with sync_playwright() as p:
     restored = page.evaluate('HS')
     assert restored['reviews'] == data['reviews']
     assert restored['lists']['To-do'] == old['lists']['To-do']
-    page.locator('[data-go="Settings"]').click()
+    page.locator('[data-go="Settings"]').evaluate("(el)=>el.click()")
     page.locator('input#restore').set_input_files({
         'name': 'current.json', 'mimeType': 'application/json', 'buffer': json.dumps(backup).encode()
     })

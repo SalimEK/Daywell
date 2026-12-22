@@ -1,3 +1,1981 @@
+/* BEGIN GENERATED BECOMING MODULES: edit becoming/*.js, then run node scripts/bundle-becoming.cjs */
+/* Becoming: module registry and integrated personal-growth dashboard.
+   Loaded before app.js; all persisted records live in the existing Praxis store. */
+var BECOMING_MODULES=Object.create(null);
+var B_KEYS=['meditation','fitness','nutrition','wellbeing','development','relationships','cognition'];
+var bPage='dashboard',bStates=Object.create(null),bMessage='',bJourneyId='',bInsightPeriod=7;
+function bEmpty(){return {version:1,disabled:[],records:{},journeys:[],habitLinks:{},credits:{},suppressed:{}}}
+function bData(){return HS.becoming||bEmpty()}
+function bCopy(){return JSON.parse(JSON.stringify(bData()))}
+function bNow(){return dk(new Date())}
+function bModuleName(k){return BECOMING_MODULES[k]?.title||k}
+function bRecords(k){return bData().records[k]||[]}
+function bSessions(k){return bRecords(k).filter(bIsActivity)}
+function bIsActivity(r){return ['session','checkin','intake','meal','water','practice','entry','reflection','gratitude','kindness','experience','reading','learning','activity','workout','cardio','Meditation','Breathing','Stoic reflection','Buddhist-inspired'].includes(r.kind)}
+function bButton(label,action,extra=''){var cls='b-btn';extra=extra.replace(/class="([^"]*)"/g,(_,v)=>{cls+=' '+v;return ''});return '<button type="button" class="'+esc(cls)+'" data-baction="'+esc(action)+'" '+extra+'>'+esc(label)+'</button>'}
+function bCard(title,html){return '<section class="b-card"><h2>'+esc(title)+'</h2>'+html+'</section>'}
+function bField(label,id,type,value,attrs=''){return '<label for="'+esc(id)+'">'+esc(label)+'</label><input id="'+esc(id)+'" type="'+esc(type)+'" value="'+esc(value??'')+'" '+attrs+'>'}
+function bValue(id){return document.getElementById(id)?.value||''}
+function bNotice(text){bMessage=String(text);var el=document.querySelector('.b-status');if(el)el.textContent=bMessage}
+function bRefresh(){render()}
+function bLeave(){if(bPage==='reflection'&&typeof leaveReview==='function'&&!leaveReview())return false;var m=BECOMING_MODULES[bPage];if(m?.leave)m.leave(bAPI(bPage));return true}
+function bGo(page){if(!bLeave())return;bPage=page;bMessage='';renderAtTop()}
+function bReset(){updateLiveDate();bPage='dashboard';bMessage='';bJourneyId=''}
+function bWrite(data,log){var next=Object.assign({},HS,{becoming:data});if(log)next.log=log;if(!writeState(next,false)){bNotice(storageIssue||'Could not save.');return false}return true}
+function bEligible(h,day){if(!h||h.status!=='active'||day>bNow()||!validDay(day)||!['daily','weekly','weekdays'].includes(h.type)||h.slots?.length>1)return false;return due(h,pd(day))}
+function bReconcileCredit(data,logs,k,old,record){
+  // Only a new, explicitly linked completed session may check a habit.
+  // Multiple sessions on one day share one credit; never overwrite manual/skip/undo.
+  if(old?.habitCredit){
+    var key=old.habitCredit,credit=data.credits[key];
+    if(credit){
+      credit.sources=credit.sources.filter(s=>s!==old.id);
+      if(!credit.sources.length){
+        var l=logs[credit.habitId]?.[credit.day];
+        if(l&&l.length===1&&l[0]==='x')delete logs[credit.habitId][credit.day];
+        delete data.credits[key];
+      }
+    }
+  }
+  if(!record||!(record.kind==='session'||k==='meditation'&&bIsActivity(record)))return;
+  var hid=data.habitLinks[k],h=HS.habits.find(h=>h.id===hid);
+  if(!hid||!h||h.status!=='active'||record.date>bNow())return;
+  var key=hid+'|'+record.date,credit=data.credits[key];if(data.suppressed?.[key])return;
+  if(credit){credit.sources=Array.from(new Set(credit.sources.concat(record.id)));record.habitCredit=key;return}
+  if(!bEligible(h,record.date)||old&&old.date===record.date)return;
+  var prior=logs[hid]?.[record.date];if(prior?.length)return;
+  logs[hid]=logs[hid]||{};logs[hid][record.date]=['x'];data.credits[key]={habitId:hid,day:record.date,sources:[record.id]};record.habitCredit=key;
+}
+function bSave(k,record){
+  var data=bCopy(),list=data.records[k]||[],r;
+  try{r=JSON.parse(JSON.stringify(record))}catch(e){bNotice('Invalid record.');return false}
+  r.id=r.id||uid();r.date=r.date||bNow();
+  var old=list.find(x=>x.id===r.id),logs=JSON.parse(JSON.stringify(HS.log));
+  if(old?.habitCredit&&old.date===r.date&&(old.kind===r.kind||k==='meditation')&&data.credits[old.habitCredit]){r.habitCredit=old.habitCredit}
+  else {delete r.habitCredit;bReconcileCredit(data,logs,k,old,r)}
+  data.records[k]=old?list.map(x=>x.id===r.id?r:x):list.concat(r);
+  if(!bWrite(data,logs))return false;bMessage='Saved on this device.';render();return true;
+}
+function bRemove(k,id){
+  var data=bCopy(),list=data.records[k]||[],old=list.find(x=>x.id===id);if(!old)return false;
+  if(!confirm('Delete this entry from your Becoming history?'))return false;
+  var logs=JSON.parse(JSON.stringify(HS.log));bReconcileCredit(data,logs,k,old,null);
+  data.records[k]=list.filter(x=>x.id!==id);if(!bWrite(data,logs))return false;bMessage='Entry deleted.';render();return true;
+}
+function bForgetCredit(h,day){
+  // Manual habit decisions override earlier automatic session credits permanently.
+  var data=HS.becoming,key=h.id+'|'+day;if(!data?.credits?.[key])return;
+  delete data.credits[key];(data.suppressed||(data.suppressed={}))[key]=true;Object.values(data.records).forEach(records=>records.forEach(r=>{if(r.habitCredit===key)delete r.habitCredit}));
+}
+function bAPI(k){
+  return {records:()=>bRecords(k),save:r=>bSave(k,r),remove:id=>bRemove(k,id),refresh:bRefresh,
+    state:bStates[k]||(bStates[k]={}),escape:esc,today:bNow,card:bCard,button:bButton,field:bField,value:bValue,notice:bNotice};
+}
+function bOpt(value,label,selected){return '<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(label)+'</option>'}
+function bRange(period){return dk(addD(pd(bNow()),-(period-1)))}
+function bWindow(j,o){
+  var start=j.start,end=j.end,now=bNow();if(o.period==='weekly'){var week=dk(mw(pd(now))),last=dk(addD(pd(week),6));start=start>week?start:week;end=end<last?end:last}
+  return [start,end<now?end:now]
+}
+function bObjective(j,o){
+  var range=bWindow(j,o),start=range[0],end=range[1],value=0,detail='',disconnected=false;
+  if(o.source==='habit'){
+    var h=HS.habits.find(x=>x.id===o.link);
+    if(!h){detail='Linked habit was deleted';disconnected=true}
+    else {detail=h.name+(h.status==='active'?'':' · '+h.status);value=Object.entries(HS.log[h.id]||{}).filter(([d,l])=>d>=start&&d<=end&&Array.isArray(l)&&l.length&&l[0]!=='skip'&&(h.type!=='daily'||h.slots.length<2||h.slots.every(slot=>l.includes(slot)))).length}
+  }else if(o.source==='task'){
+    var t=HS.lists['To-do'].find(x=>x.id===o.link);
+    if(!t){detail='Linked task was deleted';disconnected=true}
+    else{detail=t.name;if(t.taskRepeat)value=Object.entries(t.taskCompletions||{}).filter(([d,actual])=>(actual||d)>=start&&(actual||d)<=end).length;else {var d=t.completedOn||t.date;value=t.done&&d&&d>=start&&d<=end?1:0}}
+  }else if(o.source==='manual'){value=o.done?1:0;detail='Milestone'}
+  else {
+    var rows=bSessions(o.source).filter(r=>r.date>=start&&r.date<=end);
+    value=o.metric==='minutes'?rows.reduce((n,r)=>n+(Number.isFinite(+r.minutes)?Math.max(0,+r.minutes):0),0):o.metric==='days'?new Set(rows.map(r=>r.date)).size:rows.length;
+    detail=bModuleName(o.source)+(bData().disabled.includes(o.source)?' · hidden':'');
+  }
+  return {value:Math.round(value*10)/10,detail,disconnected};
+}
+function bJourneyCard(j,compact){
+  var objs=j.objectives||[],reached=objs.filter(o=>bObjective(j,o).value>=o.target).length;
+  return '<article class="b-journey"><div class="b-row"><div><h3>'+esc(j.title)+'</h3><p class="b-muted">'+esc(j.start)+' – '+esc(j.end)+(j.archived?' · Archived':'')+'</p></div><span class="b-pill">'+reached+'/'+objs.length+' targets</span></div>'+
+    (compact?'':(j.why?'<p>'+esc(j.why)+'</p>':'')+objs.map(o=>{var p=bObjective(j,o);return '<div class="b-objective"><div class="b-row"><strong>'+esc(o.title)+'</strong><span>'+p.value+'/'+o.target+'</span></div><div class="b-track"><i style="width:'+Math.min(100,100*p.value/o.target)+'%"></i></div><p class="b-muted">'+esc(p.detail)+' · '+(o.period==='weekly'?'this week':'whole journey')+'</p>'+(o.source==='manual'?bButton(o.done?'Undo milestone':'Complete milestone','goal-toggle','data-j="'+esc(j.id)+'" data-o="'+esc(o.id)+'"'):'')+bButton('Edit target','goal-objective','data-j="'+esc(j.id)+'" data-o="'+esc(o.id)+'"')+'</div>'}).join(''))+
+    (compact?bButton('Open journey','goal-open','data-j="'+esc(j.id)+'"'):'')+'</article>'
+}
+function bIcon(k){
+  var paths={meditation:'<circle cx="12" cy="7" r="2.2"/><path d="M7 13c2-4 8-4 10 0M5 16c3-1 5 0 7 3 2-3 4-4 7-3M7 19h10"/>',fitness:'<path d="M2 9v6M5 6v12M8 12h8M16 6v12M19 9v6"/>',nutrition:'<path d="M12 8c-5-4-10-1-9 4 1 7 6 10 9 7 3 3 8 0 9-7 1-5-4-8-9-4zM12 8c0-3 2-5 5-5M12 7c-2-2-3-3-5-3"/>',wellbeing:'<path d="M3 12h4l2-4 3 9 2-5h7M12 21C4 17 1 11 4 7c2-3 6-3 8 0 2-3 6-3 8 0 3 4 0 10-8 14z"/>',development:'<path d="M12 5v15M12 6C8 3 4 4 3 5v13c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 1z"/>',relationships:'<path d="M12 20 4 13C-1 7 7 2 12 8c5-6 13-1 8 5z"/><path d="M7 12h2m6 0h2"/>',cognition:'<path d="M12 4c-5-4-9 1-7 5-4 4-1 9 3 9 0 4 4 4 4 1V4zm0 0c5-4 9 1 7 5 4 4 1 9-3 9 0 4-4 4-4 1M5 9c3-1 5 1 5 3m9-3c-3-1-5 1-5 3"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3m-4 0h4v4"/>'};
+  return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[k]+'</svg>'
+}
+function bDashboard(){
+  var cfg=bData(),active=cfg.journeys.filter(j=>!j.archived),check=bRecords('wellbeing').some(r=>r.kind==='checkin'&&r.date===bNow());
+  var todayCount=B_KEYS.reduce((n,k)=>n+bSessions(k).filter(r=>r.date===bNow()).length,0);
+  var prompts='<div class="b-intro"><span class="b-eyebrow">LIVE DELIBERATELY</span><h2>Become who you choose to be.</h2><p>Small actions. Meaningful progress.</p></div>';
+  var todayContent='<p>'+todayCount+' growth '+(todayCount===1?'activity':'activities')+' logged today.</p><div class="b-actions">'+(!cfg.disabled.includes('wellbeing')?bButton(check?'Review daily check-in':'Daily check-in','open-wellbeing'):'')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div>';
+  var brief={meditation:'Calm & awareness',fitness:'Strength & movement',nutrition:'Food & hydration',wellbeing:'Sleep, energy & health',development:'Learning & wisdom',relationships:'Connection & purpose',cognition:'Reasoning, memory & focus'};
+  var tiles=B_KEYS.filter(k=>!cfg.disabled.includes(k)&&BECOMING_MODULES[k]).map(k=>{var m=BECOMING_MODULES[k],n=bSessions(k).filter(x=>x.date>=bRange(7)&&x.date<=bNow()).length;return '<button type="button" class="b-tile b-tone-'+k+'" data-baction="open-'+k+'"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(m.title)+'</strong><span>'+brief[k]+'</span><small>'+n+' '+(n===1?'activity':'activities')+' · 7 days</small></button>'}).join('')+'<button type="button" class="b-tile b-tone-goals" data-baction="journeys"><span class="b-icon">'+bIcon('goals')+'</span><strong>Goals & Journeys</strong><span>Direction & progress</span><small>'+active.length+' active</small></button>';
+  return prompts+bCard('Today',todayContent)+'<h2 class="b-section-title">My Growth</h2><div class="b-grid">'+tiles+'</div>'+
+    bCard('My Journeys',active.slice(0,3).map(j=>bJourneyCard(j,true)).join('')+(active.length?'':'<p class="b-muted">Choose a direction, then connect the actions that move you towards it.</p>')+bButton('View goals & journeys','journeys'))+
+    bCard('Insights','<p class="b-muted">See how your practices and wellbeing evolve over time.</p>'+bButton('View trends','insights'))+
+    bCard('Reflection','<p class="b-muted">Look back. Choose what comes next.</p>'+bButton('Weekly reflection','reflection'))+
+    bButton('Personalise Becoming','personalise');
+}
+function bJourneyForm(j){
+  var duration=j?Math.round((pd(j.end)-pd(j.start))/86400000)+1:30;
+  return bCard(j?'Edit journey':'New journey',
+    bField('Journey name','b-j-title','text',j?.title,'maxlength="120" placeholder="A stronger, calmer me"')+
+    '<label for="b-j-why">Why does this matter?</label><textarea id="b-j-why" maxlength="1200" rows="3">'+esc(j?.why||'')+'</textarea>'+
+    bField('Start date','b-j-start','date',j?.start||bNow())+bField('Duration (days)','b-j-duration','number',duration,'min="1" max="3650" step="1"')+
+    '<p class="b-muted">Choose a 7, 30 or 90-day journey, or your own duration.</p><div class="b-actions">'+[7,30,90].map(n=>bButton(n+' days','duration','data-n="'+n+'"')).join('')+'</div>'+
+    '<div class="b-actions">'+bButton('Save journey','journey-save','data-j="'+esc(j?.id||'')+'"')+bButton('Cancel','journeys')+'</div>');
+}
+function bObjectiveForm(j,o){
+  var source=o?.source||'manual';
+  var sources=[['manual','Personal milestone'],['habit','Existing habit'],['task','Existing To-do'],...B_KEYS.map(k=>[k,bModuleName(k)])];
+  var opts=source==='habit'?HS.habits.map(h=>[h.id,h.name+' · '+h.status]):source==='task'?HS.lists['To-do'].map(t=>[t.id,t.name]):[];
+  return bCard(o?'Edit target':'Add a target',
+    bField('Target name','b-o-title','text',o?.title||'','maxlength="120" placeholder="Meditate 3 days a week"')+
+    '<label for="b-o-source">Progress comes from</label><select id="b-o-source">'+sources.map(([v,l])=>bOpt(v,l,source)).join('')+'</select>'+
+    '<div id="b-o-link-wrap"'+(opts.length?'':' hidden')+'><label for="b-o-link">Linked item</label><select id="b-o-link">'+bOpt('','Choose an existing item',o?.link||'')+opts.map(([v,l])=>bOpt(v,l,o?.link||'')).join('')+'</select></div>'+
+    '<label for="b-o-metric">Measure</label><select id="b-o-metric">'+[['count','Activities / completions'],['days','Practice days'],['minutes','Minutes']].map(([v,l])=>bOpt(v,l,o?.metric||'count')).join('')+'</select>'+
+    bField('Target amount','b-o-target','number',o?.target||1,'min="1" max="100000" step="1"')+
+    '<label for="b-o-period">Period</label><select id="b-o-period">'+bOpt('total','Whole journey',o?.period||'total')+bOpt('weekly','Each calendar week',o?.period||'total')+'</select>'+
+    '<p class="b-muted">Habit targets count completed days, not skips. To-do targets count completed dated tasks. Module targets use activity history; no double logging.</p>'+
+    '<div class="b-actions">'+bButton('Save target','goal-save','data-j="'+esc(j.id)+'" data-o="'+esc(o?.id||'')+'"')+(o?bButton('Delete target','goal-delete','data-j="'+esc(j.id)+'" data-o="'+esc(o.id)+'"'):'')+bButton('Cancel','goal-open','data-j="'+esc(j.id)+'"')+'</div>');
+}
+function bJourneyView(){
+  var data=bData(),j=data.journeys.find(j=>j.id===bJourneyId),s=bStates.goals||{};
+  if(bPage==='newjourney')return bJourneyForm(null);
+  if(bPage==='editjourney'&&j)return bJourneyForm(j);
+  if(bPage==='objective'&&j)return bObjectiveForm(j,s.objective||null);
+  if(bPage==='journey'&&j)return bCard('Journey',bJourneyCard(j,false)+'<div class="b-actions">'+bButton('+ Add target','goal-objective','data-j="'+esc(j.id)+'"')+bButton('Edit journey','journey-edit','data-j="'+esc(j.id)+'"')+bButton(j.archived?'Restore journey':'Archive journey','journey-archive','data-j="'+esc(j.id)+'"')+bButton('Delete journey','journey-delete','data-j="'+esc(j.id)+'"')+'</div>');
+  return bCard('Goals & Journeys',bButton('+ New journey','journey-new')+data.journeys.filter(j=>!j.archived).map(j=>bJourneyCard(j,true)).join('')+(data.journeys.some(j=>!j.archived)?'':'<p class="b-muted">Start a journey and link the habits or practices that support it.</p>')+(data.journeys.some(j=>j.archived)?'<h3>Archived</h3>'+data.journeys.filter(j=>j.archived).map(j=>bJourneyCard(j,true)).join(''):''));
+}
+function bPersonalise(){
+  var data=bData();
+  return bCard('Your growth pillars','<p class="b-muted">Choose the areas that matter to you. Hiding a pillar never deletes its history.</p>'+B_KEYS.map(k=>'<div class="b-row"><strong>'+esc(bModuleName(k))+'</strong>'+bButton(data.disabled.includes(k)?'Show':'Hide','pillar-toggle','data-k="'+k+'" aria-pressed="'+!data.disabled.includes(k)+'"')+'</div>').join(''))+
+    bCard('Connect sessions to Habits','<p class="b-muted">Choose a single-time active daily, weekday or weekly habit. A new qualifying session will check it off on that day, once only. Your manual check-offs and skips take priority.</p>'+B_KEYS.filter(k=>!['nutrition','wellbeing','relationships'].includes(k)).map(k=>'<label for="b-link-'+k+'">'+esc(bModuleName(k))+'</label><select id="b-link-'+k+'" data-bhabit="'+k+'">'+bOpt('','No linked habit',data.habitLinks[k]||'')+HS.habits.filter(h=>['daily','weekdays','weekly'].includes(h.type)&&h.status==='active'&&h.slots.length<=1).map(h=>bOpt(h.id,h.name,data.habitLinks[k]||'')).join('')+(data.habitLinks[k]&&!HS.habits.some(h=>h.id===data.habitLinks[k]&&h.status==='active'&&h.slots.length<=1)?bOpt(data.habitLinks[k],'Previously linked habit (unavailable)',data.habitLinks[k]):'')+'</select>').join(''));
+}
+function bInsights(){
+  var start=bRange(bInsightPeriod),end=bNow(),rows=B_KEYS.map(k=>{var arr=bSessions(k).filter(r=>r.date>=start&&r.date<=end);return {k,n:arr.length,minutes:arr.reduce((n,r)=>n+(Number.isFinite(+r.minutes)?Math.max(0,+r.minutes):0),0)}});
+  var max=Math.max(1,...rows.map(r=>r.n));
+  var checks=bRecords('wellbeing').filter(r=>r.kind==='checkin'&&r.date>=start&&r.date<=end);
+  var cognitive=bRecords('cognition').filter(r=>r.kind==='session'&&r.date>=start&&r.date<=end);
+  var pairs=cognitive.flatMap(r=>{var w=checks.find(x=>x.date===r.date);return w?[{r,w}]:[]});
+  return bCard('Your activity over time','<div class="b-actions">'+[7,30,365].map(n=>bButton(n===365?'Year':n+' days','insight-period','data-n="'+n+'" aria-pressed="'+(n===bInsightPeriod)+'"')).join('')+'</div><p class="b-muted">'+start+' – '+end+'</p>'+
+    rows.map(r=>'<div class="b-objective"><div class="b-row"><strong>'+esc(bModuleName(r.k))+'</strong><span>'+r.n+'</span></div><div class="b-track"><i style="width:'+100*r.n/max+'%"></i></div>'+(r.minutes?'<small>'+Math.round(r.minutes)+' min recorded</small>':'')+'</div>').join(''))+
+    bCard('Mental energy and recovery','<p class="b-muted">Days with a cognitive session and a wellbeing check-in are shown together. These are observations, not evidence of cause or a health diagnosis.</p>'+
+      (pairs.length?pairs.slice(-15).reverse().map(({r,w})=>'<div class="b-row"><div><strong>'+esc(r.date)+'</strong><p>'+esc(r.title||r.domain||'Cognitive practice')+'</p></div><div><small>Sleep: '+esc(w.sleep??w.sleepHours??'not logged')+'<br>Energy: '+esc(w.energy??'not logged')+'</small></div></div>').join(''):'<p>Log cognitive practice and wellbeing on the same day to compare.</p>'));
+}
+function becomingScreen(){
+  if(privacyHidden)return '<div class="sv becoming">'+sectionHeader('Becoming','Reveal personal details on Home to continue.')+'</div>';
+  if(bPage==='reflection')return reviewScreen();
+  var m=BECOMING_MODULES[bPage],title=m?m.title:'Becoming',subtitle=m?m.description:'Your life, intentionally lived.';
+  var inner=m?m.render(bAPI(bPage)):bPage==='dashboard'?bDashboard():bPage==='personalise'?bPersonalise():bPage==='insights'?bInsights():bJourneyView();
+  return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:'')+'">'+sectionHeader(title,subtitle||'')+
+    (bPage==='dashboard'?'':'<button class="bk b-back" type="button" data-baction="b-back">‹ Back</button>')+
+    '<div class="b-content">'+inner+'</div><p class="b-status" role="status">'+esc(bMessage)+'</p><p class="b-footer">Private on this device · included in your Praxis backup</p></div>';
+}
+function bAction(a,button){
+  if(privacyHidden||view!=='Becoming')return;
+  var data=bCopy(),j=data.journeys.find(x=>x.id===button.dataset.j),m=BECOMING_MODULES[bPage];
+  if(a==='b-back'){bGo(['editjourney','objective'].includes(bPage)?'journey':['journey','newjourney'].includes(bPage)?'journeys':'dashboard');return}
+  if(m&&m.action){m.action(bAPI(bPage),a,button);return}
+  if(a.startsWith('open-')&&BECOMING_MODULES[a.slice(5)]){bGo(a.slice(5));return}
+  if(['dashboard','reflection','personalise','insights','journeys'].includes(a)){bGo(a);return}
+  if(a==='pillar-toggle'){var k=button.dataset.k;if(!B_KEYS.includes(k))return;data.disabled=data.disabled.includes(k)?data.disabled.filter(x=>x!==k):data.disabled.concat(k);if(bWrite(data))render();return}
+  if(a==='insight-period'){bInsightPeriod=+button.dataset.n;render();return}
+  if(a==='journey-new'){bJourneyId='';bGo('newjourney');return}
+  if(a==='duration'){document.getElementById('b-j-duration').value=button.dataset.n;return}
+  if(a==='journey-save'){
+    var title=bValue('b-j-title').trim(),start=bValue('b-j-start'),days=+bValue('b-j-duration');
+    if(!title||title.length>120||!validDay(start)||!Number.isInteger(days)||days<1||days>3650){bNotice('Enter a journey name, valid date and duration of 1–3650 days.');return}
+    var end=dk(addD(pd(start),days-1));if(!validDay(end)){bNotice('Choose an earlier start date.');return}
+    var n={id:j?.id||uid(),title,why:bValue('b-j-why').trim().slice(0,1200),start,end,objectives:j?.objectives||[],archived:!!j?.archived};
+    data.journeys=j?data.journeys.map(x=>x.id===j.id?n:x):data.journeys.concat(n);if(bWrite(data)){bJourneyId=n.id;bGo('journey')}return;
+  }
+  if(j){
+    bJourneyId=j.id;
+    if(a==='goal-open'){bGo('journey');return}
+    if(a==='journey-edit'){bGo('editjourney');return}
+    if(a==='journey-delete'){if(!confirm('Delete this journey? Your habits and practice history will stay.'))return;data.journeys=data.journeys.filter(x=>x.id!==j.id);if(bWrite(data))bGo('journeys');return}
+    if(a==='journey-archive'){j.archived=!j.archived;if(bWrite(data))render();return}
+    var o=j.objectives.find(x=>x.id===button.dataset.o);
+    if(a==='goal-objective'){bStates.goals={objective:o};bGo('objective');return}
+    if(a==='goal-toggle'&&o?.source==='manual'){o.done=!o.done;if(bWrite(data))render();return}
+    if(a==='goal-delete'&&o){if(!confirm('Delete this target? Its linked history stays.'))return;j.objectives=j.objectives.filter(x=>x.id!==o.id);if(bWrite(data))bGo('journey');return}
+    if(a==='goal-save'){
+      var title=bValue('b-o-title').trim(),source=bValue('b-o-source'),link=bValue('b-o-link'),metric=bValue('b-o-metric'),target=+bValue('b-o-target'),period=bValue('b-o-period');
+      if(!title||title.length>120||!['manual','habit','task',...B_KEYS].includes(source)||!Number.isInteger(target)||target<1||target>100000){bNotice('Enter a target name and a positive target amount.');return}
+      if(source==='manual'){target=1;period='total';metric='count';link=''}
+      if(source==='habit'||source==='task'){
+        if(!(source==='habit'?HS.habits:HS.lists['To-do']).some(x=>x.id===link)){bNotice('Choose an existing linked item.');return}
+        metric=source==='habit'?'days':'count'
+      }else link='';
+      var n={id:o?.id||uid(),title,source,link,metric,target,period,done:source==='manual'&&!!o?.done};
+      j.objectives=o?j.objectives.map(x=>x.id===o.id?n:x):j.objectives.concat(n);
+      if(bWrite(data))bGo('journey');return
+    }
+  }
+  if(m&&m.action)m.action(bAPI(bPage),a,button);
+}
+document.addEventListener('click',function(e){var b=e.target.closest?.('button[data-baction]');if(b&&typeof view!=='undefined'&&view==='Becoming'){e.preventDefault();bAction(b.dataset.baction,b)}});
+document.addEventListener('change',function(e){
+  if(typeof view==='undefined'||view!=='Becoming'||privacyHidden)return;
+  var t=e.target;if(t.id==='b-o-source'){var k=t.value,opts=k==='habit'?HS.habits.map(h=>[h.id,h.name+' · '+h.status]):k==='task'?HS.lists['To-do'].map(x=>[x.id,x.name]):[],wrap=document.getElementById('b-o-link-wrap');wrap.hidden=!opts.length;document.getElementById('b-o-link').innerHTML=bOpt('','Choose an existing item','')+opts.map(([v,l])=>bOpt(v,l,'')).join('');return}
+  if(t.dataset.bhabit){var k=t.dataset.bhabit,link=t.value,data=bCopy();if(!B_KEYS.includes(k))return;if(link&&!HS.habits.some(h=>h.id===link))return;if(link)data.habitLinks[k]=link;else delete data.habitLinks[k];if(bWrite(data))bNotice('Habit connection saved. New sessions will use this connection.')}
+});
+function bDemoData(day){
+  var d=bEmpty(),stamp=new Date().toISOString(),yesterday=dk(addD(pd(day),-1));
+  d.records={
+    meditation:[{id:'bdemo-meditate',date:day,title:'Quiet meditation',practice:'quiet',kind:'Meditation',minutes:5,notes:'A few quiet minutes.',loggedAt:stamp}],
+    fitness:[{id:'bdemo-fitness',date:yesterday,title:'Evening walk',kind:'session',activity:'cardio',minutes:25,distance:2,sets:[],notes:'Easy pace',created:stamp}],
+    nutrition:[{id:'bdemo-water',date:day,kind:'water',title:'Water',ml:500}],
+    wellbeing:[{id:'bdemo-checkin',date:day,kind:'checkin',title:'Daily check-in',sleep:7.5,energy:4,mood:4,stress:2,notes:'Demo entry',custom:[]}],
+    development:[{id:'bdemo-read',date:yesterday,kind:'session',title:'Read a chapter',activity:'Reading',minutes:20,pages:12,notes:'Demo entry'}],
+    relationships:[{id:'bdemo-gratitude',date:day,kind:'gratitude',title:'Gratitude',gratitude:'Time with friends',notes:'Demo entry'}],
+    cognition:[{id:'bdemo-cognitive',date:day,kind:'session',title:'Reasoning practice',domain:'reasoning',minutes:3,seconds:180,time:'09:00',level:1,score:4,total:5,accuracy:80,fatigue:2,energy:4,fatigueAfter:2,notes:'Practice result only'}]
+  };
+  d.journeys=[{id:'bdemo-journey',title:'A calmer, sharper week',why:'Make time for a few small practices.',start:dk(addD(pd(day),-2)),end:dk(addD(pd(day),4)),archived:false,objectives:[
+    {id:'bdemo-target1',title:'Meditate 15 minutes',source:'meditation',link:'',metric:'minutes',target:15,period:'total',done:false},
+    {id:'bdemo-target2',title:'Practise reasoning 3 days',source:'cognition',link:'',metric:'days',target:3,period:'total',done:false}
+  ]}];
+  return validBecoming(d)?d:bEmpty()
+}
+;
+/* Becoming · Meditation & Mindfulness
+ * Original offline practices, foreground timer, and a locally stored session journal.
+ * No audio files, network requests, or background notification permissions.
+ */
+(function(){
+  'use strict';
+  const practices = [
+    {id:'quiet',title:'Quiet meditation',group:'Meditation',minutes:10,summary:'Sit quietly and return attention to the present.',prompts:[
+      'Sit comfortably. Let your gaze rest or close your eyes.',
+      'Notice what is here without needing to change it.',
+      'When attention wanders, gently return to your breath.',
+      'Rest for a moment before opening your eyes.'
+    ]},
+    {id:'breath',title:'Calm breathing',group:'Breathing',minutes:5,summary:'Follow a gentle inhale and exhale rhythm. No breath hold.',prompts:[
+      'Breathe gently, without forcing the pace. Return to ordinary breathing if uncomfortable.'
+    ]},
+    {id:'control',title:'Focus on what you can control',group:'Stoic reflection',minutes:5,summary:'Make room for what you cannot change; choose an action you can take.',prompts:[
+      'Bring one concern to mind, without rushing to solve it.',
+      'What parts of this concern are outside your control?',
+      'Which choices, judgements and actions are yours to make?',
+      'Choose one small action that reflects wisdom and courage.'
+    ]},
+    {id:'morning',title:'Prepare for the day',group:'Stoic reflection',minutes:5,summary:'Set an intention grounded in character rather than outcomes.',prompts:[
+      'Notice the new day before becoming busy with it.',
+      'What challenges or distractions might arise today?',
+      'How could you respond with wisdom, courage, justice or moderation?',
+      'Choose one intention you can practise regardless of outcomes.'
+    ]},
+    {id:'evening',title:'Evening reflection',group:'Stoic reflection',minutes:5,summary:'Review the day with honesty and kindness, not harsh judgement.',prompts:[
+      'Allow the day to settle and notice your breathing.',
+      'Recall one moment when you acted in line with your values.',
+      'Recall a difficult moment. What could you learn from it?',
+      'Choose a small improvement for tomorrow, and let today rest.'
+    ]},
+    {id:'awareness',title:'Mindful awareness',group:'Buddhist-inspired',minutes:10,summary:'Observe sensations, thoughts and emotions without clinging to them.',prompts:[
+      'Settle into a comfortable posture. Notice each breath.',
+      'Notice sensations as they appear, change and pass.',
+      'If a thought arises, acknowledge it gently without following it.',
+      'Return to the present moment with patience.'
+    ]},
+    {id:'kindness',title:'Loving-kindness',group:'Buddhist-inspired',minutes:10,summary:'Cultivate goodwill towards yourself and others.',prompts:[
+      'Begin with a gentle breath and a wish for your own wellbeing.',
+      'Bring someone you care about to mind. Wish them peace and ease.',
+      'Extend that wish to someone neutral, or to a wider circle of people.',
+      'Return to yourself and carry this intention into your day.'
+    ]},
+    {id:'body',title:'Body awareness',group:'Meditation',minutes:10,summary:'Move your attention slowly through your body and notice sensations.',prompts:[
+      'Notice your feet, legs and the support beneath you.',
+      'Bring attention to your torso, shoulders and hands.',
+      'Notice your face, jaw and head. Allow tension to be present without forcing it away.',
+      'Sense your body as a whole and gently return to your surroundings.'
+    ]}
+  ];
+  const getPractice=id=>practices.find(p=>p.id===id)||practices[0];
+  function initial(B){
+    const s=B.state;
+    if(!['practice','history','log'].includes(s.screen))s.screen='practice';
+    if(!s.config)s.config={practice:'quiet',minutes:10,bell:true,interval:0,notes:''};
+    return s;
+  }
+  function rows(B){return B.records().filter(x=>x&&typeof x==='object'&&Number(x.minutes)>0).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.loggedAt||'').localeCompare(String(a.loggedAt||'')))}
+  function fmtMinutes(n){return (Math.round(n*10)/10).toLocaleString(undefined,{maximumFractionDigits:1})+' min'}
+  function shiftDay(day,delta){
+    const d=new Date(day+'T12:00:00');d.setDate(d.getDate()+delta);
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+  }
+  function period(B,num){
+    const last=B.today(),first=shiftDay(last,-(num-1)),list=rows(B).filter(r=>r.date>=first&&r.date<=last);
+    return {list,minutes:list.reduce((sum,r)=>sum+Number(r.minutes),0),days:new Set(list.map(r=>r.date)).size,sessions:list.length}
+  }
+  function chart(B){
+    const s=period(B,7),m=period(B,30),today=B.today();
+    const byDay=Array.from({length:7},(_,i)=>{
+      const day=shiftDay(today,i-6),minutes=s.list.filter(r=>r.date===day).reduce((sum,r)=>sum+Number(r.minutes),0);
+      return {day,minutes,label:new Date(day+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})}
+    });
+    const max=Math.max(1,...byDay.map(d=>d.minutes));
+    return B.card('Your practice',
+      '<div class="b-grid"><div><strong>'+fmtMinutes(s.minutes)+'</strong><p class="b-muted">Last 7 days · '+s.sessions+' sessions · '+s.days+' active days</p></div><div><strong>'+fmtMinutes(m.minutes)+'</strong><p class="b-muted">Last 30 days · '+m.sessions+' sessions · '+m.days+' active days</p></div></div>'+
+      '<div aria-label="Minutes practised each of the past seven days" style="display:grid;gap:7px;margin-top:12px">'+byDay.map(d=>'<div style="display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px"><span>'+B.escape(d.label)+'</span><div style="height:9px;border-radius:8px;background:#edf1f5;overflow:hidden"><div style="width:'+Math.min(100,d.minutes/max*100)+'%;height:100%;background:#619a91;border-radius:8px"></div></div><span style="text-align:right">'+B.escape(fmtMinutes(d.minutes))+'</span></div>').join('')+'</div>')
+  }
+  function practiceOptions(B,selected){
+    return practices.map(p=>'<option value="'+p.id+'"'+(p.id===selected?' selected':'')+'>'+B.escape(p.title)+' · '+B.escape(p.group)+'</option>').join('')
+  }
+  function tabs(B,s){
+    return '<div class="b-actions" role="group" aria-label="Meditation pages">'+[['practice','Practice'],['history','History'],['log','Log a session']].map(([v,label])=>B.button(label,'med-tab-'+v,' aria-pressed="'+(s.screen===v)+'"')).join('')+'</div>'
+  }
+  let ticker=null,audioContext=null,activeTimer=null;
+  function stopTicker(){if(ticker!==null){clearInterval(ticker);ticker=null}activeTimer=null}
+  function enableSound(){
+    try{
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(Audio&&!audioContext)audioContext=new Audio();
+      if(audioContext?.state==='suspended')return audioContext.resume().catch(()=>{});
+    }catch(_){}
+    return Promise.resolve();
+  }
+  function ring(){
+    if(!audioContext||audioContext.state!=='running')return;
+    try{
+      const time=audioContext.currentTime;
+      [528,792].forEach((f,i)=>{
+        const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+        osc.type='sine';osc.frequency.value=f;
+        gain.gain.setValueAtTime(.0001,time);
+        gain.gain.exponentialRampToValueAtTime(i===0?.075:.025,time+.04);
+        gain.gain.exponentialRampToValueAtTime(.0001,time+1.8);
+        osc.connect(gain);gain.connect(audioContext.destination);osc.start(time);osc.stop(time+1.9);
+      })
+    }catch(_){}
+  }
+  function elapsed(t){return Math.max(0,Math.min(t.duration*60,t.elapsed+(t.running?(Date.now()-t.startedAt)/1000:0)))}
+  function timeText(seconds){const n=Math.max(0,Math.ceil(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+  function guide(t){
+    const p=getPractice(t.practice),e=elapsed(t);
+    if(p.id==='breath'){
+      const phase=e%8,part=phase<4?'Breathe in':'Breathe out';
+      return {text:part,sub:'Follow the pace only as comfortably as you can.',scale:phase<4?.7+phase*.075:1-(phase-4)*.075}
+    }
+    const n=Math.min(p.prompts.length-1,Math.floor(e/(t.duration*60)*p.prompts.length));
+    return {text:p.prompts[n],sub:p.group,scale:null}
+  }
+  function pause(t){t.elapsed=elapsed(t);t.running=false;stopTicker()}
+  function updateDisplay(B,t){
+    const timer=document.querySelector('[data-bmed-timer]');
+    if(!timer||document.visibilityState==='hidden'){
+      if(t.running)pause(t);
+      return
+    }
+    const e=elapsed(t),left=Math.max(0,t.duration*60-e);
+    const time=timer.querySelector('[data-bmed-time]'),status=timer.querySelector('[data-bmed-status]'),prompt=timer.querySelector('[data-bmed-guide]'),progress=timer.querySelector('[data-bmed-progress]'),orb=timer.querySelector('[data-bmed-orb]');
+    if(time)time.textContent=timeText(left);
+    if(progress)progress.style.width=(e/(t.duration*60)*100)+'%';
+    const g=guide(t);if(prompt)prompt.textContent=g.text;if(orb&&g.scale!==null)orb.style.transform='scale('+g.scale+')';
+    if(t.running&&t.bell&&t.interval>0&&left>0&&e>=t.nextBell){
+      ring();t.nextBell=(Math.floor(e/(t.interval*60))+1)*t.interval*60
+    }
+    if(t.running&&left<=0){
+      pause(t);t.elapsed=t.duration*60;t.complete=true;if(t.bell)ring();
+      B.refresh();return
+    }
+    if(status)status.textContent=t.running?'In progress':t.complete?'Session complete':'Paused';
+  }
+  function startTicker(B,t){
+    stopTicker();activeTimer={B,t};ticker=setInterval(()=>updateDisplay(B,t),150)
+  }
+  // A visibility event usually arrives before Safari suspends timers. Pause here,
+  // rather than counting locked/background time when the Web App wakes again.
+  if(typeof document!=='undefined'&&typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden'&&activeTimer?.t.running){
+      const {B,t}=activeTimer;pause(t);
+      if(document.querySelector('[data-bmed-timer]'))B.refresh();
+    }
+  });
+  function capture(B){
+    const s=initial(B),duration=Number(B.value('bmed-minutes')),interval=Number(B.value('bmed-interval'));
+    return {practice:B.value('bmed-practice')||s.config.practice,minutes:duration,bell:B.value('bmed-bell')!=='off',interval:interval,notes:B.value('bmed-pre-note')||''}
+  }
+  function timerConfig(B,s){
+    const c=s.config,p=getPractice(c.practice);
+    return B.card('Start a session',
+      '<label for="bmed-practice">Practice</label><select id="bmed-practice">'+practiceOptions(B,c.practice)+'</select>'+
+      '<p class="b-muted">'+B.escape(p.summary)+'</p>'+
+      '<label>Quick durations</label><div class="b-actions" role="group" aria-label="Duration presets">'+[3,5,10,15,20,30].map(n=>B.button(n+' min','med-preset-'+n,' aria-pressed="'+(Number(c.minutes)===n)+'"')).join('')+'</div>'+
+      B.field('Duration (minutes)','bmed-minutes','number',Number.isFinite(c.minutes)?c.minutes:10,'min="1" max="180" step="1" inputmode="numeric" required')+
+      '<label for="bmed-bell">Bell sounds</label><select id="bmed-bell"><option value="on"'+(c.bell?' selected':'')+'>On</option><option value="off"'+(!c.bell?' selected':'')+'>Off</option></select>'+
+      B.field('Interval bell (minutes, 0 = none)','bmed-interval','number',Number.isFinite(c.interval)?c.interval:0,'min="0" max="60" step="1" inputmode="numeric"')+
+      '<label for="bmed-pre-note">Intention or notes</label><textarea id="bmed-pre-note" rows="2" maxlength="1200" placeholder="What would you like to practise?">'+B.escape(c.notes||'')+'</textarea>'+
+      '<div class="b-actions">'+B.button('Start session','med-start',' class="b-primary"')+'</div>'+
+      '<p class="b-muted">Keep Praxis open while using the timer. Bells and breathing cues work in the foreground only.</p>')
+  }
+  function timerCard(B,s){
+    const t=s.timer,e=elapsed(t),p=getPractice(t.practice),g=guide(t);
+    const left=Math.max(0,t.duration*60-e);
+    return B.card(p.title,
+      '<div data-bmed-timer style="text-align:center">'+
+        '<p data-bmed-status class="b-muted">'+(t.running?'In progress':t.complete?'Session complete':'Paused')+'</p>'+
+        '<div data-bmed-time role="timer" style="font-size:clamp(42px,13vw,70px);line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums;color:#376b62">'+timeText(left)+'</div>'+
+        '<div style="height:7px;border-radius:7px;background:#e5eeed;overflow:hidden;margin:16px 0"><div data-bmed-progress style="height:100%;width:'+e/(t.duration*60)*100+'%;background:#519a8e"></div></div>'+
+        (p.id==='breath'&&!t.complete?'<div aria-hidden="true" data-bmed-orb style="height:66px;width:66px;border-radius:50%;margin:16px auto;background:#b7ddd4;transition:transform .2s linear;transform:scale('+g.scale+')"></div>':'')+
+        '<p data-bmed-guide style="font-weight:550;font-size:clamp(16px,4vw,20px);line-height:1.45">'+B.escape(t.complete?'Take a moment before returning to your day.':g.text)+'</p>'+
+        '<p class="b-muted">'+B.escape(g.sub)+'</p>'+
+      '</div>'+
+      '<div class="b-actions">'+
+        (!t.complete?B.button(t.running?'Pause':'Resume',t.running?'med-pause':'med-resume'):'')+
+        B.button(t.complete?'Save session':'Finish & log','med-finish',' class="b-primary"')+
+        B.button('Cancel session','med-cancel')+'</div>'+
+      '<p class="b-muted">The timer pauses if you leave this screen or put Praxis in the background. There is no lock-screen alarm.</p>')
+  }
+  function library(B){
+    return B.card('Practices for mind and character',
+      '<p class="b-muted">Choose a practice. Each uses gentle text prompts during your timer; no streaming audio or internet needed.</p>'+
+      practices.slice(1).map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e2e9ed"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+B.escape(p.group)+' · '+p.minutes+' min</p><p style="font-size:14px">'+B.escape(p.summary)+'</p>'+B.button('Use practice','med-use-'+p.id)+'</div></div>').join(''))
+  }
+  function logScreen(B,s){
+    const old=s.logDraft||{};
+    return B.card(old.id?'Edit session':'Log a completed session',
+      B.field('Date','bmed-date','date',old.date||B.today(),'max="'+B.today()+'" required')+
+      '<label for="bmed-kind">Practice</label><select id="bmed-kind">'+practiceOptions(B,old.practice||'quiet')+'</select>'+
+      B.field('Title','bmed-title','text',old.title||'','maxlength="100" placeholder="e.g. Quiet meditation"')+
+      B.field('Actual duration (minutes)','bmed-actual','number',old.minutes??10,'min="0.1" max="1440" step="0.1" inputmode="decimal" required')+
+      '<label for="bmed-notes">Notes / reflection</label><textarea id="bmed-notes" rows="4" maxlength="1200" placeholder="How did the session feel?">'+B.escape(old.notes||'')+'</textarea>'+
+      '<div class="b-actions">'+B.button('‹ Back','med-log-back')+B.button('Save session','med-save',' class="b-primary"')+'</div>')
+  }
+  function history(B,s){
+    let list=rows(B);
+    if(!list.length)return chart(B)+B.card('Session history','<p class="b-muted">No sessions logged yet. Start a practice or record one manually.</p>'+B.button('Log a session','med-tab-log'));
+    const limit=s.historyLimit||20;
+    return chart(B)+B.card('Session history',
+      '<p class="b-muted">'+list.length+' '+(list.length===1?'session':'sessions')+' · All dates</p>'+
+      list.slice(0,limit).map(r=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e2e9ed"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>'+B.escape(r.title||'Meditation')+'</strong><p class="b-muted">'+B.escape(r.date)+' · '+B.escape(fmtMinutes(Number(r.minutes)))+' · '+B.escape(r.kind||'Meditation')+'</p>'+(r.notes?'<p style="white-space:pre-wrap">'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+B.button('Edit','med-edit',' data-record="'+B.escape(r.id)+'"')+B.button('Delete','med-delete',' data-record="'+B.escape(r.id)+'"')+'</div></div></div>').join('')+
+      (list.length>limit?B.button('Show more sessions','med-more'):''))
+  }
+  function render(B){
+    const s=initial(B);
+    if(s.timer?.running)startTicker(B,s.timer);
+    const nav=tabs(B,s);
+    if(s.screen==='history')return nav+history(B,s);
+    if(s.screen==='log')return nav+logScreen(B,s);
+    return nav+(s.timer?timerCard(B,s):chart(B)+timerConfig(B,s)+library(B));
+  }
+  function action(B,a,button){
+    const s=initial(B);
+    if(a.startsWith('med-tab-')){
+      if(s.screen==='practice'&&s.timer?.running)pause(s.timer);
+      const tab=a.slice(8);if(!['practice','history','log'].includes(tab))return;
+      if(tab==='log')s.logDraft=null;s.screen=tab;B.refresh();return
+    }
+    if(a.startsWith('med-preset-')){
+      s.config=capture(B);s.config.minutes=+a.slice(11);B.refresh();return
+    }
+    if(a.startsWith('med-use-')){
+      const p=getPractice(a.slice(8));s.config=capture(B);s.config.practice=p.id;s.config.minutes=p.minutes;B.refresh();
+      document.getElementById('bmed-practice')?.scrollIntoView({behavior:'smooth',block:'center'});return
+    }
+    if(a==='med-start'){
+      const c=capture(B);
+      if(!Number.isInteger(c.minutes)||c.minutes<1||c.minutes>180||!Number.isInteger(c.interval)||c.interval<0||c.interval>60){
+        B.notice('Choose a duration from 1–180 minutes and an interval from 0–60 minutes.');return
+      }
+      s.config=c;
+      s.timer={practice:c.practice,duration:c.minutes,elapsed:0,startedAt:Date.now(),running:true,bell:c.bell,interval:c.interval,nextBell:c.interval*60,date:B.today(),notes:c.notes};
+      if(c.bell){const t=s.timer;enableSound().then(()=>{if(t.running&&document.visibilityState!=='hidden')ring()})}
+      B.refresh();return
+    }
+    if(a==='med-pause'&&s.timer){pause(s.timer);B.refresh();return}
+    if(a==='med-resume'&&s.timer&&!s.timer.complete){
+      const t=s.timer;if(t.bell)enableSound();t.startedAt=Date.now();t.running=true;B.refresh();return
+    }
+    if(a==='med-cancel'&&s.timer){
+      if(!confirm('Discard this session without logging it?'))return;
+      pause(s.timer);s.timer=null;B.refresh();return
+    }
+    if(a==='med-finish'&&s.timer){
+      const t=s.timer;pause(t);
+      if(t.elapsed<6){B.notice('Practise for at least a few seconds before logging, or cancel the session.');B.refresh();return}
+      const p=getPractice(t.practice);
+      s.logDraft={date:t.date,title:p.title,practice:p.id,kind:p.group,minutes:Math.round(t.elapsed/6)/10,seconds:Math.round(t.elapsed),notes:t.notes||''};
+      s.timer=null;s.screen='log';B.refresh();return
+    }
+    if(a==='med-edit'){
+      const r=B.records().find(x=>String(x.id)===button.dataset.record);
+      if(r){s.logDraft={...r};s.screen='log';B.refresh()}return
+    }
+    if(a==='med-delete'){B.remove(button.dataset.record);return}
+    if(a==='med-more'){s.historyLimit=(s.historyLimit||20)+20;B.refresh();return}
+    if(a==='med-log-back'){s.logDraft=null;s.screen='history';B.refresh();return}
+    if(a==='med-save'){
+      const date=B.value('bmed-date'),minutes=Number(B.value('bmed-actual')),p=getPractice(B.value('bmed-kind')),title=(B.value('bmed-title')||'').trim()||p.title,notes=(B.value('bmed-notes')||'').trim();
+      if(!date||date>B.today()||!Number.isFinite(minutes)||minutes<.1||minutes>1440){
+        B.notice('Choose a date no later than today and an actual duration from 0.1 to 1,440 minutes.');return
+      }
+      const prior=s.logDraft||{},rec={...prior,date,title:title.slice(0,100),practice:p.id,kind:p.group,minutes:Math.round(minutes*10)/10,notes:notes.slice(0,1200),loggedAt:prior.loggedAt||new Date().toISOString()};
+      if(prior.seconds!==undefined&&prior.minutes!==rec.minutes)delete rec.seconds;
+      // The core performs transactional storage and returns false on failure.
+      s.screen='history';s.logDraft=null;
+      if(!B.save(rec)){s.screen='log';s.logDraft=rec;B.refresh();return}
+      B.notice('Session saved.');return
+    }
+  }
+  function validateRecord(r){
+    if(!r||typeof r!=='object'||Array.isArray(r))return false;
+    const keys=['id','date','title','practice','kind','minutes','notes','loggedAt','seconds','habitCredit'];
+    if(!Object.keys(r).every(k=>keys.includes(k)))return false;
+    const idOK=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(id)&&!(id in Object.prototype);
+    if(!idOK(r.id)||typeof r.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.date))return false;
+    const day=new Date(r.date+'T12:00:00Z');
+    if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==r.date)return false;
+    const p=practices.find(p=>p.id===r.practice);
+    if(!p||r.kind!==p.group||typeof r.title!=='string'||!r.title.trim()||r.title.length>100)return false;
+    if(typeof r.minutes!=='number'||!Number.isFinite(r.minutes)||r.minutes<.1||r.minutes>1440||Math.round(r.minutes*10)/10!==r.minutes)return false;
+    if(typeof r.notes!=='string'||r.notes.length>1200||typeof r.loggedAt!=='string'||r.loggedAt.length!==24)return false;
+    const logged=new Date(r.loggedAt);
+    if(!Number.isFinite(logged.getTime())||logged.toISOString()!==r.loggedAt)return false;
+    if(r.seconds!==undefined&&(!Number.isInteger(r.seconds)||r.seconds<6||r.seconds>180*60||Math.abs(r.seconds-r.minutes*60)>4))return false;
+    if(r.habitCredit!==undefined){
+      if(typeof r.habitCredit!=='string')return false;
+      const parts=r.habitCredit.split('|');if(parts.length!==2||!idOK(parts[0])||parts[1]!==r.date)return false
+    }
+    return true
+  }
+  BECOMING_MODULES.meditation={title:'Meditation & Mindfulness',icon:'◉',description:'Practise calm, awareness and reflective attention.',render,action,validateRecord,
+    summary(B){const s=period(B,7);return fmtMinutes(s.minutes)+' · '+s.sessions+' '+(s.sessions===1?'session':'sessions')+' this week'},
+    // Core can call this when switching pages to immediately stop the sound/timer.
+    leave(B){const t=B.state.timer;if(t?.running)pause(t)}
+  };
+})();
+;
+/* Becoming · Exercise & Fitness. All records belong to the local Becoming store. */
+(function(){
+  'use strict';
+  var MOD='fitness';
+  var TYPES={strength:'Strength training',cardio:'Cardio',mobility:'Mobility',recovery:'Rest & recovery',sport:'Sport / other activity'};
+  var LIBRARY=[
+    ['Chest','Bench press','Incline dumbbell press','Push-up','Cable fly'],
+    ['Back','Pull-up','Lat pulldown','Barbell row','Seated cable row'],
+    ['Shoulders','Overhead press','Lateral raise','Face pull'],
+    ['Arms','Biceps curl','Hammer curl','Triceps pushdown','Triceps extension'],
+    ['Legs','Squat','Leg press','Romanian deadlift','Lunge','Leg curl','Calf raise'],
+    ['Core','Plank','Crunch','Dead bug','Pallof press'],
+    ['Cardio','Walking','Running','Cycling','Swimming','Rowing','Elliptical'],
+    ['Mobility','Stretching','Yoga','Dynamic warm-up']
+  ];
+  var TEMPLATES={
+    push:['Push',['Bench press','Incline dumbbell press','Overhead press','Lateral raise','Triceps pushdown']],
+    pull:['Pull',['Lat pulldown','Barbell row','Face pull','Biceps curl']],
+    legs:['Legs',['Squat','Romanian deadlift','Leg press','Leg curl','Calf raise']]
+  };
+  var DEFAULT_ROW={exercise:'',sets:3,reps:10,weight:''};
+  function esc(B,x){return B.escape(String(x==null?'':x))}
+  function id(B,x){return ' data-fid="'+esc(B,x)+'"'}
+  function btn(B,label,a,attrs){return B.button(label,a,attrs||'')}
+  function primary(B,label,a){return '<button type="button" class="b-btn b-primary" data-baction="'+esc(B,a)+'">'+esc(B,label)+'</button>'}
+  function row(B,left,right){return '<div class="b-row"><div>'+left+'</div>'+(right?'<div>'+right+'</div>':'')+'</div>'}
+  function card(B,title,html){return B.card(title,html)}
+  function field(B,label,key,type,v,attrs){return B.field(label,'fit-'+key,type,v==null?'':v,attrs||'')}
+  function val(B,key){return String(B.value('fit-'+key)??'').trim()}
+  function txt(B,label,key,v,max){return field(B,label,key,'text',v,'maxlength="'+(max||120)+'"')}
+  function num(B,label,key,v,min,max,step){return field(B,label,key,'number',v,'min="'+min+'" max="'+max+'" step="'+(step||1)+'" inputmode="'+(step===1?'numeric':'decimal')+'"')}
+  function textarea(B,label,key,v){return '<label for="fit-'+key+'">'+esc(B,label)+'</label><textarea id="fit-'+key+'" rows="3" maxlength="1200">'+esc(B,v)+'</textarea>'}
+  function select(B,label,key,choices,current){return '<label for="fit-'+key+'">'+esc(B,label)+'</label><select id="fit-'+key+'">'+Object.entries(choices).map(function(kv){return '<option value="'+esc(B,kv[0])+'"'+(kv[0]===current?' selected':'')+'>'+esc(B,kv[1])+'</option>'}).join('')+'</select>'}
+  function find(B,rid){return B.records().find(function(r){return r.id===rid})}
+  function records(B,kind){return B.records().filter(function(r){return r.kind===kind})}
+  function sessions(B){return B.records().filter(function(r){return r.kind==='session'||r.kind==='recovery'}).slice().sort(function(a,b){return b.date.localeCompare(a.date)||String(b.created||'').localeCompare(String(a.created||''))})}
+  function localDate(day,offset){var a=day.split('-').map(Number),d=new Date(a[0],a[1]-1,a[2]+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+  function validDate(day){return /^\d{4}-\d{2}-\d{2}$/.test(day)&&localDate(day,0)===day}
+  function valnum(x,min,max,int){if(x==='')return null;var n=Number(x);return Number.isFinite(n)&&n>=min&&n<=max&&(!int||Number.isInteger(n))?n:null}
+  function copy(x){return JSON.parse(JSON.stringify(x))}
+  function fmt(n){return Number(n||0).toLocaleString('en-GB',{maximumFractionDigits:1})}
+  function niceDate(s){var a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+  function dateRange(B,days){var start=localDate(B.today(),-(days-1)),end=B.today();return sessions(B).filter(function(s){return s.date>=start&&s.date<=end})}
+  function activeSessions(rs){return rs.filter(function(s){return s.activity!=='recovery'})}
+  function totalMinutes(rs){return rs.reduce(function(sum,x){return sum+(Number(x.minutes)||0)},0)}
+  function volume(s){return (s.sets||[]).reduce(function(sum,x){return sum+(Number(x.reps)||0)*(Number(x.weight)||0)},0)}
+  function libraryEntries(B){var out=[];LIBRARY.forEach(function(g){g.slice(1).forEach(function(name){out.push({title:name,group:g[0]})})});return out.concat(records(B,'exercise'))}
+  function go(B,page){stopTimerUI();B.state.page=page;B.state.draft=null;B.refresh()}
+  function nav(B,page){
+    return '<div class="b-actions">'+btn(B,'Overview','fit-home',(page==='home'?' aria-current="page"':''))+btn(B,'Plans','fit-plans',(page==='plans'?' aria-current="page"':''))+btn(B,'Exercise library','fit-library',(page==='library'?' aria-current="page"':''))+btn(B,'History','fit-history',(page==='history'?' aria-current="page"':''))+'</div>'
+  }
+  function stat(B,label,value){return '<div class="b-card"><small>'+esc(B,label)+'</small><p><strong>'+esc(B,value)+'</strong></p></div>'}
+  function home(B){
+    var week=dateRange(B,7),month=dateRange(B,30),last=sessions(B)[0];
+    return card(B,'Your movement', '<p>Build strength, move regularly and make space for recovery. Log what you actually did, not what you planned.</p><div class="b-grid">'+stat(B,'Active sessions · 7 days',activeSessions(week).length)+stat(B,'Activity minutes · 7 days',totalMinutes(activeSessions(week)))+stat(B,'Rest records · 7 days',week.filter(function(x){return x.activity==='recovery'}).length)+stat(B,'Active sessions · 30 days',activeSessions(month).length)+'</div><div class="b-actions">'+primary(B,'Start workout','fit-new-workout')+btn(B,'Log an activity','fit-new-activity')+btn(B,'Record recovery','fit-new-rest')+'</div>')+
+      (last?card(B,'Latest session',row(B,'<strong>'+esc(B,last.title)+'</strong><p class="b-muted">'+esc(B,niceDate(last.date))+' · '+esc(B,TYPES[last.activity]||last.activity)+' · '+fmt(last.minutes)+' min</p>',btn(B,'View / edit','fit-edit-session',id(B,last.id)))):'')+trend(B)+nav(B,'home')
+  }
+  function trend(B){
+    var rs=sessions(B),end=B.today(),weeks=[];
+    for(var i=3;i>=0;i--){var finish=localDate(end,-i*7),begin=localDate(finish,-6),list=activeSessions(rs.filter(function(s){return s.date>=begin&&s.date<=finish}));weeks.push({begin:begin,finish:finish,minutes:totalMinutes(list),count:list.length})}
+    var mx=Math.max(1,...weeks.map(function(w){return w.minutes}));
+    return card(B,'Activity · last 4 weeks','<p class="b-muted">Seven-day periods ending today, based on your logged active sessions.</p>'+weeks.map(function(w){
+      return '<div class="b-row"><span>'+esc(B,niceDate(w.begin).replace(/ \d{4}$/,''))+' – '+esc(B,niceDate(w.finish).replace(/ \d{4}$/,''))+'</span><strong>'+fmt(w.minutes)+' min · '+w.count+'</strong></div><progress value="'+w.minutes+'" max="'+mx+'" aria-label="'+esc(B,fmt(w.minutes)+' minutes')+'" style="width:100%;accent-color:var(--b-accent,#4c9480)"></progress>'
+    }).join(''))
+  }
+  function plans(B){
+    var ps=records(B,'plan');
+    return card(B,'Workout plans','<p class="b-muted">Save routines and start a workout without re-entering every exercise.</p><div class="b-actions">'+primary(B,'New plan','fit-new-plan')+'</div>'+
+      (ps.length?ps.map(function(p){return '<div class="b-card"><strong>'+esc(B,p.title)+'</strong><p class="b-muted">'+(p.rows||[]).length+' exercises · '+(p.rows||[]).reduce(function(n,r){return n+r.sets},0)+' sets planned</p><p>'+esc(B,(p.rows||[]).map(function(r){return r.exercise}).join(' · '))+'</p><div class="b-actions">'+primaryWithId(B,'Start','fit-start-plan',p.id)+btn(B,'Edit','fit-edit-plan',id(B,p.id))+btn(B,'Delete','fit-remove',id(B,p.id))+'</div></div>'}).join(''):'<p>No saved plans yet.</p>'))+
+      card(B,'Start with a template','<p>Choose a Push, Pull or Legs routine. Adjust the exercises, sets and loads to suit you before saving.</p><div class="b-actions">'+Object.entries(TEMPLATES).map(function(kv){return btn(B,kv[1][0],'fit-template',id(B,kv[0]))}).join('')+'</div>')+nav(B,'plans')
+  }
+  function primaryWithId(B,label,a,rid){return '<button type="button" class="b-btn b-primary" data-baction="'+esc(B,a)+'"'+id(B,rid)+'>'+esc(B,label)+'</button>'}
+  function startPlan(B,p){
+    var sets=[];(p.rows||[]).forEach(function(r){for(var j=0;j<r.sets&&sets.length<200;j++)sets.push({exercise:r.exercise,reps:r.reps,weight:r.weight??''})});
+    B.state.page='session';B.state.draft={kind:'session',activity:'strength',title:p.title,date:B.today(),minutes:'',distance:'',notes:'',sets:sets,planId:p.id,startedAt:Date.now()};B.refresh()
+  }
+  function newPlan(B,t){
+    B.state.page='plan';B.state.draft={kind:'plan',title:t?t[0]:'',date:B.today(),defaultMinutes:'',notes:'',rows:t?t[1].map(function(e){return Object.assign({},DEFAULT_ROW,{exercise:e})}):[copy(DEFAULT_ROW)]};B.refresh()
+  }
+  function newSession(B,type){
+    var strength=type==='strength';
+    B.state.page='session';B.state.draft={kind:'session',activity:type,title:type==='recovery'?'Rest day':strength?'Workout':'',date:B.today(),minutes:type==='recovery'?0:'',distance:'',notes:'',sets:strength?[{exercise:'',reps:'',weight:''}]:[],startedAt:strength?Date.now():null};B.refresh()
+  }
+  function formBack(B){return '<div class="b-actions">'+btn(B,'‹ Back','fit-cancel')+'</div>'}
+  function planEditor(B,d){
+    return formBack(B)+card(B,d.id?'Edit workout plan':'New workout plan',txt(B,'Plan name','title',d.title)+num(B,'Typical duration (min)','defaultMinutes',d.defaultMinutes,1,1440,1)+textarea(B,'Plan notes','notes',d.notes)+
+      '<h3>Exercises</h3><p class="b-muted">Planned sets, repetitions and weight (kg). Leave weight blank for bodyweight, or when not decided.</p>'+
+      d.rows.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Exercise '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+'<div class="b-grid">'+num(B,'Sets','sets-'+i,r.sets,1,50,1)+num(B,'Reps / set','reps-'+i,r.reps,1,1000,1)+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div>'}).join('')+
+      '<div class="b-actions">'+btn(B,'+ Add exercise','fit-add-row')+'</div>'+picker(B)+'<div class="b-actions">'+primary(B,'Save plan','fit-save-plan')+'</div>')
+  }
+  function sessionEditor(B,d){
+    var strength=d.activity==='strength',recovery=d.activity==='recovery';
+    return formBack(B)+card(B,d.id?'Edit activity':'Log activity',txt(B,'Activity name','title',d.title)+select(B,'Activity type','type',TYPES,d.activity)+
+      field(B,'Date','date','date',d.date,'max="'+B.today()+'"')+num(B,'Duration (minutes)','minutes',d.minutes,0,1440,1)+
+      (d.startedAt&&!d.id?btn(B,'Use elapsed time','fit-elapsed'):'')+
+      (d.activity==='cardio'?num(B,'Distance (km)','distance',d.distance,0,2000,0.01):'')+
+      (recovery?'<p class="b-muted">Record intentional rest. Duration can be zero.</p>':'')+textarea(B,'Notes','notes',d.notes))+
+      (strength?card(B,'Workout sets','<p class="b-muted">Specify each completed set, including actual repetitions and weight. Leave weight blank for bodyweight.</p>'+
+        d.sets.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Set '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+previousSet(B,r.exercise,d.id)+'<div class="b-grid">'+num(B,'Reps','reps-'+i,r.reps,1,1000,1)+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div>'}).join('')+
+        '<div class="b-actions">'+btn(B,'+ Add set','fit-add-row')+'</div>'+picker(B)+timer(B)):'')+
+      card(B,'Finish','<div class="b-actions">'+primary(B,'Save activity','fit-save-session')+'</div><p class="b-muted">Saving creates one session in your history.</p>')
+  }
+  function picker(B){
+    return '<details><summary>Choose from exercise library</summary>'+libraryEntries(B).map(function(e){return btn(B,e.title,'fit-pick',id(B,e.title))}).join(' ')+'</details>'
+  }
+  function library(B){
+    var built=LIBRARY.map(function(g){return '<details><summary>'+esc(B,g[0])+'</summary><p>'+esc(B,g.slice(1).join(' · '))+'</p></details>'}).join('');
+    return card(B,'My exercises','<p class="b-muted">Create your own exercise records. They can be chosen when building a plan or recording a workout.</p>'+primary(B,'Add custom exercise','fit-new-exercise')+
+      records(B,'exercise').map(function(e){return '<div class="b-card"><strong>'+esc(B,e.title)+'</strong><p class="b-muted">'+esc(B,e.group||'Custom')+' · '+esc(B,e.equipment||'Any equipment')+'</p>'+(e.notes?'<p>'+esc(B,e.notes)+'</p>':'')+'<div class="b-actions">'+btn(B,'Edit','fit-edit-exercise',id(B,e.id))+btn(B,'Delete','fit-remove',id(B,e.id))+'</div></div>'}).join(''))+card(B,'Built-in exercises',built)+nav(B,'library')
+  }
+  function previousSet(B,name,excludeId){
+    var key=String(name||'').trim().toLocaleLowerCase();if(!key)return '';
+    var history=sessions(B).find(function(s){return s.id!==excludeId&&s.activity==='strength'&&(s.sets||[]).some(function(r){return r.exercise.trim().toLocaleLowerCase()===key})});
+    if(!history)return '';
+    var sets=history.sets.filter(function(r){return r.exercise.trim().toLocaleLowerCase()===key});
+    var summary=sets.slice(0,8).map(function(r){return r.reps+' reps'+(r.weight!==''&&r.weight!=null?' @ '+fmt(r.weight)+' kg':'')}).join(' · ')+(sets.length>8?' · …':'');
+    return '<p class="b-muted">Last logged '+esc(B,niceDate(history.date))+': '+esc(B,summary)+'</p>'
+  }
+  function exerciseEditor(B,d){return formBack(B)+card(B,d.id?'Edit custom exercise':'Add custom exercise',txt(B,'Exercise name','title',d.title,100)+txt(B,'Movement or muscle group','group',d.group,80)+txt(B,'Equipment','equipment',d.equipment,80)+textarea(B,'Notes','notes',d.notes)+primary(B,'Save exercise','fit-save-exercise'))}
+  function personalRecords(B){
+    var best=new Map();
+    sessions(B).filter(function(s){return s.activity==='strength'}).forEach(function(s){(s.sets||[]).forEach(function(r){
+      var k=r.exercise.trim().toLocaleLowerCase(),entry=best.get(k)||{name:r.exercise,weight:null,reps:0,day:s.date};
+      if(r.weight!==''&&r.weight!=null&&(entry.weight===null||Number(r.weight)>entry.weight)){entry.weight=Number(r.weight);entry.weightDay=s.date}
+      if(r.reps>entry.reps){entry.reps=r.reps;entry.repsDay=s.date}
+      best.set(k,entry)
+    })});
+    var list=Array.from(best.values()).sort(function(a,b){return a.name.localeCompare(b.name)});
+    return card(B,'Personal bests',list.length?'<p class="b-muted">Best single-set weight and repetitions are separate measures; they may come from different sessions.</p>'+list.map(function(r){return '<div class="b-row"><div><strong>'+esc(B,r.name)+'</strong><p class="b-muted">Most reps: '+r.reps+' · '+esc(B,niceDate(r.repsDay))+'</p>'+(r.weight!==null?'<small>Heaviest: '+fmt(r.weight)+' kg · '+esc(B,niceDate(r.weightDay))+'</small>':'')+'</div></div>'}).join(''):'<p class="b-muted">Log your first strength session to see personal bests.</p>')
+  }
+  function history(B){
+    var list=sessions(B);
+    return card(B,'Activity history',list.length?list.map(function(s){
+      return '<div class="b-card"><strong>'+esc(B,s.title)+'</strong><p class="b-muted">'+esc(B,niceDate(s.date))+' · '+esc(B,TYPES[s.activity]||s.activity)+' · '+fmt(s.minutes)+' min'+(s.distance!=null&&s.distance!==''?' · '+fmt(s.distance)+' km':'')+'</p>'+
+        (s.sets&&s.sets.length?'<details><summary>'+s.sets.length+' sets · '+fmt(volume(s))+' kg × reps logged</summary><ul>'+s.sets.map(function(r){return '<li>'+esc(B,r.exercise)+' · '+r.reps+' reps'+(r.weight!==''&&r.weight!=null?' · '+fmt(r.weight)+' kg':'')+'</li>'}).join('')+'</ul></details>':'')+
+        (s.notes?'<p>'+esc(B,s.notes)+'</p>':'')+'<div class="b-actions">'+btn(B,'Edit','fit-edit-session',id(B,s.id))+btn(B,'Delete','fit-remove',id(B,s.id))+'</div></div>'
+    }).join(''):'<p>No activities logged yet.</p>')+personalRecords(B)+trend(B)+nav(B,'history')
+  }
+  var tickHandle=null;
+  function stopTimerUI(){if(tickHandle!==null){clearInterval(tickHandle);tickHandle=null}}
+  function timeText(seconds){return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
+  function timer(B){
+    var t=B.state.draft.rest||{seconds:90,deadline:0,remaining:90},left=t.deadline?Math.max(0,Math.ceil((t.deadline-Date.now())/1000)):t.remaining;
+    return '<div class="b-card"><h3>Rest timer</h3><p id="fit-rest-clock" aria-live="off" style="font-size:clamp(2rem,6vw,3rem);font-variant-numeric:tabular-nums;text-align:center">'+timeText(left)+'</p>'+
+      num(B,'Rest interval (seconds)','restSeconds',t.seconds,10,900,1)+'<div class="b-actions">'+btn(B,t.deadline&&left>0?'Pause':'Start / resume',t.deadline&&left>0?'fit-rest-pause':'fit-rest-start')+btn(B,'Restart','fit-rest-restart')+btn(B,'Reset','fit-rest-reset')+'</div><p id="fit-rest-status" aria-live="polite" class="b-muted">'+(left===0?'Rest finished.':t.deadline?'Counting down…':'Ready')+'</p><small>Works here while Praxis is open. No background alarm is promised.</small></div>'
+  }
+  function attachTimer(B){
+    stopTimerUI();
+    var t=B.state.draft&&B.state.draft.rest;
+    if(!t||!t.deadline)return;
+    var update=function(){
+      var node=document.getElementById('fit-rest-clock');
+      if(!node||B.state.page!=='session'||!B.state.draft||B.state.draft.rest!==t){stopTimerUI();return}
+      var seconds=Math.max(0,Math.ceil((t.deadline-Date.now())/1000));node.textContent=timeText(seconds);
+      if(seconds===0){t.deadline=0;t.remaining=0;var status=document.getElementById('fit-rest-status');if(status)status.textContent='Rest finished.';stopTimerUI()}
+    };
+    tickHandle=setInterval(update,250);update()
+  }
+  function capture(B){
+    var d=B.state.draft;
+    if(!d)return;
+    d.title=val(B,'title');d.notes=val(B,'notes');
+    if(d.kind==='plan'){
+      d.defaultMinutes=val(B,'defaultMinutes');
+      d.rows.forEach(function(r,i){r.exercise=val(B,'name-'+i);r.sets=val(B,'sets-'+i);r.reps=val(B,'reps-'+i);r.weight=val(B,'weight-'+i)})
+    }else if(d.kind==='session'){
+      d.date=val(B,'date');d.minutes=val(B,'minutes');
+      if(d.activity==='cardio')d.distance=val(B,'distance');
+      if(d.activity==='strength')d.sets.forEach(function(r,i){r.exercise=val(B,'name-'+i);r.reps=val(B,'reps-'+i);r.weight=val(B,'weight-'+i)});
+    }else if(d.kind==='exercise'){d.group=val(B,'group');d.equipment=val(B,'equipment')}
+  }
+  function save(B,page,r){
+    var previous=B.state.page,draft=B.state.draft;B.state.page=page;B.state.draft=null;stopTimerUI();
+    if(!B.save(r)){B.state.page=previous;B.state.draft=draft;B.refresh();B.notice('Unable to save. Your draft is still here.')}
+  }
+  function normalizeRows(B,rows,plan){
+    if(!rows.length||rows.length>200){B.notice('Add between 1 and 200 exercises or sets.');return null}
+    var out=[];
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i],weight=r.weight===''?'':valnum(r.weight,0,2000,false),reps=valnum(r.reps,1,1000,true),n=plan?valnum(r.sets,1,50,true):1;
+      if(!r.exercise||r.exercise.length>100||weight===null||reps===null||n===null){B.notice('Check exercise '+(i+1)+': name, positive whole reps'+(plan?' and sets':'')+', and a valid weight or blank.');return null}
+      var item={exercise:r.exercise,reps:reps,weight:weight};if(plan)item.sets=n;out.push(item)
+    }
+    if(plan&&out.reduce(function(n,r){return n+r.sets},0)>200){B.notice('Limit a plan to 200 total sets.');return null}
+    return out
+  }
+  function saveDraft(B){
+    capture(B);var d=B.state.draft;if(!d.title||d.title.length>120){B.notice('Enter a name first.');return}
+    if(d.kind==='plan'){
+      var rows=normalizeRows(B,d.rows,true);if(!rows)return;var duration=d.defaultMinutes===''?'':valnum(d.defaultMinutes,1,1440,true);
+      if(duration===null){B.notice('Use a valid duration or leave it blank.');return}
+      save(B,'plans',{id:d.id,kind:'plan',title:d.title,date:d.date,notes:d.notes,defaultMinutes:duration,rows:rows})
+    }else if(d.kind==='session'){
+      if(val(B,'type')!==d.activity){B.notice('Choose your activity type again before saving.');return}
+      if(!validDate(d.date)||d.date>B.today()){B.notice('Choose today or a past date.');return}
+      var mins=valnum(d.minutes,d.activity==='recovery'?0:1,1440,true);
+      if(mins===null&&d.startedAt&&!d.minutes)mins=Math.min(1440,Math.max(1,Math.round((Date.now()-d.startedAt)/60000)));
+      if(mins===null){B.notice('Enter a valid duration in minutes.');return}
+      var sets=d.activity==='strength'?normalizeRows(B,d.sets,false):[];
+      if(!sets)return;
+      var distance=d.activity==='cardio'&&d.distance!==''?valnum(d.distance,0,2000,false):'';
+      if(distance===null){B.notice('Enter a valid distance or leave it blank.');return}
+      var session={id:d.id,kind:d.activity==='recovery'?'recovery':'session',title:d.title,date:d.date,activity:d.activity,minutes:mins,distance:distance,sets:sets,notes:d.notes,created:d.created||new Date().toISOString()};if(d.planId&&d.activity==='strength')session.planId=d.planId;
+      save(B,'history',session)
+    }else if(d.kind==='exercise'){
+      if(d.title.length>100){B.notice('Exercise name must be 100 characters or fewer.');return}
+      if(libraryEntries(B).some(function(r){return r.id!==d.id&&r.title.trim().toLowerCase()===d.title.toLowerCase()})||LIBRARY.some(function(g){return g.slice(1).some(function(n){return n.toLowerCase()===d.title.toLowerCase()})})){B.notice('That exercise name already exists.');return}
+      save(B,'library',{id:d.id,kind:'exercise',title:d.title,date:d.date,group:d.group,equipment:d.equipment,notes:d.notes})
+    }
+  }
+  function render(B){
+    var p=B.state.page||'home',d=B.state.draft;
+    if(p==='plan'&&d)return planEditor(B,d);
+    if(p==='session'&&d){setTimeout(function(){attachTimer(B);var input=document.getElementById('fit-type');if(input&&B.state.draft===d)input.onchange=function(){action(B,'fit-change-type',input)}},0);return sessionEditor(B,d)}
+    if(p==='exercise'&&d)return exerciseEditor(B,d);
+    stopTimerUI();
+    if(p==='plans')return plans(B);
+    if(p==='library')return library(B);
+    if(p==='history')return history(B);
+    return home(B)
+  }
+  function action(B,a,button){
+    var rid=button&&button.dataset.fid,d=B.state.draft,r=rid!==undefined?find(B,rid):null;
+    if(['fit-home','fit-plans','fit-library','fit-history'].includes(a))return go(B,a.slice(4));
+    if(a==='fit-new-workout')return newSession(B,'strength');
+    if(a==='fit-new-activity')return newSession(B,'cardio');
+    if(a==='fit-new-rest')return newSession(B,'recovery');
+    if(a==='fit-new-plan')return newPlan(B);
+    if(a==='fit-template'&&TEMPLATES[rid])return newPlan(B,TEMPLATES[rid]);
+    if(a==='fit-start-plan'&&r&&r.kind==='plan')return startPlan(B,r);
+    if(a==='fit-new-exercise'){B.state.page='exercise';B.state.draft={kind:'exercise',date:B.today(),title:'',group:'',equipment:'',notes:''};B.refresh();return}
+    if(['fit-edit-plan','fit-edit-session','fit-edit-exercise'].includes(a)&&r){B.state.page=r.kind==='recovery'?'session':r.kind;B.state.draft=copy(r);if(r.kind==='recovery')B.state.draft.kind='session';B.refresh();return}
+    if(a==='fit-remove'&&r)return B.remove(r.id);
+    if(!d)return;
+    if(a==='fit-cancel'){
+      capture(B);if(!confirm('Discard this unsaved draft?'))return;
+      return go(B,d.kind==='plan'?'plans':d.kind==='exercise'?'library':'history')
+    }
+    if(['fit-save-plan','fit-save-session','fit-save-exercise'].includes(a))return saveDraft(B);
+    if(['fit-add-row','fit-remove-row','fit-pick'].includes(a)){
+      capture(B);var list=d.kind==='plan'?d.rows:d.sets;if(!list)return;
+      if(a==='fit-remove-row'){var i=Number(rid);if(Number.isInteger(i)&&i>=0&&i<list.length)list.splice(i,1)}
+      else{
+        if(list.length>=200){B.notice('Maximum 200 entries.');return}
+        var next=d.kind==='plan'?copy(DEFAULT_ROW):a==='fit-add-row'&&list.length?copy(list[list.length-1]):{exercise:'',reps:'',weight:''};
+        if(a==='fit-pick')next.exercise=rid;
+        if(a==='fit-pick'&&list.length===1&&!list[0].exercise)list[0]=Object.assign({},list[0],{exercise:rid});else list.push(next)
+      }
+      B.refresh();return
+    }
+    if(a==='fit-change-type'&&d.kind==='session'){
+      var type=val(B,'type');if(!Object.prototype.hasOwnProperty.call(TYPES,type)||type===d.activity)return;
+      capture(B);if(d.activity==='strength'&&type!=='strength'&&d.sets.some(function(x){return x.exercise||x.reps||x.weight})&&!confirm('Changing activity type will clear strength sets. Continue?')){var input=document.getElementById('fit-type');if(input)input.value=d.activity;return}
+      d.activity=type;d.sets=type==='strength'?[{exercise:'',reps:'',weight:''}]:[];d.rest=null;d.planId=null;
+      if(type==='recovery'&&!d.minutes)d.minutes=0;if(type!=='cardio')d.distance='';B.refresh();return
+    }
+    if(a==='fit-elapsed'&&d.startedAt){capture(B);d.minutes=Math.min(1440,Math.max(1,Math.round((Date.now()-d.startedAt)/60000)));B.refresh();return}
+    if(a.startsWith('fit-rest-')){
+      capture(B);var seconds=valnum(val(B,'restSeconds'),10,900,true);if(seconds===null){B.notice('Choose a rest interval of 10–900 seconds.');return}
+      var t=d.rest||{seconds:seconds,deadline:0,remaining:seconds},left=t.deadline?Math.max(0,Math.ceil((t.deadline-Date.now())/1000)):t.remaining;
+      if(a==='fit-rest-pause'){t.deadline=0;t.remaining=left}
+      else if(a==='fit-rest-reset'){t.deadline=0;t.remaining=seconds}
+      else if(a==='fit-rest-restart'||a==='fit-rest-start'){if(a==='fit-rest-restart'||seconds!==t.seconds||!left)left=seconds;t.deadline=Date.now()+left*1000;t.remaining=left}
+      t.seconds=seconds;d.rest=t;B.refresh()
+    }
+  }
+  function validateRecord(r){
+    var str=function(v,max){return typeof v==='string'&&v.length<=max},n=function(v,min,max,int){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max&&(!int||Number.isInteger(v))};
+    if(!r||!str(r.title,120)||!r.title.trim()||!validDate(r.date)||!str(r.notes??'',1200))return false;
+    if(r.kind==='exercise')return str(r.title,100)&&str(r.group??'',80)&&str(r.equipment??'',80);
+    var isPlan=r.kind==='plan',rows=isPlan?r.rows:r.sets;
+    if(!Array.isArray(rows)||rows.length>200)return false;
+    if(isPlan&&(!rows.length||!(r.defaultMinutes===''||n(r.defaultMinutes,1,1440,true))))return false;
+    if(!isPlan){
+      if(!['session','recovery'].includes(r.kind)||!Object.prototype.hasOwnProperty.call(TYPES,r.activity)||((r.kind==='recovery')!==(r.activity==='recovery'))||!n(r.minutes,r.kind==='recovery'?0:1,1440,true)||!(r.distance===''||n(r.distance,0,2000,false)))return false;
+      if(r.activity==='strength'?!rows.length:rows.length!==0)return false
+    }
+    return rows.every(function(x){return x&&str(x.exercise,100)&&x.exercise.trim()&&n(x.reps,1,1000,true)&&(x.weight===''||n(x.weight,0,2000,false))&&(!isPlan||n(x.sets,1,50,true))})&&(!isPlan||rows.reduce(function(sum,r){return sum+r.sets},0)<=200)
+  }
+  BECOMING_MODULES[MOD]={title:'Exercise & Fitness',icon:'🏋',description:'Plan workouts, record activity, recover and track your progress.',render:render,action:action,validateRecord:validateRecord};
+})();
+;
+/* Becoming: Nutrition. Offline food reference: USDA ARS FoodData Central, SR Legacy April 2018.
+   https://fdc.nal.usda.gov/download-datasets/ – CC0 1.0. Values per 100 g; unreported values omitted.
+   Data subset extracted by FDC ID from original food.csv and food_nutrient.csv. */
+(function(){
+'use strict';
+const PRESETS = [{"id":"fdc-170567","kind":"preset","title":"Almonds","sourceTitle":"Nuts, almonds","fdc":170567,"nutrients":{"vitD":0.0,"protein":21.15,"fibre":12.5,"iron":3.71,"magnesium":270.0,"satfat":3.802,"folate":44.0,"fat":49.93,"carbs":21.55,"kcal":579.0,"calcium":269.0,"potassium":733.0,"zinc":3.12,"vitC":0.0,"vitA":0.0,"sodium":1.0,"sugar":4.35,"vitB12":0.0}},{"id":"fdc-171688","kind":"preset","title":"Apple, raw, with skin","sourceTitle":"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)","fdc":171688,"nutrients":{"folate":3.0,"carbs":13.81,"kcal":52.0,"satfat":0.028,"fat":0.17,"sugar":10.39,"calcium":6.0,"potassium":107.0,"zinc":0.04,"vitA":3.0,"fibre":2.4,"iron":0.12,"magnesium":5.0,"sodium":1.0,"protein":0.26,"vitB12":0.0,"vitC":4.6,"vitD":0.0}},{"id":"fdc-175168","kind":"preset","title":"Atlantic salmon, cooked","sourceTitle":"Fish, salmon, Atlantic, farmed, cooked, dry heat","fdc":175168,"nutrients":{"calcium":15.0,"sugar":0.0,"vitA":69.0,"vitD":13.1,"satfat":2.397,"potassium":384.0,"zinc":0.43,"fat":12.35,"carbs":0.0,"protein":22.1,"vitC":3.7,"folate":34.0,"vitB12":2.8,"fibre":0.0,"iron":0.34,"magnesium":30.0,"sodium":61.0,"kcal":206.0}},{"id":"fdc-171705","kind":"preset","title":"Avocado, raw","sourceTitle":"Avocados, raw, all commercial varieties","fdc":171705,"nutrients":{"vitC":10.0,"vitA":7.0,"protein":2.0,"fibre":6.7,"iron":0.55,"magnesium":29.0,"sodium":7.0,"fat":14.66,"sugar":0.66,"calcium":12.0,"potassium":485.0,"zinc":0.64,"folate":81.0,"vitB12":0.0,"satfat":2.126,"carbs":8.53,"kcal":160.0,"vitD":0.0}},{"id":"fdc-173944","kind":"preset","title":"Banana, raw","sourceTitle":"Bananas, raw","fdc":173944,"nutrients":{"satfat":0.112,"vitA":3.0,"carbs":22.84,"kcal":89.0,"vitB12":0.0,"vitD":0.0,"vitC":8.7,"folate":20.0,"fibre":2.6,"iron":0.26,"magnesium":27.0,"sodium":1.0,"protein":1.09,"sugar":12.23,"calcium":5.0,"potassium":358.0,"zinc":0.15,"fat":0.33}},{"id":"fdc-173227","kind":"preset","title":"Black tea, brewed, plain","sourceTitle":"Beverages, tea, black, brewed, prepared with tap water","fdc":173227,"nutrients":{"sugar":0.0,"vitA":0.0,"fibre":0.0,"iron":0.02,"magnesium":3.0,"sodium":3.0,"protein":0.0,"satfat":0.002,"vitC":0.0,"folate":5.0,"vitB12":0.0,"fat":0.0,"carbs":0.3,"kcal":1.0,"calcium":0.0,"potassium":37.0,"zinc":0.02,"vitD":0.0}},{"id":"fdc-171711","kind":"preset","title":"Blueberries, raw","sourceTitle":"Blueberries, raw","fdc":171711,"nutrients":{"potassium":77.0,"sodium":1.0,"vitC":9.7,"carbs":14.49,"kcal":57.0,"vitB12":0.0,"zinc":0.16,"sugar":9.96,"calcium":6.0,"fat":0.33,"satfat":0.028,"folate":6.0,"fibre":2.4,"iron":0.28,"magnesium":6.0,"vitA":3.0,"protein":0.74,"vitD":0.0}},{"id":"fdc-169967","kind":"preset","title":"Broccoli, boiled, unsalted","sourceTitle":"Broccoli, cooked, boiled, drained, without salt","fdc":169967,"nutrients":{"vitC":64.9,"vitB12":0.0,"fat":0.41,"sugar":1.39,"calcium":40.0,"potassium":293.0,"zinc":0.45,"folate":108.0,"fibre":3.3,"iron":0.67,"magnesium":21.0,"sodium":41.0,"protein":2.38,"carbs":7.18,"kcal":35.0,"satfat":0.079,"vitA":77.0,"vitD":0.0}},{"id":"fdc-170287","kind":"preset","title":"Bulgur, cooked","sourceTitle":"Bulgur, cooked","fdc":170287,"nutrients":{"vitA":0.0,"sugar":0.1,"fibre":4.5,"iron":0.96,"magnesium":32.0,"sodium":5.0,"satfat":0.042,"vitC":0.0,"folate":18.0,"vitB12":0.0,"protein":3.08,"fat":0.24,"carbs":18.58,"kcal":83.0,"calcium":10.0,"potassium":68.0,"zinc":0.57,"vitD":0.0}},{"id":"fdc-170393","kind":"preset","title":"Carrots, raw","sourceTitle":"Carrots, raw","fdc":170393,"nutrients":{"satfat":0.032,"iron":0.3,"magnesium":12.0,"sodium":69.0,"vitC":5.9,"folate":19.0,"protein":0.93,"fat":0.24,"calcium":33.0,"potassium":320.0,"zinc":0.24,"vitB12":0.0,"sugar":4.74,"carbs":9.58,"kcal":41.0,"vitA":835.0,"fibre":2.8,"vitD":0.0}},{"id":"fdc-171477","kind":"preset","title":"Chicken breast, roasted, meat only","sourceTitle":"Chicken, broilers or fryers, breast, meat only, cooked, roasted","fdc":171477,"nutrients":{"vitD":0.1,"vitA":6.0,"fat":3.57,"carbs":0.0,"kcal":165.0,"calcium":15.0,"potassium":256.0,"zinc":1.0,"protein":31.02,"fibre":0.0,"iron":1.04,"magnesium":29.0,"sodium":74.0,"satfat":1.01,"vitC":0.0,"folate":4.0,"vitB12":0.34,"sugar":0.0}},{"id":"fdc-173757","kind":"preset","title":"Chickpeas, cooked, unsalted","sourceTitle":"Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt","fdc":173757,"nutrients":{"fibre":7.6,"sugar":4.8,"vitA":1.0,"carbs":27.42,"kcal":164.0,"vitD":0.0,"fat":2.59,"calcium":49.0,"potassium":291.0,"zinc":1.53,"iron":2.89,"magnesium":48.0,"sodium":7.0,"protein":8.86,"vitC":1.3,"folate":172.0,"vitB12":0.0,"satfat":0.269}},{"id":"fdc-171890","kind":"preset","title":"Coffee, brewed, plain","sourceTitle":"Beverages, coffee, brewed, prepared with tap water","fdc":171890,"nutrients":{"vitC":0.0,"sugar":0.0,"kcal":1.0,"protein":0.12,"satfat":0.002,"fat":0.02,"carbs":0.0,"calcium":2.0,"potassium":49.0,"zinc":0.02,"fibre":0.0,"iron":0.01,"magnesium":3.0,"sodium":2.0,"folate":2.0,"vitB12":0.0,"vitA":0.0,"vitD":0.0}},{"id":"fdc-172182","kind":"preset","title":"Cottage cheese, 2% milkfat","sourceTitle":"Cheese, cottage, lowfat, 2% milkfat","fdc":172182,"nutrients":{"vitA":68.0,"fat":2.27,"carbs":4.76,"kcal":81.0,"sugar":4.0,"calcium":111.0,"potassium":125.0,"zinc":0.51,"protein":10.45,"satfat":1.235,"folate":8.0,"vitB12":0.47,"iron":0.13,"magnesium":9.0,"sodium":308.0,"vitC":0.0,"fibre":0.0,"vitD":0.0}},{"id":"fdc-169700","kind":"preset","title":"Couscous, cooked","sourceTitle":"Couscous, cooked","fdc":169700,"nutrients":{"sugar":0.1,"vitA":0.0,"vitD":0.0,"fat":0.16,"carbs":23.22,"kcal":112.0,"calcium":8.0,"potassium":58.0,"zinc":0.26,"vitC":0.0,"folate":15.0,"vitB12":0.0,"fibre":1.4,"iron":0.38,"magnesium":8.0,"sodium":5.0,"protein":3.79,"satfat":0.029}},{"id":"fdc-168409","kind":"preset","title":"Cucumber, raw, with peel","sourceTitle":"Cucumber, with peel, raw","fdc":168409,"nutrients":{"carbs":3.63,"kcal":15.0,"sugar":1.67,"vitA":5.0,"satfat":0.037,"sodium":2.0,"vitB12":0.0,"calcium":16.0,"potassium":147.0,"zinc":0.2,"fat":0.11,"vitC":2.8,"folate":7.0,"fibre":0.5,"iron":0.28,"magnesium":13.0,"protein":0.65,"vitD":0.0}},{"id":"fdc-173424","kind":"preset","title":"Egg, hard-boiled","sourceTitle":"Egg, whole, cooked, hard-boiled","fdc":173424,"nutrients":{"sugar":1.12,"fibre":0.0,"kcal":155.0,"vitA":149.0,"vitD":2.2,"protein":12.58,"iron":1.19,"magnesium":10.0,"sodium":124.0,"vitC":0.0,"folate":44.0,"vitB12":1.11,"satfat":3.267,"calcium":50.0,"potassium":126.0,"zinc":1.05,"fat":10.61,"carbs":1.12}},{"id":"fdc-173420","kind":"preset","title":"Feta cheese","sourceTitle":"Cheese, feta","fdc":173420,"nutrients":{"vitD":0.4,"vitA":125.0,"sugar":0.0,"fat":21.49,"carbs":3.88,"kcal":265.0,"satfat":13.3,"sodium":1139.0,"calcium":493.0,"potassium":62.0,"zinc":2.88,"protein":14.21,"fibre":0.0,"iron":0.65,"magnesium":19.0,"vitC":0.0,"folate":32.0,"vitB12":1.69}},{"id":"fdc-169230","kind":"preset","title":"Garlic, raw","sourceTitle":"Garlic, raw","fdc":169230,"nutrients":{"carbs":33.06,"kcal":149.0,"vitA":0.0,"sugar":1.0,"satfat":0.089,"vitC":31.2,"folate":3.0,"vitB12":0.0,"fibre":2.1,"iron":1.7,"magnesium":25.0,"sodium":17.0,"protein":6.36,"calcium":181.0,"potassium":401.0,"zinc":1.16,"fat":0.5,"vitD":0.0}},{"id":"fdc-174683","kind":"preset","title":"Grapes, raw","sourceTitle":"Grapes, red or green (European type, such as Thompson seedless), raw","fdc":174683,"nutrients":{"sugar":15.48,"calcium":10.0,"potassium":191.0,"fat":0.16,"protein":0.72,"folate":2.0,"vitA":3.0,"fibre":0.9,"iron":0.36,"magnesium":7.0,"sodium":2.0,"zinc":0.07,"carbs":18.1,"kcal":69.0,"satfat":0.054,"vitC":3.2,"vitB12":0.0,"vitD":0.0}},{"id":"fdc-170894","kind":"preset","title":"Greek yoghurt, plain, nonfat","sourceTitle":"Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)","fdc":170894,"nutrients":{"magnesium":11.0,"fibre":0.0,"vitC":0.0,"folate":7.0,"vitB12":0.75,"iron":0.07,"protein":10.19,"satfat":0.117,"sodium":36.0,"vitA":1.0,"vitD":0.0,"fat":0.39,"carbs":3.6,"kcal":59.0,"sugar":3.24,"calcium":110.0,"potassium":141.0,"zinc":0.52}},{"id":"fdc-171304","kind":"preset","title":"Greek yoghurt, plain, whole milk","sourceTitle":"Yogurt, Greek, plain, whole milk","fdc":171304,"nutrients":{"protein":9.0,"fibre":0.0,"iron":0.0,"magnesium":11.0,"sodium":35.0,"vitA":2.0,"vitD":0.0,"vitC":0.0,"folate":5.0,"vitB12":0.75,"sugar":4.0,"calcium":100.0,"potassium":141.0,"zinc":0.52,"fat":5.0,"carbs":3.98,"kcal":97.0,"satfat":2.395}},{"id":"fdc-171793","kind":"preset","title":"Ground beef patty, 90% lean, pan-broiled","sourceTitle":"Beef, ground, 90% lean meat / 10% fat, patty, cooked, pan-broiled","fdc":171793,"nutrients":{"kcal":204.0,"fibre":0.0,"vitC":0.0,"carbs":0.0,"sugar":0.0,"fat":10.68,"vitB12":2.79,"folate":8.0,"iron":2.77,"magnesium":23.0,"sodium":75.0,"protein":25.21,"calcium":15.0,"potassium":363.0,"zinc":6.33,"vitD":0.0,"vitA":3.0,"satfat":4.189}},{"id":"fdc-174289","kind":"preset","title":"Hummus, commercial","sourceTitle":"Hummus, commercial","fdc":174289,"nutrients":{"vitD":0.0,"vitB12":0.0,"vitC":0.0,"folate":48.0,"satfat":2.562,"protein":7.78,"fibre":5.5,"iron":2.54,"magnesium":75.0,"sodium":426.0,"vitA":1.0,"fat":17.82,"carbs":15.0,"kcal":237.0,"sugar":0.62,"calcium":47.0,"potassium":312.0,"zinc":1.44}},{"id":"fdc-172454","kind":"preset","title":"Hummus, homemade","sourceTitle":"Hummus, home prepared","fdc":172454,"nutrients":{"fat":8.59,"zinc":1.09,"vitC":7.9,"folate":59.0,"vitB12":0.0,"protein":4.86,"fibre":4.0,"sodium":242.0,"iron":1.56,"magnesium":29.0,"satfat":1.141,"vitA":0.0,"carbs":20.12,"kcal":177.0,"sugar":0.27,"calcium":49.0,"potassium":173.0,"vitD":0.0}},{"id":"fdc-167747","kind":"preset","title":"Lemon juice, raw","sourceTitle":"Lemon juice, raw","fdc":167747,"nutrients":{"vitB12":0.0,"vitD":0.0,"vitC":38.7,"folate":20.0,"vitA":0.0,"protein":0.35,"satfat":0.04,"fibre":0.3,"iron":0.08,"magnesium":6.0,"sodium":1.0,"sugar":2.52,"calcium":6.0,"potassium":103.0,"zinc":0.05,"fat":0.24,"carbs":6.9,"kcal":22.0}},{"id":"fdc-172421","kind":"preset","title":"Lentils, cooked, unsalted","sourceTitle":"Lentils, mature seeds, cooked, boiled, without salt","fdc":172421,"nutrients":{"sugar":1.8,"vitA":0.0,"carbs":20.13,"kcal":116.0,"vitD":0.0,"protein":9.02,"fibre":7.9,"iron":3.33,"magnesium":36.0,"sodium":2.0,"vitC":1.5,"folate":181.0,"vitB12":0.0,"satfat":0.053,"fat":0.38,"calcium":19.0,"potassium":369.0,"zinc":1.27}},{"id":"fdc-171986","kind":"preset","title":"Light tuna in water, drained, no salt","sourceTitle":"Fish, tuna, light, canned in water, without salt, drained solids","fdc":171986,"nutrients":{"protein":25.51,"iron":1.53,"magnesium":27.0,"folate":4.0,"vitB12":2.99,"satfat":0.234,"fat":0.82,"sugar":0.0,"calcium":11.0,"potassium":237.0,"kcal":116.0,"sodium":50.0,"zinc":0.77,"carbs":0.0,"fibre":0.0,"vitC":0.0}},{"id":"fdc-168191","kind":"preset","title":"Medjool dates","sourceTitle":"Dates, medjool","fdc":168191,"nutrients":{"fat":0.15,"sugar":66.47,"calcium":64.0,"potassium":696.0,"zinc":0.44,"protein":1.81,"fibre":6.7,"iron":0.9,"magnesium":54.0,"sodium":1.0,"vitA":7.0,"vitC":0.0,"folate":15.0,"carbs":74.97,"kcal":277.0,"vitD":0.0}},{"id":"fdc-171265","kind":"preset","title":"Milk, whole, fortified with vitamin D","sourceTitle":"Milk, whole, 3.25% milkfat, with added vitamin D","fdc":171265,"nutrients":{"vitA":46.0,"fat":3.25,"sugar":5.05,"carbs":4.8,"kcal":61.0,"satfat":1.865,"vitD":1.3,"folate":5.0,"fibre":0.0,"iron":0.03,"magnesium":10.0,"sodium":43.0,"protein":3.15,"vitC":0.0,"vitB12":0.45,"calcium":113.0,"potassium":132.0,"zinc":0.37}},{"id":"fdc-169705","kind":"preset","title":"Oats, dry","sourceTitle":"Oats (Includes foods for USDA's Food Distribution Program)","fdc":169705,"nutrients":{"fibre":10.6,"vitA":0.0,"iron":4.72,"magnesium":177.0,"sodium":2.0,"protein":16.89,"satfat":1.217,"vitC":0.0,"folate":56.0,"vitB12":0.0,"fat":6.9,"carbs":66.27,"kcal":389.0,"calcium":54.0,"potassium":429.0,"zinc":3.97,"vitD":0.0}},{"id":"fdc-171413","kind":"preset","title":"Olive oil","sourceTitle":"Oil, olive, salad or cooking","fdc":171413,"nutrients":{"fat":100.0,"carbs":0.0,"kcal":884.0,"calcium":1.0,"potassium":1.0,"zinc":0.0,"iron":0.56,"magnesium":0.0,"sodium":2.0,"protein":0.0,"vitA":0.0,"satfat":13.808,"fibre":0.0,"vitC":0.0,"folate":0.0,"vitB12":0.0,"sugar":0.0,"vitD":0.0}},{"id":"fdc-169094","kind":"preset","title":"Olives, canned, ripe","sourceTitle":"Olives, ripe, canned (small-extra large)","fdc":169094,"nutrients":{"sodium":735.0,"sugar":0.0,"calcium":88.0,"potassium":8.0,"zinc":0.22,"protein":0.84,"magnesium":4.0,"vitC":0.9,"folate":0.0,"vitB12":0.0,"satfat":2.279,"vitA":17.0,"fibre":1.6,"iron":6.28,"fat":10.9,"carbs":6.04,"kcal":116.0,"vitD":0.0}},{"id":"fdc-170000","kind":"preset","title":"Onions, raw","sourceTitle":"Onions, raw","fdc":170000,"nutrients":{"sugar":4.24,"calcium":23.0,"potassium":146.0,"zinc":0.17,"fat":0.1,"carbs":9.34,"kcal":40.0,"vitC":7.4,"folate":19.0,"satfat":0.042,"protein":1.1,"fibre":1.7,"iron":0.21,"magnesium":10.0,"sodium":4.0,"vitA":0.0,"vitB12":0.0,"vitD":0.0}},{"id":"fdc-169097","kind":"preset","title":"Orange, raw","sourceTitle":"Oranges, raw, all commercial varieties","fdc":169097,"nutrients":{"sugar":9.35,"vitA":11.0,"calcium":40.0,"potassium":181.0,"zinc":0.07,"fat":0.12,"carbs":11.75,"kcal":47.0,"satfat":0.015,"vitC":53.2,"folate":30.0,"vitB12":0.0,"fibre":2.4,"iron":0.1,"magnesium":10.0,"sodium":0.0,"protein":0.94,"vitD":0.0}},{"id":"fdc-170416","kind":"preset","title":"Parsley, fresh","sourceTitle":"Parsley, fresh","fdc":170416,"nutrients":{"carbs":6.33,"kcal":36.0,"vitA":421.0,"calcium":138.0,"potassium":554.0,"zinc":1.07,"fat":0.79,"protein":2.97,"fibre":3.3,"iron":6.2,"magnesium":50.0,"sodium":56.0,"satfat":0.132,"vitC":133.0,"folate":152.0,"vitB12":0.0,"sugar":0.85,"vitD":0.0}},{"id":"fdc-168928","kind":"preset","title":"Pasta, cooked, unsalted","sourceTitle":"Pasta, cooked, unenriched, without added salt","fdc":168928,"nutrients":{"fat":0.93,"protein":5.8,"fibre":1.8,"sodium":1.0,"carbs":30.86,"kcal":158.0,"sugar":0.56,"calcium":7.0,"potassium":44.0,"zinc":0.51,"magnesium":18.0,"satfat":0.176,"iron":0.5,"vitA":0.0,"vitC":0.0,"folate":7.0,"vitB12":0.0,"vitD":0.0}},{"id":"fdc-169928","kind":"preset","title":"Peach, yellow, raw","sourceTitle":"Peaches, yellow, raw","fdc":169928,"nutrients":{"carbs":9.54,"kcal":39.0,"satfat":0.019,"potassium":190.0,"sodium":0.0,"vitD":0.0,"vitC":6.6,"folate":4.0,"vitB12":0.0,"fibre":1.5,"iron":0.25,"magnesium":9.0,"vitA":16.0,"protein":0.91,"fat":0.25,"sugar":8.39,"calcium":6.0,"zinc":0.17}},{"id":"fdc-170184","kind":"preset","title":"Pistachios, raw","sourceTitle":"Nuts, pistachio nuts, raw","fdc":170184,"nutrients":{"folate":51.0,"potassium":1025.0,"iron":3.92,"sodium":1.0,"vitD":0.0,"vitC":5.6,"sugar":7.66,"calcium":105.0,"fat":45.32,"carbs":27.17,"kcal":560.0,"satfat":5.907,"fibre":10.6,"protein":20.16,"vitA":26.0,"zinc":2.2,"magnesium":121.0,"vitB12":0.0}},{"id":"fdc-172816","kind":"preset","title":"Pita, white","sourceTitle":"Bread, pita, white, unenriched","fdc":172816,"nutrients":{"vitA":0.0,"fat":1.2,"carbs":55.7,"kcal":275.0,"calcium":86.0,"potassium":120.0,"zinc":0.84,"vitC":0.0,"folate":24.0,"vitB12":0.0,"protein":9.1,"magnesium":26.0,"sodium":536.0,"satfat":0.166,"fibre":2.2,"iron":1.4}},{"id":"fdc-174916","kind":"preset","title":"Pita, whole wheat","sourceTitle":"Bread, pita, whole-wheat","fdc":174916,"nutrients":{"folate":35.0,"vitA":0.0,"fat":1.71,"sugar":2.87,"fibre":6.1,"sodium":421.0,"satfat":0.208,"magnesium":69.0,"protein":9.8,"vitB12":0.0,"calcium":15.0,"potassium":170.0,"zinc":1.52,"carbs":55.89,"kcal":262.0,"vitC":0.0,"iron":3.06,"vitD":0.0}},{"id":"fdc-170438","kind":"preset","title":"Potatoes, boiled, unsalted, flesh","sourceTitle":"Potatoes, boiled, cooked in skin, flesh, without salt","fdc":170438,"nutrients":{"carbs":20.13,"kcal":87.0,"vitA":0.0,"satfat":0.026,"fat":0.1,"calcium":5.0,"potassium":379.0,"zinc":0.3,"vitC":13.0,"folate":10.0,"vitB12":0.0,"protein":1.87,"fibre":1.8,"iron":0.31,"magnesium":22.0,"sodium":4.0,"sugar":0.91,"vitD":0.0}},{"id":"fdc-168462","kind":"preset","title":"Spinach, raw","sourceTitle":"Spinach, raw","fdc":168462,"nutrients":{"calcium":99.0,"potassium":558.0,"zinc":0.53,"protein":2.86,"iron":2.71,"magnesium":79.0,"sodium":79.0,"vitC":28.1,"folate":194.0,"vitB12":0.0,"fibre":2.2,"sugar":0.42,"fat":0.39,"carbs":3.63,"kcal":23.0,"vitA":469.0,"satfat":0.063,"vitD":0.0}},{"id":"fdc-167762","kind":"preset","title":"Strawberries, raw","sourceTitle":"Strawberries, raw","fdc":167762,"nutrients":{"zinc":0.14,"fat":0.3,"fibre":2.0,"magnesium":13.0,"protein":0.67,"vitC":58.8,"folate":24.0,"sodium":1.0,"potassium":153.0,"sugar":4.89,"calcium":16.0,"carbs":7.68,"kcal":32.0,"satfat":0.015,"iron":0.41,"vitA":1.0,"vitB12":0.0,"vitD":0.0}},{"id":"fdc-168483","kind":"preset","title":"Sweet potato, baked, flesh","sourceTitle":"Sweet potato, cooked, baked in skin, flesh, without salt","fdc":168483,"nutrients":{"carbs":20.71,"kcal":90.0,"vitA":961.0,"iron":0.69,"magnesium":27.0,"sodium":36.0,"calcium":38.0,"potassium":475.0,"zinc":0.32,"fat":0.15,"sugar":6.48,"satfat":0.052,"vitB12":0.0,"vitD":0.0,"folate":6.0,"vitC":19.6,"fibre":3.3,"protein":2.01}},{"id":"fdc-170189","kind":"preset","title":"Tahini, roasted sesame seeds","sourceTitle":"Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)","fdc":170189,"nutrients":{"sugar":0.49,"vitA":3.0,"vitD":0.0,"fat":53.76,"carbs":21.19,"kcal":595.0,"calcium":426.0,"potassium":414.0,"zinc":4.62,"protein":17.0,"vitC":0.0,"folate":98.0,"vitB12":0.0,"fibre":9.3,"iron":8.95,"magnesium":95.0,"sodium":115.0,"satfat":7.529}},{"id":"fdc-170457","kind":"preset","title":"Tomatoes, raw","sourceTitle":"Tomatoes, red, ripe, raw, year round average","fdc":170457,"nutrients":{"vitC":13.7,"vitB12":0.0,"sugar":2.63,"carbs":3.89,"kcal":18.0,"vitA":42.0,"satfat":0.028,"calcium":10.0,"potassium":237.0,"zinc":0.17,"fat":0.2,"fibre":1.2,"iron":0.27,"magnesium":11.0,"sodium":5.0,"protein":0.88,"folate":15.0,"vitD":0.0}},{"id":"fdc-170187","kind":"preset","title":"Walnuts, English","sourceTitle":"Nuts, walnuts, english","fdc":170187,"nutrients":{"calcium":98.0,"carbs":13.71,"kcal":654.0,"satfat":6.126,"vitD":0.0,"sugar":2.61,"vitB12":0.0,"vitA":1.0,"protein":15.23,"fibre":6.7,"iron":2.91,"magnesium":158.0,"sodium":2.0,"vitC":1.3,"folate":98.0,"potassium":441.0,"zinc":3.09,"fat":65.21}},{"id":"fdc-175203","kind":"preset","title":"White beans, cooked, unsalted","sourceTitle":"Beans, white, mature seeds, cooked, boiled, without salt","fdc":175203,"nutrients":{"vitA":0.0,"sugar":0.34,"carbs":25.09,"kcal":139.0,"vitD":0.0,"fibre":6.3,"iron":3.7,"magnesium":63.0,"sodium":6.0,"satfat":0.091,"vitC":0.0,"folate":81.0,"vitB12":0.0,"protein":9.73,"fat":0.35,"calcium":90.0,"potassium":561.0,"zinc":1.38}},{"id":"fdc-169757","kind":"preset","title":"White rice, cooked, without salt","sourceTitle":"Rice, white, long-grain, regular, unenriched, cooked without salt","fdc":169757,"nutrients":{"sugar":0.05,"fat":0.28,"carbs":28.17,"kcal":130.0,"calcium":10.0,"potassium":35.0,"zinc":0.49,"protein":2.69,"fibre":0.4,"iron":0.2,"magnesium":12.0,"sodium":1.0,"vitC":0.0,"folate":3.0,"vitB12":0.0,"satfat":0.077,"vitD":0.0,"vitA":0.0}},{"id":"fdc-171284","kind":"preset","title":"Yoghurt, plain, whole milk","sourceTitle":"Yogurt, plain, whole milk","fdc":171284,"nutrients":{"sugar":4.66,"kcal":61.0,"vitA":27.0,"vitD":0.1,"satfat":2.096,"protein":3.47,"fibre":0.0,"iron":0.05,"magnesium":12.0,"sodium":46.0,"vitC":0.5,"folate":7.0,"vitB12":0.37,"fat":3.25,"carbs":4.66,"calcium":121.0,"potassium":155.0,"zinc":0.59}}];
+const NUT = [
+['kcal','Energy','kcal'],['protein','Protein','g'],['carbs','Carbohydrates','g'],['fat','Fat','g'],['fibre','Fibre','g'],
+['sugar','Total sugars','g'],['satfat','Saturated fat','g'],['calcium','Calcium','mg'],['iron','Iron','mg'],['magnesium','Magnesium','mg'],['potassium','Potassium','mg'],['sodium','Sodium','mg'],['zinc','Zinc','mg'],['vitA','Vitamin A (RAE)','µg'],['vitD','Vitamin D','µg'],['vitC','Vitamin C','mg'],['vitB12','Vitamin B12','µg'],['folate','Folate','µg']
+];
+const MEALS=['Breakfast','Lunch','Dinner','Snack','Other'];
+// Editable illustrative recipes, not fixed regional recipes or dietary recommendations.
+const TEMPLATES={
+ tabbouleh:{title:'Tabbouleh',servings:4,components:[['170416',160],['170457',240],['170000',40],['170287',80],['167747',50],['171413',25]]},
+ mujaddara:{title:'Mujaddara (lentils & rice)',servings:4,components:[['172421',400],['169757',300],['170000',150],['171413',35]]},
+ hummus:{title:'Hummus (chickpeas & tahini)',servings:4,components:[['173757',400],['170189',60],['167747',50],['169230',6],['171413',15]]}
+};
+function recipeTemplate(id){let t=TEMPLATES[id];if(!t)return null;return {title:t.title,servings:t.servings,notes:'Example starting proportions. Adjust before saving.',ingredients:t.components.map(([id,g])=>{let f=PRESETS.find(x=>x.fdc===Number(id));return{foodRef:f.id,title:f.title,quantity:g,sourceNutrients:f.nutrients,nutrients:copyNut(f.nutrients,g/100)}})}}
+
+const clean=s=>String(s||'').trim();
+const num=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0;
+const fmt=n=>n===0?'0':!num(n)?'—':Number(n.toPrecision(4)).toLocaleString('en-GB',{maximumFractionDigits:3});
+function dayOffset(date,n){let d=new Date(date+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function validDate(d){return /^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(new Date(d+'T12:00:00').getTime())&&dayOffset(d,0)===d}
+function validNutrients(n){return !!n&&typeof n==='object'&&!Array.isArray(n)&&Object.keys(n).every(k=>NUT.some(t=>t[0]===k)&&num(n[k])&&n[k]<=1e15)}
+function validRecord(r){
+ if(!r||typeof r.title!=='string'||!r.title.trim()||r.title.length>120||!validDate(r.date))return false;
+ const positive=(n,max=100000)=>num(n)&&n>0&&n<=max;
+ const ref=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,120}$/.test(x);
+ switch(r.kind){
+ case 'food':return validNutrients(r.nutrients);
+ case 'intake':return positive(r.quantity)&&['g','servings','ml','pieces'].includes(r.unit)&&MEALS.includes(r.meal)&&validNutrients(r.nutrients)&&(!r.sourceNutrients||validNutrients(r.sourceNutrients))&&(r.notes===undefined||typeof r.notes==='string');
+ case 'water':return positive(r.ml);
+ case 'target':return validNutrients(r.nutrients)&&num(r.water)&&r.water<=100000;
+ case 'favourite':return ref(r.foodId);
+ case 'recipe':return positive(r.servings,10000)&&validNutrients(r.nutrients)&&Array.isArray(r.ingredients)&&r.ingredients.length>0&&r.ingredients.every(i=>i&&typeof i.title==='string'&&positive(i.quantity)&&validNutrients(i.sourceNutrients)&&validNutrients(i.nutrients));
+ default:return false
+ }
+}
+function list(B,k){return B.records().filter(r=>r.kind===k&&validRecord(r))}
+function find(B,k,id){return list(B,k).find(r=>r.id===id)}
+function foods(B){return PRESETS.concat(list(B,'food')).slice().sort((a,b)=>a.title.localeCompare(b.title))}
+function findFood(B,id){return foods(B).find(f=>f.id===id)}
+function attr(B,k,v){return 'data-'+k+'="'+B.escape(v)+'"'}
+function btn(B,label,a,id){return B.button(label,a,id===undefined?'':attr(B,'id',id))}
+function input(B,label,id,type,value,extra=''){return B.field(label,id,type,value??'',extra)}
+function fieldSelect(B,id,label,values,current){return '<label for="'+id+'">'+B.escape(label)+'</label><select id="'+id+'">'+values.map(v=>'<option value="'+B.escape(v)+'"'+(v===current?' selected':'')+'>'+B.escape(v)+'</option>').join('')+'</select>'}
+function fieldNotes(B,id,value){return '<label for="'+id+'">Notes</label><textarea id="'+id+'" rows="2" maxlength="1600">'+B.escape(value||'')+'</textarea>'}
+function day(B){return B.state.day||B.today()}
+function meal(B){return MEALS.includes(B.state.meal)?B.state.meal:'Breakfast'}
+function target(B){return list(B,'target')[0]||{title:'Daily targets',nutrients:{},water:0}}
+function nutrientFields(B,values){return NUT.slice(0,5).map(([key,label,unit])=>input(B,label+' ('+unit+')','bn-'+key,'number',values[key],'min="0" max="100000" step="any" placeholder="Not entered"')).join('')+'<details><summary>More nutrients</summary>'+NUT.slice(5).map(([key,label,unit])=>input(B,label+' ('+unit+')','bn-'+key,'number',values[key],'min="0" max="100000" step="any" placeholder="Not entered"')).join('')+'</details>'}
+function readNutrients(B){let results={};for(let [key,label] of NUT){let raw=clean(B.value('bn-'+key));if(!raw)continue;let n=Number(raw);if(!num(n)||n>100000){B.notice('Enter a valid non-negative amount for '+label+'.');return null}results[key]=n}return results}
+function parsePositive(B,id,label,limit=100000){let raw=clean(B.value(id)),n=Number(raw);if(!raw||!Number.isFinite(n)||n<=0||n>limit){B.notice('Enter a valid '+label+'.');return null}return n}
+function readDate(B,id){let d=B.value(id);if(!validDate(d)||d>B.today()){B.notice('Choose today or an earlier date.');return null}return d}
+function copyNut(v,factor){let out={};for(let [k] of NUT)if(num(v?.[k]))out[k]=v[k]*factor;return out}
+function totals(rows){let known={},coverage={};for(let [k] of NUT){let matched=rows.filter(r=>num(r.nutrients?.[k]));coverage[k]=matched.length; if(matched.length)known[k]=matched.reduce((n,r)=>n+r.nutrients[k],0)}return{known,coverage,count:rows.length}}
+function nutritext(n){return [num(n?.kcal)?fmt(n.kcal)+' kcal':'Energy not entered',num(n?.protein)?fmt(n.protein)+' g protein':'',num(n?.carbs)?fmt(n.carbs)+' g carbs':'',num(n?.fat)?fmt(n.fat)+' g fat':''].filter(Boolean).join(' · ')}
+function group(B,rows,t){let a=totals(rows),n=a.known;return '<div class="b-grid">'+NUT.slice(0,5).map(([k,label,unit])=>{
+ let g=t?.nutrients?.[k],value=n[k],partial=a.coverage[k]!==rows.length;
+ let progress=num(g)&&g>0&&num(value)?'<progress aria-label="'+B.escape(label)+' progress" max="'+g+'" value="'+Math.min(g,value)+'" style="width:100%"></progress>':'';
+ return '<div class="b-card"><strong>'+B.escape(label)+'</strong><div>'+fmt(value)+(num(value)?' '+unit:'')+(num(value)&&partial?'*':'')+'</div>'+(num(g)&&g>0?'<small class="b-muted">Target '+fmt(g)+' '+unit+'</small>':'')+progress+'</div>'
+ }).join('')+'</div>'+(rows.length?'<p class="b-muted">* Known amounts only when some entries lack nutrient data. Estimates are not medical measurements.</p>':'<p class="b-muted">No food logged for this day.</p>')+'<details><summary>Additional nutrients</summary><div>'+NUT.slice(5).map(([k,label,unit])=>'<div class="b-row"><span>'+B.escape(label)+'</span><strong>'+fmt(n[k])+(num(n[k])?' '+unit+(a.coverage[k]!==rows.length?'*':''):'')+'</strong></div>').join('')+'</div></details>'}
+function tabs(B){return '<div class="b-grid">'+[['diary','Diary'],['foods','Foods'],['recipes','Saved meals'],['insights','Trends & targets']].map(([id,label])=>B.button(label,'tab',attr(B,'id',id)+' aria-pressed="'+((B.state.tab||'diary')===id)+'"')).join('')+'</div>'}
+function dayNav(B){let d=day(B);return '<div class="b-row">'+btn(B,'‹','prev')+'<strong>'+B.escape(new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+'</strong>'+B.button('›','next',d>=B.today()?'disabled':'')+'</div><div class="b-actions">'+btn(B,'Today','today')+input(B,'Choose date','bn-day','date',d,'max="'+B.today()+'"')+btn(B,'Go','go-day')+'</div>'}
+function diary(B){let d=day(B),entries=list(B,'intake').filter(r=>r.date===d),waters=list(B,'water').filter(r=>r.date===d),water=waters.reduce((n,r)=>n+r.ml,0),t=target(B);
+ let w='<strong>'+fmt(water)+' ml'+(num(t.water)&&t.water>0?' / '+fmt(t.water)+' ml':'')+'</strong>'+(num(t.water)&&t.water>0?'<progress aria-label="Water target progress" max="'+t.water+'" value="'+Math.min(t.water,water)+'" style="width:100%"></progress>':'')+'<div class="b-actions">'+btn(B,'+ 250 ml','water-quick','250')+btn(B,'+ 500 ml','water-quick','500')+btn(B,'Other amount','water-form')+'</div>'+waters.map(r=>'<div class="b-row"><span>'+fmt(r.ml)+' ml</span><div class="b-actions">'+btn(B,'Edit','edit-water',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join('');
+ let groups=MEALS.map(m=>{let a=entries.filter(r=>r.meal===m);return B.card(m,(a.length?a.map(r=>'<div class="b-card"><strong>'+B.escape(r.title)+'</strong><p class="b-muted">'+fmt(r.quantity)+' '+B.escape(r.unit)+' · '+B.escape(nutritext(r.nutrients))+'</p>'+(r.notes?'<p>'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+btn(B,'Edit','edit-intake',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join(''):'<p class="b-muted">Nothing logged.</p>')+'<div class="b-actions">'+btn(B,'+ Add food','choose-for-meal',m)+btn(B,'+ Quick entry','quick-for-meal',m)+btn(B,'+ Saved meal','recipes-for-meal',m)+'</div>')}).join('');
+ return B.card('Day',dayNav(B))+B.card('Nutrition totals',group(B,entries,t))+B.card('Water',w)+groups
+}
+function favorites(B){return new Set(list(B,'favourite').map(r=>r.foodId))}
+function foodList(B){let q=clean(B.state.query).toLowerCase(),favs=favorites(B),a=foods(B).filter(f=>(!B.state.onlyFavourites||favs.has(f.id))&&(!q||f.title.toLowerCase().includes(q))).sort((a,b)=>Number(favs.has(b.id))-Number(favs.has(a.id))||a.title.localeCompare(b.title));
+ let contents='<p class="b-muted">'+(B.state.recipePick?'Choose an ingredient.':'Choose a food and enter its amount in grams.')+'</p><div class="b-actions">'+input(B,'Search foods','bn-search','search',B.state.query||'','maxlength="100"')+btn(B,'Search','search')+B.button(B.state.onlyFavourites?'Show all':'Favourites','favourites','aria-pressed="'+!!B.state.onlyFavourites+'"')+btn(B,'+ Custom food','new-food')+'</div><p class="b-muted">'+a.length+' foods</p>';
+ contents+=a.map(f=>'<div class="b-card"><strong>'+B.escape(f.title)+'</strong><p class="b-muted">'+B.escape(nutritext(f.nutrients))+' per 100 g</p><div class="b-actions">'+btn(B,B.state.recipePick?'Add ingredient':'Log food','choose-food',f.id)+B.button(favs.has(f.id)?'★ Favourite':'☆ Favourite','favourite',attr(B,'id',f.id)+' aria-pressed="'+favs.has(f.id)+'"')+(f.kind==='food'?btn(B,'Edit','edit-food',f.id)+btn(B,'Delete','delete',f.id):btn(B,'Source','food-source',f.id))+'</div></div>').join('');
+ return B.card('Food library',contents+(a.length?'':'<p>No matching food. You can add your own.</p>')+'<p class="b-muted">51 reference foods from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">USDA ARS FoodData Central</a>, SR Legacy (April 2018), CC0. Values are estimates per 100 g; recipes and brands vary.</p>')
+}
+function foodForm(B){let f=B.state.foodDraft||{title:'',nutrients:{}};
+ return B.card(f.id?'Edit custom food':'New custom food',input(B,'Food name','bn-name','text',f.title,'maxlength="120"')+'<p class="b-muted">Enter nutrient values per 100 g from your food label or another reliable source. Leave unknown amounts blank.</p>'+nutrientFields(B,f.nutrients||{})+'<div class="b-actions">'+btn(B,'‹ Back','back')+btn(B,'Save food','save-food')+'</div>')
+}
+function intakeForm(B){let d=B.state.intakeDraft||{},f=d.foodRef?findFood(B,d.foodRef):null,recipe=d.recipeRef?find(B,'recipe',d.recipeRef):null,source=d.sourceNutrients||(f?.nutrients||recipe?.nutrients||null);
+ let unit=d.unit||'g',amount=d.quantity??(unit==='g'?100:1);
+ let body=source?'<strong>'+B.escape(d.title||f?.title||recipe?.title)+'</strong><p class="b-muted">'+B.escape(nutritext(source))+' per '+(unit==='g'?'100 g':'serving')+'</p>':input(B,'Food or meal name','bn-name','text',d.title||'','maxlength="120"');
+ body+=input(B,'Date','bn-date','date',d.date||day(B),'max="'+B.today()+'"')+fieldSelect(B,'bn-meal','Meal',MEALS,d.meal||meal(B));
+ if(source){body+=input(B,'Quantity ('+unit+')','bn-amount','number',amount,'min="0.001" max="100000" step="any"')}
+ else{body+=input(B,'Quantity / serving count','bn-amount','number',amount,'min="0.001" max="100000" step="any"')+fieldSelect(B,'bn-unit','Unit',['g','servings','ml','pieces'],d.unit||'servings')+'<p class="b-muted">Enter totals for the entire quantity you are logging, not per 100 g. Unknown values can remain blank.</p>'+nutrientFields(B,d.nutrients||{})}
+ return B.card(d.id?'Edit intake':'Log food or meal',body+fieldNotes(B,'bn-notes',d.notes)+'<div class="b-actions">'+btn(B,'‹ Back','back')+btn(B,'Save entry','save-intake')+'</div>')
+}
+function waterForm(B){let r=B.state.waterDraft||{};return B.card(r.id?'Edit water':'Log water',input(B,'Date','bn-date','date',r.date||day(B),'max="'+B.today()+'"')+input(B,'Water (ml)','bn-water','number',r.ml??'','min="1" max="100000" step="any"')+'<div class="b-actions">'+btn(B,'‹ Back','back')+btn(B,'Save','save-water')+'</div>')}
+function recipes(B){let all=list(B,'recipe');return B.card('Saved meals & recipes','<p class="b-muted">Create your own meal from ingredients, including Lebanese recipes. Save a recipe with a serving count, then log it in one tap.</p>'+btn(B,'+ New recipe','new-recipe')+all.map(r=>'<div class="b-card"><strong>'+B.escape(r.title)+'</strong><p class="b-muted">'+r.ingredients.length+' ingredient'+(r.ingredients.length!==1?'s':'')+' · '+fmt(r.servings)+' servings · '+B.escape(nutritext(r.nutrients))+' per serving</p><div class="b-actions">'+btn(B,'Log meal','choose-recipe',r.id)+btn(B,'Edit','edit-recipe',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join('')+(all.length?'':'<p class="b-muted">No saved meals yet.</p>')+'<details><summary>Lebanese recipe starters</summary><p class="b-muted">Illustrative portions: adjust ingredients and servings to your own preparation before saving.</p>'+Object.keys(TEMPLATES).map(k=>btn(B,TEMPLATES[k].title,'recipe-template',k)).join('')+'</details>')}
+function recipeForm(B){let r=B.state.recipeDraft||{title:'',servings:1,ingredients:[],notes:''},total=totals(r.ingredients);
+ return B.card(r.id?'Edit recipe':'New recipe',input(B,'Name','bn-name','text',r.title,'maxlength="120"')+input(B,'Servings in recipe','bn-servings','number',r.servings,'min="0.01" max="10000" step="any"')+fieldNotes(B,'bn-notes',r.notes)+'<h3>Ingredients</h3>'+r.ingredients.map((x,i)=>'<div class="b-row"><span>'+B.escape(x.title)+' · '+fmt(x.quantity)+' g</span>'+btn(B,'Edit','edit-ingredient',String(i))+btn(B,'Remove','remove-ingredient',String(i))+'</div>').join('')+'<div class="b-actions">'+btn(B,'+ Add ingredient','pick-ingredient')+'</div><p class="b-muted">Recipe total (known values): '+B.escape(nutritext(total.known))+'</p><div class="b-actions">'+btn(B,'‹ Back','back')+btn(B,'Save recipe','save-recipe')+'</div>')
+}
+function captureRecipe(B){let r=B.state.recipeDraft;r.title=clean(B.value('bn-name'));r.servings=B.value('bn-servings');r.notes=clean(B.value('bn-notes'));return r}
+function ingredientForm(B){let r=B.state.ingredientDraft;return B.card('Recipe ingredient','<strong>'+B.escape(r.title)+'</strong><p class="b-muted">'+B.escape(nutritext(r.sourceNutrients))+' per 100 g</p>'+input(B,'Amount (g)','bn-amount','number',r.quantity||100,'min="0.001" max="100000" step="any"')+'<div class="b-actions">'+btn(B,'‹ Back','ingredients-back')+btn(B,'Add to recipe','save-ingredient')+'</div>')}
+function targetForm(B){let t=target(B);return B.card('Your targets','<p class="b-muted">Set your own daily targets if useful. Praxis does not prescribe nutrition or hydration amounts. Leave any field blank to remove its target.</p>'+nutrientFields(B,t.nutrients||{})+input(B,'Water (ml)','bn-water','number',t.water||'','min="0" max="100000" step="any"')+'<div class="b-actions">'+btn(B,'‹ Back','back')+btn(B,'Save targets','save-targets')+'</div>')}
+function insights(B){let count=B.state.period===30?30:7,all=list(B,'intake'),waters=list(B,'water'),days=Array.from({length:count},(_,i)=>dayOffset(B.today(),i-count+1)),t=target(B),
+ data=days.map(d=>({date:d,rows:all.filter(r=>r.date===d),water:waters.filter(r=>r.date===d)})),logged=data.filter(d=>d.rows.length).length;
+ let avg=NUT.slice(0,5).map(([k,l,u])=>{let full=data.filter(d=>d.rows.length&&d.rows.every(r=>num(r.nutrients?.[k]))),a=full.length?full.reduce((n,d)=>n+totals(d.rows).known[k],0)/full.length:undefined;return '<div class="b-row"><span>'+B.escape(l)+'</span><strong>'+fmt(a)+(num(a)?' '+u+' · '+full.length+' day(s)':'')+'</strong></div>'}).join('');
+ let energy=data.map(d=>d.rows.length?totals(d.rows).known.kcal:undefined),max=Math.max(1,...energy.filter(num)),chart=data.map((d,i)=>'<div class="b-row"><small>'+B.escape(d.date.slice(5))+'</small><progress aria-label="'+B.escape(d.date)+' known energy" value="'+(num(energy[i])?energy[i]:0)+'" max="'+max+'" style="flex:1;width:45%"></progress><span>'+fmt(energy[i])+(num(energy[i])&&d.rows.some(r=>!num(r.nutrients?.kcal))?'*':'')+'</span></div>').join('');
+ let waterDays=data.filter(d=>d.water.length),avgWater=waterDays.length?waterDays.reduce((n,d)=>n+d.water.reduce((s,r)=>s+r.ml,0),0)/waterDays.length:undefined;
+ return B.card('Trends','<div class="b-actions">'+B.button('7 days','period',attr(B,'id','7')+' aria-pressed="'+(count===7)+'"')+B.button('30 days','period',attr(B,'id','30')+' aria-pressed="'+(count===30)+'"')+'</div><p>'+logged+' of '+count+' days with food entries</p><h3>Average per logged day</h3>'+avg+'<div class="b-row"><span>Water</span><strong>'+fmt(avgWater)+(num(avgWater)?' ml · '+waterDays.length+' day(s)':'')+'</strong></div><p class="b-muted">Only days with known values for every logged item contribute to each nutrient average. Missing days are not zero, and logged intake may not represent a full day.</p><details'+(count===7?' open':'')+'><summary>Daily energy (kcal)</summary>'+chart+'</details>')+B.card('Personal targets','<p class="b-muted">Targets are optional. Use values appropriate for your circumstances.</p>'+NUT.filter(([k])=>num(t.nutrients?.[k])&&t.nutrients[k]>0).map(([k,l,u])=>'<div class="b-row"><span>'+B.escape(l)+'</span><strong>'+fmt(t.nutrients[k])+' '+u+'</strong></div>').join('')+(t.water?'<div class="b-row"><span>Water</span><strong>'+fmt(t.water)+' ml</strong></div>':'')+btn(B,'Edit targets','target-form'))
+}
+function render(B){let s=B.state;
+ if(s.screen==='foodForm')return foodForm(B);
+ if(s.screen==='intakeForm')return intakeForm(B);
+ if(s.screen==='waterForm')return waterForm(B);
+ if(s.screen==='recipeForm')return recipeForm(B);
+ if(s.screen==='ingredientForm')return ingredientForm(B);
+ if(s.screen==='targetForm')return targetForm(B);
+ if(s.screen==='ingredients')return B.card('Choose ingredient',btn(B,'‹ Back to recipe','ingredients-back'))+foodList(B);
+ let tab=s.tab||'diary';return tabs(B)+(tab==='foods'?foodList(B):tab==='recipes'?recipes(B):tab==='insights'?insights(B):diary(B))
+}
+function go(B,tab){B.state.tab=tab;B.state.screen='';B.state.recipePick=false;B.refresh()}
+function action(B,a,b){let s=B.state,id=b?.dataset?.id;
+ switch(a){
+ case 'tab':go(B,id);return;
+ case 'prev':s.day=dayOffset(day(B),-1);B.refresh();return;
+ case 'next':s.day=dayOffset(day(B),1);if(s.day>B.today())s.day=B.today();B.refresh();return;
+ case 'today':s.day=B.today();B.refresh();return;
+ case 'go-day':{let d=readDate(B,'bn-day');if(!d)return;s.day=d;B.refresh();return}
+ case 'choose-for-meal':s.meal=id;go(B,'foods');return;
+ case 'recipes-for-meal':s.meal=id;go(B,'recipes');return;
+ case 'quick-for-meal':s.meal=id;s.intakeDraft={meal:id,date:day(B),unit:'servings'};s.screen='intakeForm';B.refresh();return;
+ case 'search':s.query=clean(B.value('bn-search'));B.refresh();return;
+ case 'favourites':s.onlyFavourites=!s.onlyFavourites;B.refresh();return;
+ case 'food-source':{let f=findFood(B,id);if(f)B.notice('USDA FoodData Central SR Legacy · FDC '+f.fdc+' · '+f.sourceTitle);return}
+ case 'favourite':{let r=list(B,'favourite').find(x=>x.foodId===id),f=findFood(B,id);if(r){B.remove(r.id);return}if(f)B.save({kind:'favourite',title:f.title,foodId:id,date:B.today()});return}
+ case 'new-food':s.foodDraft={title:'',nutrients:{}};s.returnScreen=s.screen;s.screen='foodForm';B.refresh();return;
+ case 'edit-food':{let f=find(B,'food',id);if(!f)return;s.foodDraft=f;s.returnScreen=s.screen;s.screen='foodForm';B.refresh();return}
+ case 'save-food':{let title=clean(B.value('bn-name'));if(!title||title.length>120){B.notice('Enter a food name (up to 120 characters).');return}let n=readNutrients(B);if(!n)return;if(foods(B).some(f=>f.id!==s.foodDraft.id&&f.title.toLowerCase()===title.toLowerCase())){B.notice('A food with this name already exists.');return}let old=s.screen;s.screen=s.returnScreen||'';if(!B.save({...s.foodDraft,kind:'food',title,date:s.foodDraft.date||B.today(),nutrients:n})){s.screen=old;return}return}
+ case 'choose-food':{let f=findFood(B,id);if(!f)return;if(s.recipePick){s.ingredientDraft={foodRef:id,title:f.title,sourceNutrients:f.nutrients,quantity:100};s.ingredientIndex=null;s.screen='ingredientForm'}else{s.intakeDraft={foodRef:id,title:f.title,sourceNutrients:f.nutrients,quantity:100,unit:'g',date:day(B),meal:meal(B)};s.screen='intakeForm'}B.refresh();return}
+ case 'choose-recipe':{let r=find(B,'recipe',id);if(!r)return;s.intakeDraft={recipeRef:id,title:r.title,sourceNutrients:r.nutrients,quantity:1,unit:'servings',date:day(B),meal:meal(B)};s.screen='intakeForm';B.refresh();return}
+ case 'edit-intake':{let r=find(B,'intake',id);if(!r)return;s.intakeDraft=r;s.screen='intakeForm';B.refresh();return}
+ case 'save-intake':{
+  let d=s.intakeDraft||{},date=readDate(B,'bn-date'),quantity=parsePositive(B,'bn-amount','quantity'),m=B.value('bn-meal');if(!date||quantity===null)return;
+  let title,unit,n,source=d.sourceNutrients;
+  if(source){title=d.title;unit=d.unit;n=copyNut(source,quantity/(unit==='g'?100:1))}
+  else{title=clean(B.value('bn-name'));unit=B.value('bn-unit');n=readNutrients(B);if(!n)return}
+  if(!title||title.length>120||!MEALS.includes(m)){B.notice('Enter a valid food or meal name.');return}
+  let r={...d,kind:'intake',title,date,quantity,unit,meal:m,nutrients:n,notes:clean(B.value('bn-notes'))};
+  s.screen='';s.tab='diary';s.day=date;if(!B.save(r)){s.screen='intakeForm'}return}
+ case 'water-quick':B.save({kind:'water',title:'Water',date:day(B),ml:Number(id)});return;
+ case 'water-form':s.waterDraft={date:day(B)};s.screen='waterForm';B.refresh();return;
+ case 'edit-water':{let r=find(B,'water',id);if(!r)return;s.waterDraft=r;s.screen='waterForm';B.refresh();return}
+ case 'save-water':{let date=readDate(B,'bn-date'),ml=parsePositive(B,'bn-water','water amount');if(!date||ml===null)return;let r={...s.waterDraft,kind:'water',title:'Water',date,ml};s.screen='';s.tab='diary';s.day=date;if(!B.save(r))s.screen='waterForm';return}
+ case 'recipe-template':{let r=recipeTemplate(id);if(!r)return;s.recipeDraft=r;s.screen='recipeForm';B.refresh();return}
+ case 'new-recipe':s.recipeDraft={title:'',servings:1,ingredients:[],notes:''};s.screen='recipeForm';B.refresh();return;
+ case 'edit-recipe':{let r=find(B,'recipe',id);if(!r)return;s.recipeDraft=JSON.parse(JSON.stringify(r));s.screen='recipeForm';B.refresh();return}
+ case 'pick-ingredient':captureRecipe(B);s.recipePick=true;s.screen='ingredients';B.refresh();return;
+ case 'edit-ingredient':{let r=captureRecipe(B),i=Number(id);if(!r.ingredients[i])return;s.ingredientDraft={...r.ingredients[i]};s.ingredientIndex=i;s.screen='ingredientForm';B.refresh();return}
+ case 'remove-ingredient':captureRecipe(B).ingredients.splice(Number(id),1);B.refresh();return;
+ case 'ingredients-back':s.screen='recipeForm';s.recipePick=false;B.refresh();return;
+ case 'save-ingredient':{let q=parsePositive(B,'bn-amount','ingredient amount');if(q===null)return;let d=s.ingredientDraft,r={...d,quantity:q,nutrients:copyNut(d.sourceNutrients,q/100)};if(s.ingredientIndex===null)s.recipeDraft.ingredients.push(r);else s.recipeDraft.ingredients[s.ingredientIndex]=r;s.screen='recipeForm';s.recipePick=false;B.refresh();return}
+ case 'save-recipe':{let r=captureRecipe(B),servings=Number(r.servings);if(!r.title||r.title.length>120||!num(servings)||servings<=0||servings>10000||!r.ingredients.length){B.notice('Enter a name, positive serving count, and at least one ingredient.');return}
+  let t=totals(r.ingredients),n={};for(let [k] of NUT)if(t.coverage[k]===t.count&&num(t.known[k]))n[k]=t.known[k]/servings;
+  s.screen='';s.tab='recipes';s.recipePick=false;
+  if(!B.save({...r,kind:'recipe',date:r.date||B.today(),servings,nutrients:n}))s.screen='recipeForm';return}
+ case 'target-form':s.screen='targetForm';B.refresh();return;
+ case 'save-targets':{let n=readNutrients(B),raw=clean(B.value('bn-water')),w=Number(raw||0);if(!n||!num(w)||w>100000){if(n)B.notice('Enter a valid water target.');return}s.screen='';s.tab='insights';if(!B.save({...target(B),kind:'target',title:'Daily targets',date:B.today(),nutrients:n,water:w}))s.screen='targetForm';return}
+ case 'period':s.period=Number(id)===30?30:7;B.refresh();return;
+ case 'back':if(s.screen==='foodForm'&&s.returnScreen==='ingredients'){s.screen='ingredients';B.refresh();return}s.screen='';s.recipePick=false;B.refresh();return;
+ case 'delete':{let r=B.records().find(x=>x.id===id);if(r&&['intake','water','food','recipe'].includes(r.kind))B.remove(id);return}
+ }
+}
+BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hydration, nutrients and mindful nutrition.',render,action,validateRecord:validRecord,validRecord};
+})();
+;
+/* Becoming: private daily wellbeing check-ins and descriptive trends. */
+(function(){
+  'use strict';
+  const SCALES={
+    sleepQuality:['Very poor','Poor','Fair','Good','Excellent'],
+    mood:['Very low','Low','Neutral','Good','Very good'],
+    energy:['Very low','Low','Moderate','High','Very high'],
+    stress:['Very low','Low','Moderate','High','Very high']
+  };
+  const LABELS={sleepQuality:'Sleep quality',mood:'Mood',energy:'Energy',stress:'Stress'};
+  const NUMERIC=[
+    ['sleep','Sleep duration (hours)',0,24,'.25'],
+    ['weight','Weight (kg)',0,1000,'.1'],
+    ['waist','Waist (cm)',0,1000,'.1'],
+    ['hips','Hips (cm)',0,1000,'.1']
+  ];
+  const blank=date=>({kind:'checkin',title:'Daily check-in',date,custom:[],notes:''});
+  const hasNumber=x=>typeof x==='number'&&Number.isFinite(x);
+  const fmt=(x,d=1)=>hasNumber(x)?Number(x.toFixed(d)).toLocaleString('en-GB'):'—';
+  const average=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const fromDate=s=>new Date(s+'T00:00:00');
+  const readable=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?fromDate(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
+  function shifted(s,n){
+    const d=fromDate(s);d.setDate(d.getDate()+n);
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  }
+  function validDate(s,today){
+    return /^\d{4}-\d\d-\d\d$/.test(s||'')&&s>= '1900-01-01'&&s<=today&&Number.isFinite(fromDate(s).getTime())&&shifted(s,0)===s;
+  }
+  const records=B=>B.records().filter(r=>r.kind==='checkin').slice().sort((a,b)=>b.date.localeCompare(a.date));
+  function current(B){
+    if(!B.state.draft)B.state.draft=clone(records(B).find(r=>r.date===B.today())||blank(B.today()));
+    if(!Array.isArray(B.state.draft.custom))B.state.draft.custom=[];
+    return B.state.draft;
+  }
+  function scaleField(B,k,value){
+    return '<label for="bw-'+k+'">'+LABELS[k]+'</label><select id="bw-'+k+'"><option value="">Not recorded</option>'+
+      SCALES[k].map((v,i)=>'<option value="'+(i+1)+'"'+(+value===i+1?' selected':'')+'>'+(i+1)+' · '+v+'</option>').join('')+'</select>';
+  }
+  function numberField(B,k,label,min,max,step,d){
+    return B.field(label,'bw-'+k,'number',d[k]??'','min="'+min+'" max="'+max+'" step="'+step+'" inputmode="decimal" placeholder="Not recorded"');
+  }
+  function readDraft(B){
+    const prev=current(B), d=blank(B.value('bw-date')||B.today());
+    if(prev.id)d.id=prev.id;
+    NUMERIC.forEach(([k])=>{const v=B.value('bw-'+k);if(String(v??'').trim()!=='')d[k]=String(v).trim()});
+    Object.keys(SCALES).forEach(k=>{const v=B.value('bw-'+k);if(String(v??'').trim()!=='')d[k]=String(v).trim()});
+    d.notes=String(B.value('bw-notes')||'').trim().slice(0,1500);
+    d.custom=prev.custom.map((m,i)=>({
+      name:String(B.value('bw-custom-name-'+i)||'').trim().slice(0,60),
+      unit:String(B.value('bw-custom-unit-'+i)||'').trim().slice(0,24),
+      value:String(B.value('bw-custom-value-'+i)??'').trim()
+    }));
+    return d;
+  }
+  function validation(B,d){
+    if(!validDate(d.date,B.today()))return 'Choose a valid date, today or earlier.';
+    if(records(B).some(r=>r.date===d.date&&r.id!==d.id))return 'There is already a check-in for that date. Open it from History to edit.';
+    for(const [k,label,min,max] of NUMERIC){
+      if(!own(d,k))continue;
+      const n=Number(d[k]);
+      if(!hasNumber(n)||n<min||n>max)return 'Check the value for '+label+'.';
+      d[k]=n;
+    }
+    for(const k of Object.keys(SCALES)){
+      if(!own(d,k))continue;
+      const n=Number(d[k]);if(!Number.isInteger(n)||n<1||n>5)return 'Choose a value for '+LABELS[k]+'.';
+      d[k]=n;
+    }
+    const used=new Set(), custom=[];
+    for(const m of d.custom){
+      if(!m.name&&!m.unit&&m.value==='')continue;
+      if(!m.name||m.value==='')return 'Each custom measurement needs a name and a value.';
+      const n=Number(m.value);if(!hasNumber(n))return 'Use a valid number for '+m.name+'.';
+      const key=m.name.toLowerCase()+'\0'+m.unit.toLowerCase();
+      if(used.has(key))return 'A custom measurement can only appear once per day.';
+      used.add(key);custom.push({name:m.name,unit:m.unit,value:n});
+    }
+    d.custom=custom;
+    if(!d.notes&&!d.custom.length&&!Object.keys(SCALES).some(k=>own(d,k))&&!NUMERIC.some(([k])=>own(d,k)))
+      return 'Record at least one measure or a note before saving.';
+    return '';
+  }
+  function nav(B){
+    const selected=B.state.tab||'checkin';
+    return '<div class="b-actions" role="group" aria-label="Wellbeing views">'+
+      [['Daily check-in','checkin'],['History','history'],['Trends','trends']].map(([label,tab])=>B.button(label,'wellbeing-nav','data-tab="'+tab+'" aria-pressed="'+(tab===selected)+'"')).join('')+'</div>';
+  }
+  function form(B){
+    const d=current(B);
+    let html='<p class="b-muted">A minute to notice how you feel. Record only the measures that matter to you.</p>'+
+      '<p role="status" class="b-muted">'+(d.id?'Editing '+B.escape(readable(d.date))+'.':'One check-in per day.')+'</p>'+
+      B.field('Date','bw-date','date',d.date,'min="1900-01-01" max="'+B.escape(B.today())+'"')+
+      numberField(B,...NUMERIC[0],d)+scaleField(B,'sleepQuality',d.sleepQuality)+
+      '<div class="b-grid">'+['mood','energy','stress'].map(k=>'<div>'+scaleField(B,k,d[k])+'</div>').join('')+'</div>';
+    html+= '<details'+(B.state.bodyOpen?' open':'')+' id="bw-body"><summary>Body measurements</summary>'+
+      '<p class="b-muted">Optional. Leave blank if you do not measure these regularly.</p>'+
+      NUMERIC.slice(1).map(args=>numberField(B,...args,d)).join('')+
+      '<h3>Other measurements</h3><p class="b-muted">Use consistent names and units to see their trends, e.g. steps (count).</p>'+
+      d.custom.map((m,i)=>'<div class="b-card">'+B.field('Name','bw-custom-name-'+i,'text',m.name||'','maxlength="60" placeholder="e.g. Steps"')+
+      B.field('Value','bw-custom-value-'+i,'number',m.value??'','step="any" inputmode="decimal"')+
+      B.field('Unit','bw-custom-unit-'+i,'text',m.unit||'','maxlength="24" placeholder="e.g. count"')+
+      B.button('Remove measurement','wellbeing-remove-metric','data-index="'+i+'"')+'</div>').join('')+
+      B.button('+ Add measurement','wellbeing-add-metric')+'</details>';
+    html+='<label for="bw-notes">Comments or notes</label><textarea id="bw-notes" rows="3" maxlength="1500" placeholder="What affected your day?">'+B.escape(d.notes||'')+'</textarea>'+
+      '<div class="b-actions">'+B.button(d.id?'Save changes':'Save check-in','wellbeing-save','class="b-primary"')+
+      (d.id?B.button('New check-in','wellbeing-new'):'')+'</div>';
+    return B.card('Daily check-in',html);
+  }
+  function summary(B,r){
+    const bits=[];
+    if(hasNumber(r.sleep))bits.push('Sleep '+fmt(r.sleep,2)+' h');
+    for(const k of ['mood','energy','stress'])if(hasNumber(r[k])&&SCALES[k][r[k]-1])bits.push(LABELS[k]+' '+SCALES[k][r[k]-1].toLowerCase());
+    if(hasNumber(r.weight))bits.push(fmt(r.weight)+' kg');
+    return bits.length?B.escape(bits.join(' · ')):'Other measures or notes';
+  }
+  function history(B){
+    const rs=records(B);
+    const max=B.state.historyLimit||30,shown=rs.slice(0,max);
+    let html='<p class="b-muted">'+rs.length+' '+(rs.length===1?'check-in':'check-ins')+' saved on this device.</p>';
+    if(!rs.length)html+='<p>No check-ins yet.</p>';
+    html+=shown.map(r=>'<div class="b-row"><div><strong>'+B.escape(readable(r.date))+'</strong><p class="b-muted">'+summary(B,r)+'</p>'+
+      (r.notes?'<p>'+B.escape(r.notes)+'</p>':'')+'</div><div class="b-actions">'+
+      B.button('Edit','wellbeing-edit','data-id="'+B.escape(r.id)+'"')+
+      B.button('Delete','wellbeing-delete','data-id="'+B.escape(r.id)+'"')+'</div></div>').join('');
+    if(rs.length>shown.length)html+=B.button('Show more','wellbeing-more');
+    return B.card('History',html);
+  }
+  function stamp(rs,k,unit){
+    const xs=rs.filter(r=>hasNumber(r[k]));
+    if(!xs.length)return null;
+    const numeric=xs.map(r=>r[k]);
+    const first=xs[xs.length-1],last=xs[0];
+    return {average:fmt(average(numeric),k==='sleep'?2:1),count:xs.length,latest:fmt(last[k],2),change:xs.length>1?last[k]-first[k]:null,unit};
+  }
+  function avgCard(B,k,label,rs,unit,change){
+    const t=stamp(rs,k,unit);
+    if(!t)return '<div class="b-row"><strong>'+label+'</strong><p class="b-muted">Not recorded in this period.</p></div>';
+    const delta=t.change;
+    return '<div class="b-row"><div><strong>'+label+'</strong><p class="b-muted">'+t.count+' recorded '+(t.count===1?'day':'days')+'</p></div>'+
+      '<div><strong>'+B.escape(change?t.latest:t.average)+' '+unit+'</strong><p class="b-muted">'+(change?'Latest':'Average')+
+      (change&&delta!==null?' · '+(delta>0?'+':'')+fmt(delta,2)+' '+unit+' from first recorded value':'')+'</p></div></div>';
+  }
+  function miniPlot(B,rs,k,label,unit,floor,ceil){
+    const points=rs.filter(r=>hasNumber(r[k])).slice(0,14).reverse();
+    if(points.length<2)return '';
+    // Calendar-day x positions and dots only: unrecorded days are never interpolated.
+    const serial=s=>Date.parse(s+'T00:00:00Z')/86400000;
+    const start=serial(points[0].date),span=Math.max(1,serial(points[points.length-1].date)-start);
+    const high=Math.max(ceil,...points.map(r=>r[k])),low=Math.min(floor,...points.map(r=>r[k]));
+    const x=r=>30+250*(serial(r.date)-start)/span,y=r=>92-70*(r[k]-low)/(Math.max(1,high-low));
+    const dots=points.map(r=>'<circle cx="'+x(r).toFixed(2)+'" cy="'+y(r).toFixed(2)+'" r="3" fill="currentColor"><title>'+B.escape(readable(r.date)+': '+fmt(r[k],2)+' '+unit)+'</title></circle>').join('');
+    return '<div class="b-card"><strong>'+label+'</strong><p class="b-muted">Up to 14 most recent recorded days</p>'+
+      '<svg viewBox="0 0 300 112" width="100%" role="img" aria-label="'+B.escape(label+' from '+readable(points[0].date)+' to '+readable(points[points.length-1].date))+'">'+
+      '<g opacity=".3" stroke="currentColor"><path d="M30 22H280M30 57H280M30 92H280" fill="none"/></g>'+
+      '<g fill="currentColor" font-size="9"><text x="2" y="25">'+fmt(high)+'</text><text x="2" y="95">'+fmt(low)+'</text>'+
+      '<text x="30" y="106">'+B.escape(fromDate(points[0].date).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+'</text>'+
+      '<text x="280" y="106" text-anchor="end">'+B.escape(fromDate(points[points.length-1].date).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+'</text></g>'+dots+'</svg></div>';
+  }
+  // Co-occurrence only: compare each person's observations on either side of their own median.
+  function comparison(B,rs,a,b,aLabel,bLabel,unit){
+    const pairs=rs.filter(r=>hasNumber(r[a])&&hasNumber(r[b]));
+    if(pairs.length<7)return '<p class="b-muted">'+aLabel+' and '+bLabel.toLowerCase()+': record both on at least 7 days to compare observations.</p>';
+    const sorted=pairs.map(r=>r[a]).sort((x,y)=>x-y),mid=Math.floor(sorted.length/2);
+    const median=sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+    const low=pairs.filter(r=>r[a]<median),high=pairs.filter(r=>r[a]>median);
+    if(low.length<3||high.length<3)return '<p class="b-muted">'+aLabel+' and '+bLabel.toLowerCase()+': not enough varied measurements for a comparison.</p>';
+    return '<div class="b-row"><div><strong>'+aLabel+' &amp; '+bLabel.toLowerCase()+'</strong><p class="b-muted">Compared with your median of '+fmt(median,2)+' '+unit+'. Days at the median are excluded.</p>'+
+      '<p>Below median: average '+bLabel.toLowerCase()+' '+fmt(average(low.map(r=>r[b])))+'/5 ('+low.length+' days).</p>'+
+      '<p>Above median: average '+bLabel.toLowerCase()+' '+fmt(average(high.map(r=>r[b])))+'/5 ('+high.length+' days).</p></div></div>';
+  }
+  function trends(B){
+    const range=B.state.range??30,rs=records(B).filter(r=>r.date<=B.today()&&(range===0||r.date>=shifted(B.today(),1-range)));
+    const selector='<div class="b-actions" role="group" aria-label="Trend period">'+[[7,'7 days'],[30,'30 days'],[90,'90 days'],[0,'All time']].map(([n,label])=>B.button(label,'wellbeing-range','data-range="'+n+'" aria-pressed="'+(range===n)+'"')).join('')+'</div>';
+    let html=selector+B.card('Wellbeing trends','<p class="b-muted">'+rs.length+' recorded '+(rs.length===1?'day':'days')+'. Missing measures are excluded, not treated as zero.</p>'+
+      avgCard(B,'sleep','Sleep duration',rs,'h',false)+Object.keys(SCALES).map(k=>avgCard(B,k,LABELS[k],rs,'/5',false)).join('')+
+      '<h3>Body measurements</h3>'+avgCard(B,'weight','Weight',rs,'kg',true)+avgCard(B,'waist','Waist',rs,'cm',true)+avgCard(B,'hips','Hips',rs,'cm',true));
+    const plots=miniPlot(B,rs,'sleep','Sleep duration','h',0,24)+['mood','energy','stress'].map(k=>miniPlot(B,rs,k,LABELS[k],'/5',1,5)).join('');
+    if(plots)html+=B.card('Recent measurements',plots);
+    const groups=new Map();
+    for(const r of rs)for(const m of Array.isArray(r.custom)?r.custom:[]){
+      if(typeof m.name!=='string'||!hasNumber(m.value))continue;
+      const unit=typeof m.unit==='string'?m.unit:'',key=m.name.toLowerCase()+'\0'+unit.toLowerCase();
+      if(!groups.has(key))groups.set(key,{name:m.name,unit,values:[]});
+      groups.get(key).values.push(m.value);
+    }
+    if(groups.size)html+=B.card('Your measurements',[...groups.values()].map(g=>'<div class="b-row"><div><strong>'+B.escape(g.name)+'</strong><p class="b-muted">'+g.values.length+' recorded days</p></div><div><strong>'+fmt(g.values[0],2)+' '+B.escape(g.unit)+'</strong><p class="b-muted">Latest'+(g.values.length>1?' · Average '+fmt(average(g.values),2):'')+'</p></div></div>').join(''));
+    html+=B.card('Explore observations',comparison(B,rs,'sleep','energy','Sleep duration','Energy','h')+comparison(B,rs,'stress','energy','Stress','Energy','/5')+
+      '<p class="b-muted">These are descriptions of your recorded days, not a diagnosis, prediction or proof that one factor caused another.</p>');
+    return html;
+  }
+  function action(B,a,button){
+    const data=button.dataset;
+    if(a==='wellbeing-nav'){
+      if((B.state.tab||'checkin')==='checkin'&&document.getElementById('bw-date'))B.state.draft=readDraft(B);
+      B.state.tab=data.tab;B.refresh();return;
+    }
+    if(a==='wellbeing-range'){
+      const r=Number(data.range);if([0,7,30,90].includes(r)){B.state.range=r;B.refresh()}return;
+    }
+    if(a==='wellbeing-more'){B.state.historyLimit=(B.state.historyLimit||30)+30;B.refresh();return}
+    if(a==='wellbeing-edit'){
+      const r=records(B).find(x=>x.id===data.id);
+      if(!r)return;
+      B.state.draft=clone(r);B.state.tab='checkin';B.state.bodyOpen=!!(r.custom?.length||r.weight!==undefined||r.waist!==undefined||r.hips!==undefined);B.refresh();return;
+    }
+    if(a==='wellbeing-delete'){
+      if(B.remove(data.id)!==false&&B.state.draft?.id===data.id)delete B.state.draft;return;
+    }
+    if(a==='wellbeing-new'){
+      B.state.draft=clone(records(B).find(r=>r.date===B.today())||blank(B.today()));
+      B.state.bodyOpen=false;B.refresh();return;
+    }
+    if(a==='wellbeing-add-metric'||a==='wellbeing-remove-metric'){
+      const d=readDraft(B);
+      if(a==='wellbeing-add-metric'){
+        if(d.custom.length>=24)return B.notice('This check-in already has 24 custom measurements.');
+        d.custom.push({name:'',unit:'',value:''});
+      }else{
+        const i=Number(data.index);if(!Number.isInteger(i)||i<0||i>=d.custom.length)return;d.custom.splice(i,1);
+      }
+      B.state.draft=d;B.state.bodyOpen=true;B.refresh();return;
+    }
+    if(a==='wellbeing-save'){
+      const d=readDraft(B),error=validation(B,d);
+      if(error){B.notice(error);return;}
+      B.state.bodyOpen=!!document.getElementById('bw-body')?.open;
+      B.state.draft=clone(d);
+      if(B.save(d)!==false){
+        B.state.draft=clone(records(B).find(r=>r.date===d.date)||d);
+        B.refresh();B.notice('Check-in saved.');
+      }
+    }
+  }
+  function validateRecord(r){
+    if(!r||typeof r!=='object'||Array.isArray(r)||r.kind!=='checkin'||r.title!=='Daily check-in'||!validDate(r.date,'9999-12-31'))return false;
+    if(r.notes!==undefined&&(typeof r.notes!=='string'||r.notes.length>1500))return false;
+    for(const [k,,min,max] of NUMERIC)if(r[k]!==undefined&&(!hasNumber(r[k])||r[k]<min||r[k]>max))return false;
+    for(const k of Object.keys(SCALES))if(r[k]!==undefined&&(!Number.isInteger(r[k])||r[k]<1||r[k]>5))return false;
+    if(r.custom!==undefined){
+      if(!Array.isArray(r.custom)||r.custom.length>24)return false;
+      const used=new Set();
+      for(const m of r.custom){
+        if(!m||typeof m!=='object'||Array.isArray(m)||typeof m.name!=='string'||!m.name.trim()||m.name.length>60||
+           typeof m.unit!=='string'||m.unit.length>24||!hasNumber(m.value))return false;
+        const key=m.name.trim().toLowerCase()+'\0'+m.unit.trim().toLowerCase();
+        if(used.has(key))return false;used.add(key);
+      }
+    }
+    return !!(r.notes?.trim()||r.custom?.length||Object.keys(SCALES).some(k=>r[k]!==undefined)||NUMERIC.some(([k])=>r[k]!==undefined));
+  }
+  BECOMING_MODULES.wellbeing={
+    title:'Health & Wellbeing',icon:'♡',description:'Sleep, mood, energy, stress and body measurements.',
+    render(B){return nav(B)+(B.state.tab==='history'?history(B):B.state.tab==='trends'?trends(B):form(B))},
+    action,validateRecord
+  };
+})();
+;
+/* Becoming: Self-Development. All records are stored through the core's local state API.
+   No external services, accounts, or copied commercial course content. */
+(function () {
+  'use strict';
+  const kinds = { book: 'Book', skill: 'Skill', session: 'Practice session', milestone: 'Milestone', wisdom: 'Wisdom note', reflection: 'Reflection' };
+  const virtues = ['Wisdom', 'Courage', 'Justice', 'Temperance'];
+  const prompts = {
+    Wisdom: 'What did I learn today? What assumption deserves to be tested?',
+    Courage: 'What useful action did I take despite uncertainty or discomfort?',
+    Justice: 'How did I act fairly and contribute to someone else’s wellbeing?',
+    Temperance: 'Where did I act with restraint, patience or moderation?'
+  };
+  const learningTypes = ['Reading', 'Study', 'Skill practice', 'Course', 'Other'];
+  const statuses = ['Not started', 'In progress', 'Completed', 'Paused'];
+  const readStatuses = ['Want to read', 'Reading', 'Finished', 'On hold'];
+  const f = (B, label, id, value, max) => B.field(label, id, 'text', value || '', 'maxlength="' + (max || 120) + '"');
+  function area(B, label, id, value, max) {
+    return '<label for="' + id + '">' + B.escape(label) + '</label><textarea id="' + id + '" rows="3" maxlength="' + (max || 2000) + '">' + B.escape(value || '') + '</textarea>';
+  }
+  function select(B, label, id, choices, value) {
+    return '<label for="' + id + '">' + B.escape(label) + '</label><select id="' + id + '">' + choices.map(c => {
+      const [v, t] = Array.isArray(c) ? c : [c, c];
+      return '<option value="' + B.escape(v) + '"' + (v === value ? ' selected' : '') + '>' + B.escape(t) + '</option>';
+    }).join('') + '</select>';
+  }
+  function num(B, label, id, value, max, step) {
+    return B.field(label, id, 'number', value == null ? '' : value, 'min="0" max="' + max + '" step="' + (step || 1) + '" inputmode="decimal"');
+  }
+  function btn(B, label, action, id, cls) {
+    const html=B.button(label, action, id ? ' data-bid="' + B.escape(id) + '"' : '');
+    return cls ? html.replace('class="b-btn"','class="b-btn '+cls+'"') : html;
+  }
+  function actions(B, r, extra) {
+    return '<div class="b-actions">' + (extra || '') + btn(B, 'Edit', 'edit', r.id) + btn(B, 'Delete', 'delete', r.id) + '</div>';
+  }
+  function row(B, title, details, buttons) {
+    return '<div class="b-row"><div><strong>' + B.escape(title) + '</strong><div class="b-muted">' + B.escape(details) + '</div></div>' + (buttons || '') + '</div>';
+  }
+  const sorted = rs => rs.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id || '').localeCompare(a.id || ''));
+  const sum = (rs, k) => rs.reduce((n, r) => n + (Number(r[k]) || 0), 0);
+  function dayBefore(day, count) {
+    const d = new Date(day + 'T12:00:00'); d.setDate(d.getDate() - count);
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  }
+  function span(B, rs, days) { const start = dayBefore(B.today(), days - 1); return rs.filter(r => r.date >= start && r.date <= B.today()); }
+  function text(B, id, max) {
+    const s = String(B.value(id) || '').trim();
+    if (s.length > max) throw new Error('Please shorten the entry.');
+    return s;
+  }
+  function number(B, id, max, mandatory) {
+    const raw = B.value(id);
+    if (raw === '' || raw === undefined || raw === null) {
+      if (mandatory) throw new Error('Enter a duration.');
+      return null;
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0 || n > max || (mandatory && n <= 0)) throw new Error('Check the numeric values.');
+    return n;
+  }
+  function date(B) {
+    const value = text(B, 'bd-date', 10);
+    const d = new Date(value + 'T12:00:00');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(d.getTime()) || dayBefore(value, 0) !== value || value > B.today()) {
+      throw new Error('Choose a valid date, no later than today.');
+    }
+    return value;
+  }
+  function bookProgress(B, r, sessions) {
+    const logs = sessions.filter(s => s.parentId === r.id && s.activity === 'Reading');
+    const pages = (Number(r.startPage) || 0) + sum(logs, 'pages');
+    const total = Number(r.totalPages) || 0;
+    return (total ? pages + ' / ' + total + ' pages' : pages + ' pages logged') + ' · ' + sum(logs, 'minutes') + ' min';
+  }
+  function tabs(B) {
+    const active = B.state.tab || 'dashboard';
+    return '<div class="b-actions">' + [['dashboard','Overview'],['books','Reading'],['skills','Skills'],['wisdom','Wisdom'],['history','History']].map(([key,label]) =>
+      B.button(label, 'tab', ' data-btab="' + key + '" aria-pressed="' + (key === active) + '"')).join('') + '</div>';
+  }
+  function list(B, rs, empty, formatter) {
+    return rs.length ? sorted(rs).map(formatter).join('') : '<p class="b-muted">' + B.escape(empty) + '</p>';
+  }
+  function overview(B, rs) {
+    const sessions = rs.filter(r => r.kind === 'session');
+    const recent = span(B, sessions, 7);
+    const month = span(B, sessions, 30);
+    const days = new Set(recent.map(r => r.date)).size;
+    const books = rs.filter(r => r.kind === 'book' && r.status === 'Finished');
+    const milestones = rs.filter(r => r.kind === 'milestone' && r.done);
+    return B.card('Your progress', '<p class="b-muted">Small steps, accumulated over time.</p><div class="b-grid">' +
+      '<div><strong>' + sum(recent,'minutes') + ' min</strong><br><span class="b-muted">Learning in 7 days</span></div>' +
+      '<div><strong>' + days + ' / 7</strong><br><span class="b-muted">Learning days</span></div>' +
+      '<div><strong>' + sum(month,'minutes') + ' min</strong><br><span class="b-muted">Learning in 30 days</span></div>' +
+      '<div><strong>' + books.length + ' books · ' + milestones.length + ' milestones</strong><br><span class="b-muted">Completed</span></div></div>') +
+      B.card('Take one step today', '<div class="b-actions">' + btn(B,'Log a session','new-session',null,'b-primary') +
+        btn(B,'Add book','new-book') + btn(B,'Add skill','new-skill') + btn(B,'Reflect','new-reflection') + '</div>') +
+      B.card('Recently learned', list(B, rs.filter(r=>['session','wisdom','reflection'].includes(r.kind)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),'Your activity will appear here.',r=>formatEntry(B,r,rs)));
+  }
+  function books(B, rs) {
+    const sessions = rs.filter(r=>r.kind==='session');
+    return B.card('My books', '<div class="b-actions">' + btn(B,'Add book','new-book',null,'b-primary') + btn(B,'Log reading','new-reading') + '</div>' +
+      list(B,rs.filter(r=>r.kind==='book'),'Add a book to begin your reading journey.',r =>
+      row(B,r.title,[r.author,r.status,bookProgress(B,r,sessions)].filter(Boolean).join(' · '),
+      actions(B,r,btn(B,'Log reading','link-reading',r.id)))));
+  }
+  function skills(B, rs) {
+    const sessions = rs.filter(r=>r.kind==='session');
+    const skillList = rs.filter(r=>r.kind==='skill');
+    return B.card('My skills', '<div class="b-actions">' + btn(B,'Add skill','new-skill',null,'b-primary') + btn(B,'Log practice','new-session') + '</div>' +
+      list(B,skillList,'Add a skill you want to develop.',r=>{
+        const logs = sessions.filter(x=>x.parentId===r.id);
+        const ms = rs.filter(x=>x.kind==='milestone'&&x.parentId===r.id), done = ms.filter(x=>x.done).length;
+        const progress = (sum(logs,'minutes')/60).toFixed(1) + ' h practised' + (r.targetHours ? ' / ' + r.targetHours + ' h target' : '');
+        return row(B,r.title,r.status+' · '+progress+' · '+done+'/'+ms.length+' milestones',
+          actions(B,r,btn(B,'Log practice','link-skill',r.id)+btn(B,'Add milestone','link-milestone',r.id))) +
+          list(B,ms,'No milestones yet.',m=>row(B,'↳ '+m.title,m.done?'Completed':'In progress',actions(B,m,btn(B,m.done?'Mark open':'Complete','toggle',m.id))));
+      })) +
+      (rs.some(x=>x.kind==='milestone'&&!skillList.some(s=>s.id===x.parentId)) ? B.card('Previous milestones', list(B,rs.filter(x=>x.kind==='milestone'&&!skillList.some(s=>s.id===x.parentId)),'',m=>row(B,m.title,(m.parentTitle||'Archived skill')+' · '+(m.done?'Completed':'Open'),actions(B,m)))) : '');
+  }
+  function wisdom(B, rs) {
+    const month = span(B, rs.filter(r=>r.kind==='reflection'),30);
+    return B.card('The four Stoic virtues','<p class="b-muted">Reflection is a practice, not a score. Choose a virtue and consider how to apply it.</p>'+
+      virtues.map(v=>'<div class="b-row"><div><strong>'+v+'</strong><p class="b-muted">'+B.escape(prompts[v])+'</p></div>'+B.button('Reflect','virtue',' data-bvirtue="'+v+'"')+'</div>').join('')+
+      '<p class="b-muted">'+month.length+' reflections in the last 30 days.</p>') +
+      B.card('Wisdom library','<div class="b-actions">'+btn(B,'Add idea or quotation','new-wisdom',null,'b-primary')+btn(B,'Personal reflection','new-reflection')+'</div>'+
+      list(B,rs.filter(r=>r.kind==='wisdom'||r.kind==='reflection'),'Keep the ideas you want to live by.',r=>formatEntry(B,r,rs)));
+  }
+  function formatEntry(B,r,rs){
+    const linked = rs.find(x=>x.id===r.parentId);
+    let details=[r.date,kinds[r.kind],r.activity,r.minutes!=null?r.minutes+' min':'',r.pages!=null?r.pages+' pages':'',linked?.title||r.parentTitle,r.virtue].filter(Boolean).join(' · ');
+    let more='';
+    for (const [label, value] of [['Source',r.source],['Idea',r.idea],['Reflection',r.notes],['Next action',r.next],['Reason',r.reason]]) {
+      if(value)more += '<p><strong>'+label+':</strong> '+B.escape(value)+'</p>';
+    }
+    return '<div class="b-row"><div><strong>'+B.escape(r.title)+'</strong><div class="b-muted">'+B.escape(details)+'</div>'+more+'</div>'+actions(B,r)+'</div>';
+  }
+  function history(B,rs){
+    const filter = B.state.filter || 'all';
+    const entries = rs.filter(r=>filter === 'all' ? ['session','wisdom','reflection','milestone'].includes(r.kind) : r.kind===filter);
+    return B.card('Activity history','<div class="b-actions">'+[['all','All'],['session','Sessions'],['wisdom','Ideas'],['reflection','Reflections'],['milestone','Milestones']].map(([k,t])=>B.button(t,'filter',' data-bfilter="'+k+'" aria-pressed="'+(k===filter)+'"')).join('')+'</div>'+
+      list(B,entries,'Nothing logged yet.',r=>formatEntry(B,r,rs)));
+  }
+  function form(B,rs){
+    const r=B.state.form;
+    if(!r)return '';
+    let fields=f(B,r.kind==='book'?'Book title':r.kind==='skill'?'Skill name':r.kind==='milestone'?'Milestone':r.kind==='wisdom'?'Title or keyword':'Title','bd-title',r.title,120)+
+      B.field('Date','bd-date','date',r.date||B.today(),'max="'+B.today()+'"');
+    if(r.kind==='book'){
+      fields+=f(B,'Author','bd-author',r.author,100)+select(B,'Status','bd-status',readStatuses,r.status||readStatuses[0])+num(B,'Total pages','bd-total',r.totalPages,100000)+num(B,'Already read before tracking','bd-startpage',r.startPage,100000)+area(B,'Notes','bd-notes',r.notes);
+    } else if(r.kind==='skill'){
+      fields+=select(B,'Status','bd-status',statuses,r.status||'In progress')+num(B,'Target hours','bd-target',r.targetHours,100000,0.1)+area(B,'Why this skill matters','bd-reason',r.reason)+area(B,'Notes','bd-notes',r.notes);
+    } else if(r.kind==='session'){
+      let options=[['','Independent session']].concat(rs.filter(x=>x.kind==='book'||x.kind==='skill').map(x=>[x.id,x.title+' ('+kinds[x.kind]+')']));
+      if(r.parentId&&!options.some(x=>x[0]===r.parentId))options.push([r.parentId,r.parentTitle||'Previous item']);
+      fields+=select(B,'Activity','bd-activity',learningTypes,r.activity||'Reading')+select(B,'Link to a book or skill','bd-parent',options,r.parentId||'')+
+        num(B,'Minutes','bd-minutes',r.minutes,1440)+num(B,'Pages read (if applicable)','bd-pages',r.pages,10000)+area(B,'What did you learn?','bd-notes',r.notes)+area(B,'Next action','bd-next',r.next,500);
+    } else if(r.kind==='milestone'){
+      let options=rs.filter(x=>x.kind==='skill').map(x=>[x.id,x.title]);
+      if(r.parentId&&!options.some(x=>x[0]===r.parentId))options.push([r.parentId,r.parentTitle||'Previous skill']);
+      fields+=select(B,'Skill','bd-parent',options,r.parentId||'')+select(B,'Status','bd-done',[['no','In progress'],['yes','Completed']],r.done?'yes':'no')+area(B,'Notes','bd-notes',r.notes);
+    } else if(r.kind==='wisdom'){
+      fields+=f(B,'Source / author','bd-source',r.source,200)+area(B,'Idea or quotation','bd-idea',r.idea)+area(B,'How can I apply it?','bd-next',r.next,500);
+    } else if(r.kind==='reflection'){
+      fields+=select(B,'Virtue','bd-virtue',[['','General reflection']].concat(virtues),r.virtue||'')+(r.virtue?'<p class="b-muted">'+B.escape(prompts[r.virtue]||'')+'</p>':'')+
+        area(B,'Reflection','bd-notes',r.notes)+area(B,'One action to apply','bd-next',r.next,500);
+    }
+    return B.card((r.id?'Edit ':'Add ')+kinds[r.kind].toLowerCase(),fields+'<div class="b-actions">'+btn(B,'‹ Back','cancel')+btn(B,'Save','save',null,'b-primary')+'</div>');
+  }
+  function edit(B,r){ B.state.form=Object.assign({},r); B.refresh(); }
+  function save(B,rs) {
+    let r=B.state.form;if(!r)return;
+    const entry=Object.assign({},r);
+    entry.title=text(B,'bd-title',120); entry.date=date(B);
+    if(!entry.title)throw new Error('Enter a title.');
+    switch(entry.kind){
+      case 'book':
+        entry.author=text(B,'bd-author',100);entry.status=text(B,'bd-status',30);entry.totalPages=number(B,'bd-total',100000,false);entry.startPage=number(B,'bd-startpage',100000,false);entry.notes=text(B,'bd-notes',2000);
+        if(entry.startPage && entry.totalPages && entry.startPage>entry.totalPages)throw new Error('Pages already read cannot exceed total pages.');
+        break;
+      case 'skill':
+        entry.status=text(B,'bd-status',30);entry.targetHours=number(B,'bd-target',100000,false);entry.reason=text(B,'bd-reason',2000);entry.notes=text(B,'bd-notes',2000);break;
+      case 'session':
+        entry.activity=text(B,'bd-activity',30);entry.minutes=number(B,'bd-minutes',1440,true);entry.pages=number(B,'bd-pages',10000,false);entry.notes=text(B,'bd-notes',2000);entry.next=text(B,'bd-next',500);
+        // A linked reading session contributes to the book's pages and minutes once.
+        entry.parentId=text(B,'bd-parent',200);entry.parentTitle=rs.find(x=>x.id===entry.parentId)?.title||(entry.parentId===r.parentId?r.parentTitle:'')||'';
+        break;
+      case 'milestone':
+        entry.parentId=text(B,'bd-parent',200);if(!entry.parentId)throw new Error('Choose a skill.');
+        entry.parentTitle=rs.find(x=>x.id===entry.parentId)?.title||r.parentTitle||'';entry.done=B.value('bd-done')==='yes';entry.notes=text(B,'bd-notes',2000);break;
+      case 'wisdom':
+        entry.source=text(B,'bd-source',200);entry.idea=text(B,'bd-idea',2000);entry.next=text(B,'bd-next',500);if(!entry.idea)throw new Error('Enter an idea or quotation.');break;
+      case 'reflection':
+        entry.virtue=text(B,'bd-virtue',30);entry.notes=text(B,'bd-notes',2000);entry.next=text(B,'bd-next',500);if(!entry.notes&&!entry.next)throw new Error('Write a reflection or an action.');break;
+    }
+    B.state.form=null;
+    if(!B.save(entry)){B.state.form=entry; B.refresh();return;}
+    B.notice('Saved.');
+  }
+  // Restore validation mirrors the editor's allowed kinds, values and limits.
+  function validateRecord(r) {
+    if (!r || !Object.prototype.hasOwnProperty.call(kinds,r.kind) || typeof r.title !== 'string' || !r.title.trim() || r.title.length>120) return false;
+    const strings={author:100,source:200,idea:2000,notes:2000,next:500,reason:2000,parentId:200,parentTitle:120};
+    if(!Object.entries(strings).every(([k,max])=>r[k]===undefined||(typeof r[k]==='string'&&r[k].length<=max)))return false;
+    const numbers={totalPages:100000,startPage:100000,targetHours:100000,minutes:1440,pages:10000};
+    if(!Object.entries(numbers).every(([k,max])=>r[k]===undefined||r[k]===null||(typeof r[k]==='number'&&Number.isFinite(r[k])&&r[k]>=0&&r[k]<=max)))return false;
+    if(r.activity!==undefined&&!learningTypes.includes(r.activity))return false;
+    if(r.virtue!==undefined&&r.virtue!==''&&!virtues.includes(r.virtue))return false;
+    if(r.done!==undefined&&typeof r.done!=='boolean')return false;
+    if(r.kind==='book')return readStatuses.includes(r.status)&&(!r.totalPages||!r.startPage||r.startPage<=r.totalPages);
+    if(r.kind==='skill')return statuses.includes(r.status);
+    if(r.kind==='session')return typeof r.minutes==='number'&&r.minutes>0&&learningTypes.includes(r.activity);
+    if(r.kind==='milestone')return typeof r.parentId==='string'&&!!r.parentId&&typeof r.done==='boolean';
+    if(r.kind==='wisdom')return typeof r.idea==='string'&&!!r.idea.trim();
+    return !!(r.notes?.trim()||r.next?.trim());
+  }
+  BECOMING_MODULES.development={
+    validateRecord,
+    title:'Self-Development',icon:'✦',description:'Learn continuously and practise what you learn.',
+    render(B){
+      const rs=B.records();
+      if(B.state.form)return form(B,rs);
+      const tab=B.state.tab||'dashboard';
+      return tabs(B)+({dashboard:overview,books,skills,wisdom,history}[tab]||overview)(B,rs);
+    },
+    action(B,a,button){
+      const rs=B.records(),id=button.dataset.bid,r=rs.find(x=>x.id===id);
+      try{
+        if(a==='tab'){B.state.form=null;B.state.tab=button.dataset.btab;B.refresh();return;}
+        if(a==='filter'){B.state.filter=button.dataset.bfilter;B.refresh();return;}
+        if(a==='cancel'){B.state.form=null;B.refresh();return;}
+        if(a==='edit'&&r){edit(B,r);return;}
+        if(a==='delete'&&r){B.remove(id);return;}
+        if(a==='toggle'&&r&&r.kind==='milestone'){B.save(Object.assign({},r,{done:!r.done}));return;}
+        if(a==='save'){save(B,rs);return;}
+        const defaults={date:B.today(),title:''};
+        if(a==='virtue'){edit(B,Object.assign(defaults,{kind:'reflection',virtue:button.dataset.bvirtue,title:button.dataset.bvirtue+' reflection'}));return;}
+        if(a==='link-reading'||a==='link-skill'||a==='link-milestone'){
+          if(!r)return;const kind=a==='link-milestone'?'milestone':'session';
+          edit(B,Object.assign(defaults,{kind,activity:a==='link-reading'?'Reading':'Skill practice',parentId:r.id,parentTitle:r.title,title:kind==='session'?(a==='link-reading'?'Read '+r.title:'Practise '+r.title).slice(0,120):''}));return;
+        }
+        if(a==='new-reading'){edit(B,Object.assign(defaults,{kind:'session',activity:'Reading'}));return;}
+        if(a.startsWith('new-')&&kinds[a.slice(4)]){edit(B,Object.assign(defaults,{kind:a.slice(4)}));return;}
+      }catch(e){B.notice(e.message||'Unable to save this entry.');}
+    }
+  };
+})();
+;
+/* Becoming: Relationships & Meaning. Personal intentions and reflections, not a
+   dossier on other people. No scoring or external data. All records local. */
+(function(){
+  'use strict';
+  const activityTypes=['Quality time','Kindness','Community & service','Hobbies & passions','Meaningful experience','Connection','Other'];
+  const kinds={session:'Meaningful activity',gratitude:'Gratitude',purpose:'Purpose',reflection:'Reflection'};
+  const prompts=[
+    'What moment today was worth remembering?',
+    'What small kindness could I offer, without expecting anything in return?',
+    'When did I feel most present today?',
+    'What is one thing I appreciate that I often take for granted?',
+    'Which small action would make this day more meaningful?',
+    'What do I want to give more attention to this week?',
+    'How did my choices reflect what matters to me?'
+  ];
+  const area=(B,label,id,value,max=2000)=>'<label for="'+id+'">'+B.escape(label)+'</label><textarea id="'+id+'" rows="3" maxlength="'+max+'">'+B.escape(value||'')+'</textarea>';
+  const field=(B,label,id,value,max=120)=>B.field(label,id,'text',value||'','maxlength="'+max+'"');
+  function select(B,label,id,choices,value){
+    return '<label for="'+id+'">'+B.escape(label)+'</label><select id="'+id+'">'+choices.map(x=>{
+      const [v,t]=Array.isArray(x)?x:[x,x];return '<option value="'+B.escape(v)+'"'+(v===value?' selected':'')+'>'+B.escape(t)+'</option>';
+    }).join('')+'</select>';
+  }
+  const sorted=rs=>rs.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.id||'').localeCompare(a.id||''));
+  function daysBefore(day,n){const d=new Date(day+'T12:00:00');d.setDate(d.getDate()-n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+  function prompt(B){const d=new Date(B.today()+'T12:00:00');return prompts[d.getDay()];}
+  function btn(B,label,action,id,cls){const html=B.button(label,action,id?' data-bid="'+B.escape(id)+'"':'');return cls?html.replace('class="b-btn"','class="b-btn '+cls+'"'):html;}
+  function list(B,rs,msg,formatter){return rs.length?sorted(rs).map(formatter).join(''):'<p class="b-muted">'+B.escape(msg)+'</p>'}
+  function detail(B,r){
+    const lines=[['What mattered',r.notes],['Why it matters',r.reason],['Next action',r.next],['What I appreciate',r.gratitude]];
+    return '<div class="b-row"><div><strong>'+B.escape(r.title)+'</strong><p class="b-muted">'+B.escape([r.date,kinds[r.kind],r.activity,r.minutes!=null?r.minutes+' min':''].filter(Boolean).join(' · '))+'</p>'+
+      lines.filter(x=>x[1]).map(([label,val])=>'<p><strong>'+label+':</strong> '+B.escape(val)+'</p>').join('')+
+      (r.kind==='purpose'&&r.next?'<p class="b-muted">'+(r.done?'Action completed':'Next step is open')+'</p>':'')+'</div><div class="b-actions">'+
+      (r.kind==='purpose'&&r.next?btn(B,r.done?'Reopen action':'Complete action','toggle',r.id):'')+btn(B,'Edit','edit',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>';
+  }
+  function tabs(B){
+    const active=B.state.tab||'today';
+    return '<div class="b-actions">'+[['today','Today'],['purpose','My purpose'],['history','History']].map(([k,label])=>B.button(label,'tab',' data-btab="'+k+'" aria-pressed="'+(active===k)+'"')).join('')+'</div>';
+  }
+  function today(B,rs){
+    const recent=rs.filter(r=>r.date>=daysBefore(B.today(),6)&&r.date<=B.today());
+    const prior=rs.filter(r=>r.date>=daysBefore(B.today(),13)&&r.date<daysBefore(B.today(),6));
+    const recentDates=new Set(recent.filter(r=>r.kind!=='purpose').map(r=>r.date)).size;
+    const priorDates=new Set(prior.filter(r=>r.kind!=='purpose').map(r=>r.date)).size;
+    const activities=recent.filter(r=>r.kind==='session'), mins=activities.reduce((n,r)=>n+(Number(r.minutes)||0),0);
+    const types=[...new Set(activities.map(r=>r.activity).filter(Boolean))];
+    return B.card('Live deliberately','<p>“'+B.escape(prompt(B))+'”</p><p class="b-muted">Record what matters to you. There is no relationship score and nothing is shared.</p>'+
+      '<div class="b-actions">'+btn(B,'Log meaningful activity','new-session',null,'b-primary')+btn(B,'Gratitude','new-gratitude')+btn(B,'Reflect','new-reflection')+btn(B,'Define purpose','new-purpose')+'</div>')+
+      B.card('Moments of meaning','<p class="b-muted">Your last seven days, without targets or judgement.</p><div class="b-grid">'+
+        '<div><strong>'+recentDates+' days</strong><br><span class="b-muted">With something recorded</span></div><div><strong>'+priorDates+' days</strong><br><span class="b-muted">Previous seven days</span></div>'+
+        '<div><strong>'+recent.filter(r=>r.kind==='gratitude').length+'</strong><br><span class="b-muted">Gratitude entries</span></div><div><strong>'+mins+' min</strong><br><span class="b-muted">Logged intentional time</span></div></div>'+
+        (types.length?'<p class="b-muted">Activities: '+B.escape(types.join(', '))+'</p>':'<p class="b-muted">Time logging is optional. Your experience matters more than the numbers.</p>'))+
+      B.card('Today’s moments',list(B,rs.filter(r=>r.date===B.today()&&r.kind!=='purpose'),'Nothing recorded today. Start when you feel ready.',r=>detail(B,r)));
+  }
+  function purpose(B,rs){
+    const all=rs.filter(r=>r.kind==='purpose');
+    return B.card('What gives life meaning?','<p class="b-muted">Choose values and meaningful priorities for yourself, then turn them into practical intentions.</p>'+
+      '<div class="b-actions">'+btn(B,'Add purpose or value','new-purpose',null,'b-primary')+'</div>'+
+      list(B,all,'Try answering: What matters enough to make time for?',r=>detail(B,r)));
+  }
+  function history(B,rs){
+    const active=B.state.filter||'all';
+    return B.card('Your moments & reflections','<div class="b-actions">'+[['all','All'],['session','Activities'],['gratitude','Gratitude'],['reflection','Reflections'],['purpose','Purpose']].map(([k,t])=>
+      B.button(t,'filter',' data-bfilter="'+k+'" aria-pressed="'+(active===k)+'"')).join('')+'</div>'+
+      list(B,rs.filter(x=>active==='all'||active===x.kind),'Your personal history will appear here.',r=>detail(B,r)));
+  }
+  function edit(B,r){B.state.form=Object.assign({},r);B.refresh();}
+  function form(B){
+    const r=B.state.form;
+    let html=field(B,r.kind==='purpose'?'Value or purpose':'Title','br-title',r.title)+B.field('Date','br-date','date',r.date||B.today(),'max="'+B.today()+'"');
+    if(r.kind==='session'){
+      html+=select(B,'Type of activity','br-activity',activityTypes,r.activity||activityTypes[0])+B.field('Minutes (if you wish to track time)','br-minutes','number',r.minutes==null?'':r.minutes,'min="0" max="1440" step="1" inputmode="numeric"')+
+      area(B,'What made this meaningful?','br-notes',r.notes);
+    }else if(r.kind==='gratitude'){
+      html+=area(B,'What am I grateful for?','br-gratitude',r.gratitude)+area(B,'What made it meaningful?','br-notes',r.notes);
+    }else if(r.kind==='purpose'){
+      html+=area(B,'Why does this matter?','br-reason',r.reason)+area(B,'A small next action','br-next',r.next,500)+select(B,'Action status','br-done',[['no','Open'],['yes','Completed']],r.done?'yes':'no');
+    }else if(r.kind==='reflection'){
+      html+='<p class="b-muted">'+B.escape(prompt(B))+'</p>'+area(B,'Reflection','br-notes',r.notes)+area(B,'Something I want to do differently','br-next',r.next,500);
+    }
+    return B.card((r.id?'Edit ':'Add ')+kinds[r.kind].toLowerCase(),html+'<div class="b-actions">'+btn(B,'‹ Back','cancel')+btn(B,'Save','save',null,'b-primary')+'</div>');
+  }
+  function value(B,id,max){const v=String(B.value(id)||'').trim();if(v.length>max)throw new Error('Please shorten the entry.');return v}
+  function save(B){
+    const r=B.state.form;if(!r)return;const entry=Object.assign({},r);
+    entry.date=value(B,'br-date',10);entry.title=value(B,'br-title',120);
+    const d=new Date(entry.date+'T12:00:00');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(entry.date)||!Number.isFinite(d.getTime())||daysBefore(entry.date,0)!==entry.date||entry.date>B.today())throw new Error('Choose a valid date, no later than today.');
+    switch(entry.kind){
+      case 'session':{
+        entry.activity=value(B,'br-activity',30);entry.notes=value(B,'br-notes',2000);
+        const raw=B.value('br-minutes');entry.minutes=raw===''||raw==null?null:Number(raw);
+        if(entry.minutes!==null&&(!Number.isFinite(entry.minutes)||entry.minutes<0||entry.minutes>1440))throw new Error('Enter minutes between 0 and 1440.');
+        if(!entry.title)entry.title=entry.activity;break;
+      }
+      case 'gratitude':
+        entry.gratitude=value(B,'br-gratitude',2000);entry.notes=value(B,'br-notes',2000);
+        if(!entry.gratitude)throw new Error('Write something you appreciate.');
+        if(!entry.title)entry.title='Gratitude';break;
+      case 'purpose':
+        entry.reason=value(B,'br-reason',2000);entry.next=value(B,'br-next',500);entry.done=!!entry.next&&B.value('br-done')==='yes';
+        if(!entry.title)throw new Error('Enter a value or purpose.');break;
+      case 'reflection':
+        entry.notes=value(B,'br-notes',2000);entry.next=value(B,'br-next',500);
+        if(!entry.notes&&!entry.next)throw new Error('Write a reflection or an action.');
+        if(!entry.title)entry.title='Reflection';break;
+    }
+    B.state.form=null;
+    if(!B.save(entry)){B.state.form=entry;B.refresh();return}
+    B.notice('Saved.');
+  }
+  function validateRecord(r) {
+    if(!r||!Object.prototype.hasOwnProperty.call(kinds,r.kind)||typeof r.title!=='string'||!r.title.trim()||r.title.length>120)return false;
+    const strings={notes:2000,reason:2000,gratitude:2000,next:500};
+    if(!Object.entries(strings).every(([k,max])=>r[k]===undefined||(typeof r[k]==='string'&&r[k].length<=max)))return false;
+    if(r.minutes!==undefined&&r.minutes!==null&&!(typeof r.minutes==='number'&&Number.isFinite(r.minutes)&&r.minutes>=0&&r.minutes<=1440))return false;
+    if(r.done!==undefined&&typeof r.done!=='boolean')return false;
+    if(r.activity!==undefined&&!activityTypes.includes(r.activity))return false;
+    if(r.kind==='session')return activityTypes.includes(r.activity);
+    if(r.kind==='gratitude')return typeof r.gratitude==='string'&&!!r.gratitude.trim();
+    if(r.kind==='purpose')return typeof r.done==='boolean';
+    return !!(r.notes?.trim()||r.next?.trim());
+  }
+  BECOMING_MODULES.relationships={
+    validateRecord,
+    title:'Relationships & Meaning',icon:'♡',description:'Make space for connection, gratitude and purpose.',
+    render(B){if(B.state.form)return form(B);const rs=B.records();return tabs(B)+({today,purpose,history}[B.state.tab||'today']||today)(B,rs)},
+    action(B,a,button){
+      const r=B.records().find(x=>x.id===button.dataset.bid);
+      try{
+        if(a==='tab'){B.state.tab=button.dataset.btab;B.state.form=null;B.refresh();return}
+        if(a==='filter'){B.state.filter=button.dataset.bfilter;B.refresh();return}
+        if(a==='cancel'){B.state.form=null;B.refresh();return}
+        if(a==='edit'&&r){edit(B,r);return}
+        if(a==='delete'&&r){B.remove(r.id);return}
+        if(a==='toggle'&&r&&r.kind==='purpose'){B.save(Object.assign({},r,{done:!r.done}));return}
+        if(a==='save'){save(B);return}
+        if(a.startsWith('new-')&&kinds[a.slice(4)]){edit(B,{kind:a.slice(4),date:B.today(),title:''});return}
+      }catch(e){B.notice(e.message||'Unable to save this entry.')}
+    }
+  };
+})();
+;
+/* Becoming — cognitive practice, focus and recovery. All exercises run locally. */
+(function(){
+'use strict';
+var domains = {
+ reasoning: ['Reasoning','Logic, patterns and critical thinking'],
+ memory: ['Memory','Working memory, recall and spaced learning'],
+ attention: ['Attention','Notice details and sustain concentration'],
+ speed: ['Mental agility','Work accurately at a comfortable pace'],
+ endurance: ['Mental endurance','Focus blocks, breaks and energy awareness']
+};
+var critical = [
+ ['A headline says people who read more tend to sleep better. What does this establish?',['Reading makes everyone sleep better','An association, not necessarily cause','People who sleep well cannot read'],1,'Two things can occur together without one causing the other.'],
+ ['One friend says a method worked for them. What is a sensible next step?',['Treat it as proof for everyone','Dismiss it immediately','Look for further evidence and context'],2,'Anecdotes can be a starting point, not the whole evidence.'],
+ ['A colleague proposes a solution you dislike. Which approach tests it fairly?',['Clarify the goal and compare the evidence','Reject it because you dislike it','Agree without examining the details'],0,'Compare methods against the same relevant criteria.'],
+ ['Two explanations fit the same facts. What helps distinguish them?',['Choose the one stated most confidently','Find evidence that would differ between them','Choose whichever is familiar'],1,'Look for a test that produces different predictions.'],
+ ['You finish a puzzle faster but make more errors. What should you conclude?',['You definitely improved','Accuracy and speed traded off','Your intelligence decreased'],1,'Speed alone is not a useful measure if accuracy changes.'],
+ ['A plan has failed before, but conditions have changed. What is most reasonable?',['Reassess its risks under the new conditions','Assume it must fail again','Ignore the earlier failure entirely'],0,'Past evidence matters, but so do changed assumptions.'],
+ ['Most respondents to an online poll support a proposal. What question matters first?',['How attractive was the poll design?','Who responded and how were they selected?','Which answer do I prefer?'],1,'Sampling and selection can affect how representative the result is.'],
+ ['You are tired and face a complex but non-urgent decision. What is a useful option?',['Rush to finish before you forget','Make it harder to prove endurance','Record what matters and revisit after recovery'],2,'A deliberate pause can support careful judgement.'],
+ ['A test suggests a new idea conflicts with your preferred explanation. What next?',['Examine the test quality and update if warranted','Hide the conflicting result','Keep repeating the original belief'],0,'Good reasoning remains open to credible contrary evidence.'],
+ ['A chart reports an increase from 2 to 4 cases. Which description is accurate?',['An increase of two cases and 100%','An increase of 2%','Exactly four times as many'],0,'The absolute change is 2 and relative change is 100%.'],
+ ['A claim sounds precise but provides no source. Which response is appropriate?',['Accept it because it has numbers','Check the supporting evidence','Assume every number is false'],1,'Precision does not substitute for evidence.'],
+ ['A choice has several trade-offs and no universally best answer. What helps?',['Identify priorities and compare options against them','Pick the option with the longest list of features','Let an unrelated metric decide'],0,'A decision can be reasoned without a single universally correct choice.']
+];
+var words=['apple','river','chair','cloud','stone','lamp','book','garden','ocean','leaf','bell','bread','moon','glass','trail','clock','star','boat','pine','door','brush','hill','map','seed','train','rain','shell','bridge','flower','cup'];
+var titles={training:'Practice',flash:'Recall cards',focus:'Focus & Recovery',plan:'Training plan',history:'History'};
+var timerHandle=null;
+function rnd(n){return Math.floor(Math.random()*n)}
+function shuffle(list){var a=list.slice();for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function choices(correct,wrong){return shuffle([String(correct)].concat(Array.from(new Set(wrong.map(String))).filter(function(x){return x!==String(correct)}).slice(0,3)))}
+function q(prompt,correct,wrong,explain){return {prompt:prompt,answer:String(correct),options:choices(correct,wrong),explain:explain}}
+function numericChoices(x){return [x+1,x-1,x+2,x-2,x+3].filter(function(v){return v>=0})}
+function question(domain,level,index){
+ var n,a,b,c,d,i;
+ if(domain==='reasoning'){
+  if(index%4===0){
+   a=2+rnd(8);b=1+rnd(level+2);c=level>=3?1+rnd(3):0;
+   var arr=[];for(i=0;i<5;i++){arr.push(a);a+=b+c*i}
+   return q('Complete the pattern: '+arr.join(', ')+', ?',a,numericChoices(a),c?'The difference increases by '+c+' each step.':'Add '+b+' each step.');
+  }
+  if(index%4===1){
+   var terms=shuffle(['cedars','roses','elms','ferns','willows','pines','maples','olives']);a=terms[0];b=terms[1];c=terms[2];
+   return q('All '+a+' are '+b+'. No '+b+' are '+c+'. Which must be true?','No '+a+' are '+c,['All '+c+' are '+a,'Some '+a+' are '+c,'All '+b+' are '+a],'If A belongs to B and B never overlaps C, A cannot overlap C.');
+  }
+  if(index%4===2){
+   a=1+rnd(10);b=2+rnd(level+3);c=1+rnd(5);d=a*b+c;
+   return q('A shop has '+a+' packets of '+b+' items and '+c+' loose items. How many items altogether?',d,[d+b,d-c,d+a],a+' × '+b+' + '+c+' = '+d);
+  }
+  var item=critical[rnd(critical.length)];
+  return q(item[0],item[1][item[2]],item[1].filter(function(_,i){return i!==item[2]}),item[3]);
+ }
+ if(domain==='memory'){
+  n=Math.min(8,2+level);
+  if(index%2===0){
+   var digits=[];for(i=0;i<n;i++)digits.push(rnd(10));
+   return {prompt:'Study these digits, then recall them in the same order.',study:digits.join(' '),answer:digits.join(''),mode:'digits',explain:'Recall: '+digits.join(' ')};
+  }
+  var list=shuffle(words).slice(0,n),wrong=shuffle(words.filter(function(w){return !list.includes(w)})).slice(0,3);
+  return Object.assign(q('Which word was in the set?',list[rnd(list.length)],wrong,'Studied words: '+list.join(', ')),{study:list.join(' · ')});
+ }
+ if(domain==='attention'){
+  if(index%2===0){
+   var chars=['A','D','E','H','K','M','N','R','T','V','W','X'],target=chars[rnd(chars.length)],arr=[];
+   n=9+level*3;for(i=0;i<n;i++)arr.push(i%4===0?target:chars[rnd(chars.length)]);
+   var count=arr.filter(function(x){return x===target}).length;
+   return q('How many '+target+'s are in this row? '+arr.join(' '),count,numericChoices(count),'There are '+count+' occurrences. Scan steadily.');
+  }
+  var letters='ABDEFGHJKLMNPQRTUVWXY',base='';for(i=0;i<4+level;i++)base+=letters[rnd(letters.length)];
+  var variants=[];for(i=0;i<3;i++){var pos=rnd(base.length),next=letters[rnd(letters.length)];if(next===base[pos])next=letters[(letters.indexOf(next)+1)%letters.length];var v=base.slice(0,pos)+next+base.slice(pos+1);if(!variants.includes(v))variants.push(v)}
+  while(variants.length<3){var p=variants.length;var v=base.slice(0,p)+(base[p]==='X'?'Y':'X')+base.slice(p+1);if(!variants.includes(v))variants.push(v);else variants.push(base+'X'.repeat(p+1))}
+  return q('Select the exact match for: '+base,base,variants,'The exact sequence was '+base+'.');
+ }
+ a=2+rnd(5+level*4);b=2+rnd(4+level*2);
+ if(index%3===0){c=a+b;return q(a+' + '+b+' = ?',c,numericChoices(c),'The sum is '+c+'.')}
+ if(index%3===1){c=a*b;return q(a+' × '+b+' = ?',c,[c+a,c-b,c+1],'The product is '+c+'.')}
+ c=a+b;return q(c+' − '+b+' = ?',a,numericChoices(a),'Subtract '+b+' from '+c+'.');
+}
+function domainName(name){return domains[name]?domains[name][0]:String(name||'Practice')}
+function datePlus(day,n){var d=new Date(day+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function localTime(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function sessions(B){return B.records().filter(function(r){return r.kind==='session'}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||String(b.time||'').localeCompare(String(a.time||''))})}
+function lastLevel(B,domain){
+ var recent=sessions(B).filter(function(r){return r.domain===domain&&Number.isFinite(r.accuracy)&&Number.isInteger(r.level)&&r.level>=1&&r.level<=5}).slice(0,3);
+ if(!recent.length)return 1;
+ var level=recent[0].level, same=recent.filter(function(r){return r.level===level});
+ if(same.length>=2&&same.every(function(r){return r.accuracy>=80}))return Math.min(5,level+1);
+ if(same.length>=2&&same.every(function(r){return r.accuracy<60}))return Math.max(1,level-1);
+ return level;
+}
+function opts(B,options,selected){return options.map(function(x){var a=Array.isArray(x)?x:[x,x];return '<option value="'+B.escape(a[0])+'"'+(String(a[0])===String(selected)?' selected':'')+'>'+B.escape(a[1])+'</option>'}).join('')}
+function select(B,id,label,options,value){return '<label for="'+id+'">'+label+'</label><select id="'+id+'">'+opts(B,options,value)+'</select>'}
+function textArea(B,id,label,value,placeholder){return '<label for="'+id+'">'+label+'</label><textarea id="'+id+'" maxlength="600" rows="3" placeholder="'+placeholder+'">'+B.escape(value||'')+'</textarea>'}
+function btn(B,label,act,data,className){return '<button type="button" class="b-btn '+(className||'')+'" data-baction="'+B.escape(act)+'" '+(data||'')+'>'+B.escape(label)+'</button>'}
+function energy(B,id,label,value){return select(B,id,label,[['','Not recorded'],['1','Very low'],['2','Low'],['3','Moderate'],['4','High'],['5','Very high']],value||'')}
+function fatigue(B,id,label,value){return select(B,id,label,[['','Not recorded'],['1','Very little'],['2','Mild'],['3','Moderate'],['4','High'],['5','Very high']],value||'')}
+function currentPlan(B){var p=B.records().find(function(r){return r.kind==='plan'})||{};return Object.assign({},p,{days:Number.isInteger(p.days)&&p.days>=1&&p.days<=7?p.days:3,minutes:Number.isInteger(p.minutes)&&p.minutes>=1&&p.minutes<=120?p.minutes:5,domains:Array.isArray(p.domains)?p.domains.filter(function(k){return typeof k==='string'&&Object.prototype.hasOwnProperty.call(domains,k)}):['reasoning','memory','attention']})}
+function clearTimer(){if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}}
+function showClock(B){
+ var el=document.getElementById('cog-clock'),f=B.state.focus;
+ if(!f||!f.running){clearTimer();return}
+ if(!el||document.hidden){f.elapsed=Math.min(f.total,Math.max(0,Date.now()-f.started));f.running=false;clearTimer();return}
+ var elapsed=Math.min(f.total,Math.max(0,Date.now()-f.started)),remaining=Math.max(0,Math.ceil((f.total-elapsed)/1000));
+ el.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+ if(!remaining){f.elapsed=f.total;f.running=false;f.finished=true;clearTimer();B.refresh()}
+}
+function startClock(B){clearTimer();setTimeout(function(){showClock(B);if(B.state.focus&&B.state.focus.running&&document.getElementById('cog-clock'))timerHandle=setInterval(function(){showClock(B)},250)},0)}
+function tabs(B,tab){return '<div class="b-actions cog-tabs" role="group" aria-label="Cognitive fitness sections">'+Object.keys(titles).map(function(k){return btn(B,titles[k],'tab','data-tab="'+k+'" aria-pressed="'+(tab===k)+'"',tab===k?'b-primary':'')}).join('')+'</div>'}
+function training(B){
+ var s=B.state.train;
+ if(!s){
+  var body='<p class="b-muted">Five short challenges. No race, no penalty for taking your time. Difficulty adjusts gradually from your own recent practice; you can always choose a different level.</p>'+
+   select(B,'cog-domain','Area',Object.keys(domains).filter(function(x){return x!=='endurance'}).map(function(x){return [x,domains[x][0]]}),B.state.domain||'reasoning')+
+   select(B,'cog-level','Difficulty',[['auto','Adapt to my practice'],[1,'1 · Gentle'],[2,'2'],[3,'3'],[4,'4'],[5,'5 · Advanced']],'auto')+
+   fatigue(B,'cog-fatigue','Mental fatigue before practice','')+
+   energy(B,'cog-energy','Energy before practice','')+
+   '<div class="b-actions">'+btn(B,'Start practice','start','','b-primary')+'</div>';
+  return B.card('A little practice today',body)+B.card('Your training areas',Object.keys(domains).map(function(k){return '<div class="b-row"><div><strong>'+B.escape(domains[k][0])+'</strong><p class="b-muted">'+B.escape(domains[k][1])+'</p></div>'+(k!=='endurance'?'':'<div>'+btn(B,'Open focus','tab','data-tab="focus"')+'</div>')+'</div>'}).join(''));
+ }
+ var ex=s.questions[s.index];
+ if(s.index>=s.questions.length){
+  var acc=Math.round(100*s.correct/s.questions.length),elapsed=Math.max(1,Math.round((Date.now()-s.started)/1000));
+  return B.card('Practice complete','<p><strong>'+s.correct+' / '+s.questions.length+' correct · '+acc+'%</strong></p><p class="b-muted">'+domainName(s.domain)+' · Level '+s.level+' · '+Math.floor(elapsed/60)+'m '+elapsed%60+'s. These are practice results, not a measure of intelligence or health.</p>'+
+   fatigue(B,'cog-after','Mental fatigue after practice','')+textArea(B,'cog-notes','Notes','','What did you notice?')+'<div class="b-actions">'+btn(B,'Save session','save-training','','b-primary')+btn(B,'Discard','discard')+'</div>');
+ }
+ var head='<p class="b-muted">'+B.escape(domainName(s.domain))+' · Level '+s.level+' · Challenge '+(s.index+1)+'/'+s.questions.length+'</p><h3>'+B.escape(ex.prompt)+'</h3>';
+ // Memory study is self-paced and the recall timer starts only after the study material is hidden.
+ var content='';
+ if(ex.study&&!s.recalled&&!s.answered){
+  content='<div class="b-card" style="text-align:center;font-size:1.5rem;line-height:1.8;font-weight:700;letter-spacing:.045em">'+B.escape(ex.study)+'</div><p class="b-muted">Study at your own pace. Hide when you are ready to recall.</p>'+btn(B,'Hide & recall','recall','','b-primary');
+ }else if(s.answered){
+  content='<p role="status"><strong>'+(s.answerCorrect?'Correct':'Not quite')+'</strong></p><p>'+B.escape(ex.explain)+'</p>'+btn(B,s.index===s.questions.length-1?'Finish':'Next challenge','next','','b-primary');
+ }else if(ex.mode==='digits'){
+  content=B.field('Recall the digits','cog-answer','text','','inputmode="numeric" autocomplete="off" maxlength="16"')+btn(B,'Check answer','answer-digits','','b-primary');
+ }else{
+  content='<div class="b-actions" style="display:grid;gap:8px">'+ex.options.map(function(a,i){return btn(B,a,'answer','data-choice="'+i+'"')}).join('')+'</div>';
+ }
+ return B.card('Practice session',head+content+'<p class="b-muted">Take a pause whenever you need one.</p>'+btn(B,'End without saving','discard'));
+}
+function flash(B){
+ var cards=B.records().filter(function(r){return r.kind==='flashcard'}),s=B.state.flash||{},today=B.today();
+ if(s.mode==='edit'){
+  var edit=cards.find(function(r){return r.id===s.id})||{};
+  return B.card(edit.id?'Edit recall card':'New recall card',B.field('Prompt','cog-front','text',edit.front||'','maxlength="160"')+textArea(B,'cog-back','Answer',edit.back||'','Meaning, fact or response')+'<div class="b-actions">'+btn(B,'Save card','flash-save','','b-primary')+btn(B,'‹ Back','flash-cancel')+'</div>');
+ }
+ if(s.mode==='review'){
+  var card=cards.find(function(r){return r.id===s.id});
+  if(!card){B.state.flash={};return flash(B)}
+  return B.card('Recall practice','<h3>'+B.escape(card.front)+'</h3><p class="b-muted">Try to recall the answer before revealing it.</p>'+
+   (s.reveal?'<p style="white-space:pre-wrap">'+B.escape(card.back)+'</p><p>How easily did you remember?</p><div class="b-actions">'+btn(B,'Again tomorrow','flash-rate','data-grade="again"')+btn(B,'Some effort','flash-rate','data-grade="hard"')+btn(B,'Remembered easily','flash-rate','data-grade="easy"','b-primary')+'</div>':btn(B,'Reveal answer','flash-reveal','','b-primary'))+
+   '<div class="b-actions">'+btn(B,'‹ Back','flash-cancel')+'</div>');
+ }
+ var due=cards.filter(function(c){return !c.nextDate||c.nextDate<=today}).sort(function(a,b){return String(a.nextDate||'').localeCompare(String(b.nextDate||''))});
+ return B.card('Spaced recall','<p><strong>'+due.length+' due today · '+cards.length+' cards</strong></p><p class="b-muted">Create cards for meaningful learning. Self-rate recall; cards you remember easily return less often.</p><div class="b-actions">'+btn(B,'+ Add recall card','flash-new','','b-primary')+(due.length?btn(B,'Review next','flash-review','data-id="'+B.escape(due[0].id)+'"'):'')+'</div>')+
+ B.card('My recall cards',cards.length?cards.map(function(c){return '<div class="b-row"><div><strong>'+B.escape(c.front)+'</strong><p class="b-muted">Next review: '+B.escape(c.nextDate||today)+' · '+(Number.isInteger(c.reviews)?c.reviews:0)+' reviews</p></div><div class="b-actions">'+btn(B,'Review','flash-review','data-id="'+B.escape(c.id)+'"')+btn(B,'Edit','flash-edit','data-id="'+B.escape(c.id)+'"')+btn(B,'Delete','delete','data-id="'+B.escape(c.id)+'"')+'</div></div>'}).join(''):'<p class="b-muted">No recall cards yet.</p>');
+}
+function focus(B){
+ var f=B.state.focus;
+ if(!f){
+  return B.card('Focus intentionally','<p class="b-muted">Work in a comfortable block. A break is a useful part of mental endurance, not a failure. The timer is for foreground use only.</p>'+B.field('Focus activity','cog-focus-title','text','','maxlength="80" placeholder="Read, write, think…"')+
+   select(B,'cog-focus-min','Focus duration',[['5','5 minutes'],['10','10 minutes'],['15','15 minutes'],['25','25 minutes'],['40','40 minutes'],['50','50 minutes']],'25')+
+   select(B,'cog-break-min','Break duration',[['2','2 minutes'],['5','5 minutes'],['10','10 minutes'],['15','15 minutes']],'5')+
+   fatigue(B,'cog-focus-fatigue','Mental fatigue before focus','')+energy(B,'cog-focus-energy','Energy before focus','')+btn(B,'Start focus','focus-start','','b-primary'))+
+   B.card('Log a recovery check-in','<p class="b-muted">Notice your energy and fatigue without forcing a score.</p>'+fatigue(B,'cog-log-fatigue','Mental fatigue','')+energy(B,'cog-log-energy','Energy','')+B.field('Time','cog-log-time','time',localTime())+textArea(B,'cog-log-note','Notes','','What might be influencing your energy?')+btn(B,'Save check-in','checkin-save','','b-primary'));
+ }
+ var remaining=Math.max(0,Math.ceil((f.total-(f.running?Math.min(f.total,Date.now()-f.started):f.elapsed))/1000));
+ var display=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
+ if(f.finished&&f.phase==='focus'){
+  return B.card('Finish your focus block','<h3>'+B.escape(f.title)+'</h3><p class="b-muted">'+Math.max(0,Math.round(f.elapsed/60000*10)/10)+' minutes recorded. Time to recover.</p>'+fatigue(B,'cog-focus-after','Mental fatigue after focus','')+textArea(B,'cog-focus-notes','Notes','','How was your concentration?')+'<div class="b-actions">'+btn(B,'Save & take a break','focus-save','','b-primary')+btn(B,'Discard','focus-discard')+'</div>');
+ }
+ if(f.finished&&f.phase==='break'){
+  return B.card('Break complete','<p>Ease into your next activity when you feel ready.</p><div class="b-actions">'+btn(B,'Done','focus-discard','','b-primary')+'</div>');
+ }
+ if(f.running)startClock(B);
+ return B.card(f.phase==='focus'?'Focus block':'Recovery break','<h3>'+B.escape(f.phase==='focus'?f.title:'Rest your attention')+'</h3><div id="cog-clock" style="text-align:center;font-size:3rem;font-weight:700;font-variant-numeric:tabular-nums">'+display+'</div><p class="b-muted" style="text-align:center">'+(f.running?'Timer running':'Paused')+' · Keep Praxis visible. No background alarm is promised.</p><div class="b-actions">'+btn(B,f.running?'Pause':'Resume','focus-toggle','','b-primary')+btn(B,f.phase==='focus'?'Finish early':'End break','focus-finish')+btn(B,'Discard','focus-discard')+'</div>');
+}
+function plan(B){
+ var p=currentPlan(B),start=datePlus(B.today(),-6),ss=sessions(B).filter(function(r){return r.date>=start&&r.date<=B.today()&&(p.domains||[]).includes(r.domain)}),days=new Set(ss.map(function(r){return r.date})),minutes=ss.reduce(function(n,r){return n+Number(r.minutes||0)},0);
+ return B.card('Personal training plan','<p class="b-muted">Choose sustainable practice goals, with rest and flexibility.</p>'+select(B,'cog-plan-days','Practice days per week',Array.from({length:7},function(_,i){return [i+1,i+1]}),p.days)+
+ B.field('Target minutes per practice day','cog-plan-minutes','number',p.minutes,'min="1" max="120" step="1" inputmode="numeric"')+
+ '<fieldset><legend>Training areas</legend>'+Object.keys(domains).map(function(k){return '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-cog-plan="'+k+'" '+((p.domains||[]).includes(k)?'checked':'')+' style="width:auto"> '+B.escape(domains[k][0])+'</label>'}).join('')+'</fieldset>'+btn(B,'Save plan','plan-save','','b-primary'))+
+ B.card('Last seven days','<p><strong>'+days.size+' of '+p.days+' practice days</strong></p><progress value="'+Math.min(days.size,p.days)+'" max="'+p.days+'" style="width:100%"></progress><p>'+Math.round(minutes*10)/10+' minutes practised across selected areas.</p><p class="b-muted">Your plan is a flexible goal; rest days are not missed commitments.</p>');
+}
+function history(B){
+ var s=B.state.history||{},records=B.records().filter(function(r){return ['session','checkin'].includes(r.kind)}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||String(b.time||'').localeCompare(String(a.time||''))});
+ if(s.edit){
+  var r=records.find(function(x){return x.id===s.edit});if(!r){B.state.history={};return history(B)}
+  return B.card('Edit log',B.field('Date','cog-edit-date','date',r.date,'max="'+B.today()+'"')+B.field('Time','cog-edit-time','time',r.time||'')+
+  B.field('Title','cog-edit-title','text',r.title||'','maxlength="80"')+
+  (r.kind==='session'?B.field('Actual minutes','cog-edit-min','number',r.minutes,'min="0" max="600" step=".1"'):'')+
+  fatigue(B,'cog-edit-fatigue',r.kind==='session'?'Mental fatigue before':'Mental fatigue',r.fatigue)+energy(B,'cog-edit-energy','Energy',r.energy)+
+  (r.kind==='session'?fatigue(B,'cog-edit-after','Mental fatigue after',r.fatigueAfter):'')+
+  textArea(B,'cog-edit-notes','Notes',r.notes,'')+'<div class="b-actions">'+btn(B,'Save changes','history-save','','b-primary')+btn(B,'‹ Back','history-cancel')+'</div>');
+ }
+ var since=datePlus(B.today(),-29),recent=records.filter(function(r){return r.date>=since&&r.date<=B.today()}),practice=recent.filter(function(r){return r.kind==='session'}),score=practice.filter(function(r){return Number.isFinite(r.accuracy)});
+ var summary='<p><strong>'+practice.length+' sessions · '+Math.round(practice.reduce(function(n,r){return n+Number(r.minutes||0)},0)*10)/10+' minutes</strong></p>';
+ summary+=Object.keys(domains).map(function(k){var list=practice.filter(function(r){return r.domain===k}),sc=list.filter(function(r){return Number.isFinite(r.accuracy)});return '<div class="b-row"><div><strong>'+B.escape(domainName(k))+'</strong><p class="b-muted">'+list.length+' sessions'+(sc.length?' · '+Math.round(sc.reduce(function(n,r){return n+r.accuracy},0)/sc.length)+'% average accuracy':'')+'</p></div></div>'}).join('');
+ var byLevel=function(high){return score.filter(function(r){return r.fatigue!==undefined&&r.fatigue!==''&&(high?Number(r.fatigue)>=4:Number(r.fatigue)<=2)})},low=byLevel(false),high=byLevel(true);
+ if(low.length>=3&&high.length>=3){
+  var avg=function(a){return Math.round(a.reduce(function(n,r){return n+r.accuracy},0)/a.length)};
+  summary+='<p>Logged low-fatigue practice: '+avg(low)+'% average ('+low.length+' sessions). High-fatigue practice: '+avg(high)+'% ('+high.length+' sessions).</p><p class="b-muted">Exercises, difficulty and circumstances vary. This descriptive comparison does not establish a causal effect.</p>';
+ }
+ var bands=[['Morning','05','12'],['Afternoon','12','17'],['Evening','17','22'],['Night','22','05']];
+ var energyLogs=recent.filter(function(r){return typeof r.time==='string'&&/^\d{2}:\d{2}$/.test(r.time)&&Number.isFinite(r.energy)&&r.energy>=1&&r.energy<=5});
+ if(energyLogs.length>=3){
+  summary+='<h3>Energy by time of day</h3>'+bands.map(function(b){var entries=energyLogs.filter(function(r){var h=r.time.slice(0,2);return b[1]<b[2]?h>=b[1]&&h<b[2]:h>=b[1]||h<b[2]});return entries.length?'<p>'+b[0]+': '+(entries.reduce(function(n,r){return n+Number(r.energy)},0)/entries.length).toFixed(1)+'/5 ('+entries.length+' logs)</p>':''}).join('')+'<p class="b-muted">Self-rated energy may help you choose comfortable work times.</p>';
+ }
+ summary+='<p class="b-muted">Practice accuracy varies with difficulty and task; this is not a brain age, IQ or clinical assessment.</p>';
+ var options=[['','All logs']].concat(Object.keys(domains).map(function(x){return [x,domainName(x)]}),[['checkin','Recovery check-ins']]);
+ var filtered=records.filter(function(r){return !s.filter||(s.filter==='checkin'?r.kind==='checkin':r.domain===s.filter)});
+ return B.card('30-day progress',summary)+B.card('Practice history',select(B,'cog-history-filter','Filter',options,s.filter||'')+btn(B,'Apply filter','history-filter')+(filtered.length?filtered.map(function(r){return '<div class="b-row"><div><strong>'+B.escape(r.title||domainName(r.domain))+'</strong><p class="b-muted">'+B.escape(r.date)+' '+B.escape(r.time||'')+(r.kind==='session'?' · '+Number(r.minutes||0)+' min':'')+(Number.isFinite(r.accuracy)?' · '+r.accuracy+'% accuracy · Level '+B.escape(r.level):'')+(r.fatigue?' · Fatigue '+B.escape(r.fatigue)+'/5':'')+(r.energy?' · Energy '+B.escape(r.energy)+'/5':'')+'</p>'+(r.notes?'<p>'+B.escape(r.notes)+'</p>':'')+'</div><div class="b-actions">'+btn(B,'Edit','history-edit','data-id="'+B.escape(r.id)+'"')+btn(B,'Delete','delete','data-id="'+B.escape(r.id)+'"')+'</div></div>'}).join(''):'<p class="b-muted">No sessions or check-ins match yet.</p>'));
+}
+function getRating(B,id){var v=B.value(id);return ['1','2','3','4','5'].includes(String(v))?Number(v):''}
+function recordAnswer(B,answer){
+ var s=B.state.train;if(!s||s.answered||s.index>=s.questions.length)return;
+ var ex=s.questions[s.index];if(ex.study&&!s.recalled)return;
+ var correct=ex.mode==='digits'?String(answer).replace(/\s/g,'')===ex.answer:String(answer)===ex.answer;
+ s.answered=true;s.answerCorrect=correct;if(correct)s.correct++;B.refresh();
+}
+function saveRemove(B,id){if(id)B.remove(id)}
+function validRecord(r){
+ if(!r||typeof r!=='object'||Array.isArray(r))return false;
+ function string(v,max,required){return typeof v==='string'&&v.length<=max&&(!required||!!v.trim())}
+ function n(v,min,max){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max}
+ function whole(v,min,max){return n(v,min,max)&&Number.isInteger(v)}
+ function day(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;var d=new Date(v+'T12:00:00Z');return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===v}
+ function rating(v){return v===undefined||v===''||whole(v,1,5)}
+ function time(v){return v===''|| (typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v))}
+ function allowed(extra){return Object.keys(r).every(function(k){return ['id','date','kind','title','habitCredit'].concat(extra).includes(k)})}
+ function domain(v){return typeof v==='string'&&Object.prototype.hasOwnProperty.call(domains,v)}
+ if(!string(r.id,120,true)||!day(r.date)||!string(r.kind,80,true)||!string(r.title,r.kind==='flashcard'?160:80,true))return false;
+ if(r.habitCredit!==undefined&&(!string(r.habitCredit,132,true)||r.kind!=='session'))return false;
+ if(r.kind==='session'){
+  if(!allowed(['domain','minutes','seconds','time','level','score','total','accuracy','fatigue','energy','fatigueAfter','notes'])||!domain(r.domain)||!n(r.minutes,0,600)||(r.seconds!==undefined&&!whole(r.seconds,0,36000))||!time(r.time)||!rating(r.fatigue)||!rating(r.energy)||!rating(r.fatigueAfter)||!string(r.notes,600,false))return false;
+  if(r.domain==='endurance')return ['level','score','total','accuracy'].every(function(k){return r[k]===undefined});
+  return whole(r.level,1,5)&&whole(r.total,1,20)&&whole(r.score,0,r.total)&&r.accuracy===Math.round(100*r.score/r.total)
+ }
+ if(r.kind==='checkin')return allowed(['time','fatigue','energy','notes'])&&time(r.time)&&rating(r.fatigue)&&rating(r.energy)&&string(r.notes,600,false);
+ if(r.kind==='flashcard')return allowed(['front','back','nextDate','lastReview','interval','reviews'])&&string(r.front,160,true)&&string(r.back,600,true)&&day(r.nextDate)&&(r.lastReview===undefined||day(r.lastReview))&&whole(r.interval,1,120)&&whole(r.reviews,0,1000000);
+ if(r.kind==='plan')return allowed(['days','minutes','domains'])&&whole(r.days,1,7)&&whole(r.minutes,1,120)&&Array.isArray(r.domains)&&r.domains.length>=1&&r.domains.length<=5&&new Set(r.domains).size===r.domains.length&&r.domains.every(domain);
+ return false;
+}
+BECOMING_MODULES.cognition={
+ validateRecord:validRecord, title:'Cognitive Fitness & Mental Sharpness',icon:'◉',description:'Reasoning, recall, attention, mental agility and sustainable focus.',
+ render:function(B){
+  var tab=B.state.tab||'training';
+  return '<div class="b-cognition">'+tabs(B,tab)+(tab==='training'?training(B):tab==='flash'?flash(B):tab==='focus'?focus(B):tab==='plan'?plan(B):history(B))+'</div>';
+ },
+ action:function(B,action,button){
+ var ds=button&&button.dataset||{},s=B.state.train,f=B.state.focus,r;
+ switch(action){
+ case 'tab':
+  if(!titles[ds.tab])return;
+  if(B.state.tab==='focus'&&f&&f.running){f.elapsed=Math.min(f.total,Date.now()-f.started);f.running=false;clearTimer()}
+  B.state.tab=ds.tab;B.refresh();return;
+ case 'start':
+  var domain=B.value('cog-domain'),level=B.value('cog-level');
+  if(!domains[domain]||domain==='endurance')return;
+  level=level==='auto'?lastLevel(B,domain):Math.max(1,Math.min(5,Number(level)||1));
+  var questions=[];for(var i=0;i<5;i++)questions.push(question(domain,level,i));
+  B.state.domain=domain;B.state.train={domain:domain,level:level,index:0,correct:0,questions:questions,started:Date.now(),date:B.today(),time:localTime(),fatigue:getRating(B,'cog-fatigue'),energy:getRating(B,'cog-energy'),recalled:false,answered:false};B.refresh();return;
+ case 'recall':if(s){s.recalled=true;B.refresh()}return;
+ case 'answer':if(s&&s.questions[s.index])recordAnswer(B,s.questions[s.index].options[Number(ds.choice)]);return;
+ case 'answer-digits':if(s){var ans=B.value('cog-answer').trim();if(ans)recordAnswer(B,ans);else B.notice('Enter your recalled digits.')}return;
+ case 'next':if(s&&s.answered){s.index++;if(s.index>=s.questions.length)s.finishedAt=Date.now();s.recalled=false;s.answered=false;B.refresh()}return;
+ case 'discard':if(s&&confirm('Discard this unsaved practice?')){B.state.train=null;B.refresh()}return;
+ case 'save-training':
+  if(!s||s.index<s.questions.length)return;
+  var seconds=Math.min(36000,Math.max(1,Math.round(((s.finishedAt||Date.now())-s.started)/1000)));
+  r={kind:'session',title:domainName(s.domain)+' practice',domain:s.domain,minutes:Math.round(seconds/6)/10,seconds:seconds,date:s.date,time:s.time,level:s.level,score:s.correct,total:s.questions.length,accuracy:Math.round(100*s.correct/s.questions.length),fatigue:s.fatigue,energy:s.energy,fatigueAfter:getRating(B,'cog-after'),notes:B.value('cog-notes').trim()};
+  B.state.train=null;if(!B.save(r)){B.state.train=s;B.refresh()}return;
+ case 'flash-new':B.state.flash={mode:'edit'};B.refresh();return;
+ case 'flash-edit':B.state.flash={mode:'edit',id:ds.id};B.refresh();return;
+ case 'flash-cancel':B.state.flash={};B.refresh();return;
+ case 'flash-save':
+  var old=B.records().find(function(x){return x.id===(B.state.flash||{}).id})||{},front=B.value('cog-front').trim(),back=B.value('cog-back').trim();
+  if(!front||!back){B.notice('Enter a prompt and answer.');return}
+  var flashState=B.state.flash;B.state.flash={};
+  if(!B.save(Object.assign({},old,{kind:'flashcard',title:front,front:front,back:back,date:old.date||B.today(),nextDate:old.nextDate||B.today(),interval:old.interval||1,reviews:old.reviews||0}))){B.state.flash=flashState;B.refresh()}return;
+ case 'flash-review':B.state.flash={mode:'review',id:ds.id,reveal:false};B.refresh();return;
+ case 'flash-reveal':if(B.state.flash){B.state.flash.reveal=true;B.refresh()}return;
+ case 'flash-rate':
+  var fs=B.state.flash||{},card=B.records().find(function(x){return x.id===fs.id});
+  if(!card||!fs.reveal||!['again','hard','easy'].includes(ds.grade))return;
+  var oldInterval=Number.isFinite(card.interval)?Math.max(1,card.interval):1;var interval=ds.grade==='again'?1:ds.grade==='hard'?Math.max(2,Math.round(oldInterval*1.3)):Math.max(3,Math.round(oldInterval*2.2));
+  interval=Math.min(interval,120);B.state.flash={};
+  if(!B.save(Object.assign({},card,{interval:interval,nextDate:datePlus(B.today(),interval),lastReview:B.today(),reviews:(Number.isInteger(card.reviews)?card.reviews:0)+1}))){B.state.flash=fs;B.refresh()}return;
+ case 'focus-start':
+  var minutes=Number(B.value('cog-focus-min')),breakMin=Number(B.value('cog-break-min'));
+  if(![5,10,15,25,40,50].includes(minutes)||![2,5,10,15].includes(breakMin))return;
+  B.state.focus={phase:'focus',title:B.value('cog-focus-title').trim()||'Focus practice',total:minutes*60000,breakMin:breakMin,elapsed:0,started:Date.now(),running:true,finished:false,date:B.today(),time:localTime(),fatigue:getRating(B,'cog-focus-fatigue'),energy:getRating(B,'cog-focus-energy')};B.refresh();return;
+ case 'focus-toggle':
+  if(!f)return;
+  if(f.running){f.elapsed=Math.min(f.total,Date.now()-f.started);f.running=false;clearTimer()}
+  else{f.started=Date.now()-f.elapsed;f.running=true}B.refresh();return;
+ case 'focus-finish':
+  if(!f)return;if(f.running)f.elapsed=Math.min(f.total,Math.max(0,Date.now()-f.started));
+  f.running=false;f.finished=true;clearTimer();B.refresh();return;
+ case 'focus-discard':
+  if(f&&f.phase==='focus'&&!confirm('Discard this unsaved focus block?'))return;
+  clearTimer();B.state.focus=null;B.refresh();return;
+ case 'focus-save':
+  if(!f||f.phase!=='focus'||!f.finished)return;
+  r={kind:'session',title:f.title,domain:'endurance',minutes:Math.round(f.elapsed/6000)/10,seconds:Math.round(f.elapsed/1000),date:f.date,time:f.time,fatigue:f.fatigue,energy:f.energy,fatigueAfter:getRating(B,'cog-focus-after'),notes:B.value('cog-focus-notes').trim()};
+  B.state.focus={phase:'break',total:f.breakMin*60000,elapsed:0,started:Date.now(),running:true,finished:false};
+  if(!B.save(r)){B.state.focus=f;B.refresh()}return;
+ case 'checkin-save':
+  var fat=getRating(B,'cog-log-fatigue'),en=getRating(B,'cog-log-energy'),note=B.value('cog-log-note').trim();
+  if(fat===''&&en===''&&!note){B.notice('Record fatigue, energy or a note first.');return}
+  B.save({kind:'checkin',title:'Recovery check-in',date:B.today(),time:B.value('cog-log-time')||localTime(),fatigue:fat,energy:en,notes:note});return;
+ case 'plan-save':
+  var p=currentPlan(B),days=Number(B.value('cog-plan-days')),n=Number(B.value('cog-plan-minutes')),areas=Array.from(document.querySelectorAll('[data-cog-plan]:checked')).map(function(x){return x.dataset.cogPlan}).filter(function(x){return !!domains[x]});
+  if(!Number.isInteger(days)||days<1||days>7||!Number.isInteger(n)||n<1||n>120||!areas.length){B.notice('Choose valid days, minutes and at least one training area.');return}
+  B.save(Object.assign({},p,{kind:'plan',title:'Cognitive training plan',date:B.today(),days:days,minutes:n,domains:areas}));return;
+ case 'history-filter':B.state.history={filter:B.value('cog-history-filter')};B.refresh();return;
+ case 'history-edit':B.state.history=Object.assign({},B.state.history,{edit:ds.id});B.refresh();return;
+ case 'history-cancel':B.state.history=Object.assign({},B.state.history,{edit:null});B.refresh();return;
+ case 'history-save':
+  var hs=B.state.history||{},rec=B.records().find(function(x){return x.id===hs.edit});if(!rec)return;
+  var date=B.value('cog-edit-date'),title=B.value('cog-edit-title').trim(),mn=rec.kind==='session'?Number(B.value('cog-edit-min')):0;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>B.today()||!title||(rec.kind==='session'&&(!Number.isFinite(mn)||mn<0||mn>600))){B.notice('Enter a valid date, title and actual duration.');return}
+  r=Object.assign({},rec,{date:date,time:B.value('cog-edit-time'),title:title,fatigue:getRating(B,'cog-edit-fatigue'),energy:getRating(B,'cog-edit-energy'),notes:B.value('cog-edit-notes').trim()});
+  if(rec.kind==='session'){r.minutes=mn;r.seconds=Math.round(mn*60);r.fatigueAfter=getRating(B,'cog-edit-after')}
+  B.state.history=Object.assign({},hs,{edit:null});if(!B.save(r)){B.state.history=hs;B.refresh()}return;
+ case 'delete':saveRemove(B,ds.id);return;
+ }
+ }
+};
+})();
+/* END GENERATED BECOMING MODULES */
 var SEC={
  Habits:{c:'#DDF6EC',a:'#19B37A',d:'#0B7A52',h:'rgba(25,179,122,.2)',i:'<path d="M3 12h4l2-5 3 10 2-5h5"/><path d="M12 21C5 16 3 12 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 12 19 16 12 21z"/>'},
  'To-do':{c:'#E3EDFE',a:'#3A7BF0',d:'#1F55C7',h:'rgba(58,123,240,.2)',i:'<path d="M4 6l2 2 3-3M4 14l2 2 3-3M12 7h8M12 15h8"/>'},
@@ -183,7 +2161,7 @@ function downloadFile(data,name){
   a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(u)},30000)
 }
-function hasBackupRecords(){return HS.habits.length||LK.some(function(k){return HS.lists[k].length})}
+function hasBackupRecords(){return HS.habits.length||LK.some(function(k){return HS.lists[k].length})||Object.keys(HS.reviews||{}).length||!!HS.becoming&&(HS.becoming.journeys.length||Object.values(HS.becoming.records).some(function(r){return r.length}))}
 function noteBackupSince(){
   if(hbad||!hasBackupRecords())return;
   try{if(localStorage.getItem(BK+'-since')===null)localStorage.setItem(BK+'-since',new Date().toISOString())}catch(ignore){}
@@ -246,6 +2224,17 @@ function restoreBackup(file){
     }else if(incoming.reviews!==undefined){
       var nReviews=Object.keys(incoming.reviews).length;
       details+=' Weekly reviews will also be replaced with the '+nReviews+' in this backup.';
+    }
+    if(incoming.becoming===undefined&&HS.becoming){
+      incoming=Object.assign({},incoming,{becoming:HS.becoming});
+      // An older backup has no growth data. Preserve it, but don't keep auto-credit
+      // ownership claims over restored habit logs.
+      incoming.becoming=JSON.parse(JSON.stringify(incoming.becoming));incoming.becoming.credits={};incoming.becoming.suppressed={};
+      Object.values(incoming.becoming.records).forEach(function(list){list.forEach(function(r){delete r.habitCredit})});
+      details+=' This backup predates the Becoming dashboard. Your existing growth records will stay on this device.';
+    }else if(incoming.becoming!==undefined){
+      var growthCount=Object.values(incoming.becoming.records).reduce(function(n,list){return n+list.length},0);
+      details+=' Becoming will be replaced with '+growthCount+' growth records and '+incoming.becoming.journeys.length+' journeys from this backup.';
     }
     if(!confirm('Replace the records on this device with '+count+' records from the backup? Praxis will keep a local copy of the prior data when available.'+details))return;
     if(!writeState(incoming,true)){alert(storageIssue);render();return}
@@ -332,6 +2321,7 @@ function addSampleItems(){
       add(candidate.lists[k],item);
     });
   });
+  if(!candidate.becoming&&typeof bDemoData==='function')candidate.becoming=bDemoData(day);
   if(added&&writeState(candidate,false)){today=mid(new Date());sel=today}
   render();
 }
@@ -495,7 +2485,7 @@ function fitWideScreen(){
     if(undoWideLayout){undoWideLayout();undoWideLayout=null}
     return;
   }
-  if(undoWideLayout||view==='Custom lists'||view==='Notes')return;
+  if(undoWideLayout||view==='Custom lists'||view==='Notes'||view==='Becoming')return;
   var saved=[],made=[],focus=document.activeElement;
   function node(tag,cls,label){
     var el=document.createElement(tag);if(cls)el.className=cls;if(label)el.textContent=label;made.push(el);return el;
@@ -593,7 +2583,7 @@ function installTimeClearControls(root){
 function render(){
   undoWideLayout=null;
   if(!privacyHidden&&(view==='Events'||view==='home')&&!listEditorOpen)eventViewStamp=eventClockStamp();
-  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):view==='Medicine'&&medScreen==='history'?medHistoryScreen():view==='Medicine'&&medScreen==='log'&&medLogDraft?medLogScreen():gv(view)):placeholder(view);
+  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?becomingScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):view==='Medicine'&&medScreen==='history'?medHistoryScreen():view==='Medicine'&&medScreen==='log'&&medLogDraft?medLogScreen():gv(view)):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
   installTimeClearControls(a);
@@ -626,7 +2616,7 @@ document.addEventListener('click',function(e){
   if(d.demoExit!==undefined&&demoMode){switchDemo(false);return}
   if(d.privacyEye!==undefined&&view==='home'&&!demoMode){togglePrivacy();return}
   if(privacyHidden&&d.go&&d.go!=='Home'&&d.go!=='Settings')return;
-  if(d.go){if(view==='Notes'||d.go==='Notes')noteResetView();if(view==='Custom lists'||d.go==='Custom lists'){lookupMerge=null;lookupOpen=''}if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
+  if(d.go){if(view==='Notes'||d.go==='Notes')noteResetView();if(view==='Custom lists'||d.go==='Custom lists'){lookupMerge=null;lookupOpen=''}if(view==='Becoming'&&!bLeave())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0;bReset()}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){today=mid(new Date());sel=today;render()}
@@ -705,6 +2695,30 @@ function validDay(x){
   var d=new Date(x+'T12:00:00Z');
   return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===x
 }
+// Backward-compatible optional Becoming section; malformed imports never replace records.
+function validBecoming(b){
+  var keys=['meditation','fitness','nutrition','wellbeing','development','relationships','cognition'];
+  if(!validObject(b)||b.version!==1||!Array.isArray(b.disabled)||new Set(b.disabled).size!==b.disabled.length||!b.disabled.every(k=>keys.includes(k))||!validObject(b.records)||!Array.isArray(b.journeys)||!validObject(b.habitLinks)||!validObject(b.credits))return false;
+  function jsonValue(v,depth){
+    if(depth>12)return false;
+    if(v===null||typeof v==='boolean')return true;
+    if(typeof v==='string')return v.length<=20000;
+    if(typeof v==='number')return Number.isFinite(v)&&Math.abs(v)<=1e15;
+    if(Array.isArray(v))return v.length<=10000&&v.every(x=>jsonValue(x,depth+1));
+    return validObject(v)&&Object.keys(v).length<=300&&Object.keys(v).every(k=>k.length<=120&&!['__proto__','prototype','constructor'].includes(k)&&jsonValue(v[k],depth+1))
+  }
+  function unique(list,test){var seen=new Set();return list.length<=20000&&list.every(x=>validObject(x)&&safeId(x.id)&&!seen.has(x.id)&&seen.add(x.id)&&test(x))}
+  if(!Object.keys(b.records).every(k=>keys.includes(k)&&Array.isArray(b.records[k])&&unique(b.records[k],r=>validDay(r.date)&&typeof r.kind==='string'&&!!r.kind&&r.kind.length<=80&&jsonValue(r,0)&&(typeof BECOMING_MODULES==='undefined'||typeof BECOMING_MODULES[k]?.validateRecord!=='function'||BECOMING_MODULES[k].validateRecord(r)))))return false;
+  if(!unique(b.journeys,j=>typeof j.title==='string'&&!!j.title.trim()&&j.title.length<=120&&typeof j.why==='string'&&j.why.length<=1200&&validDay(j.start)&&validDay(j.end)&&j.end>=j.start&&typeof j.archived==='boolean'&&Array.isArray(j.objectives)&&unique(j.objectives,o=>typeof o.title==='string'&&!!o.title.trim()&&o.title.length<=120&&['manual','habit','task',...keys].includes(o.source)&&typeof o.link==='string'&&(o.link===''||safeId(o.link))&&['count','days','minutes'].includes(o.metric)&&Number.isInteger(o.target)&&o.target>=1&&o.target<=100000&&['weekly','total'].includes(o.period)&&typeof o.done==='boolean')))return false;
+  if(!Object.keys(b.habitLinks).every(k=>keys.includes(k)&&safeId(b.habitLinks[k])))return false;
+  if(!Object.entries(b.credits).every(([k,c])=>validObject(c)&&safeId(c.habitId)&&validDay(c.day)&&k===c.habitId+'|'+c.day&&Array.isArray(c.sources)&&c.sources.length>0&&new Set(c.sources).size===c.sources.length&&c.sources.every(safeId)))return false;
+  if(b.suppressed!==undefined&&(!validObject(b.suppressed)||!Object.keys(b.suppressed).every(k=>{var p=k.split('|');return p.length===2&&safeId(p[0])&&validDay(p[1])&&b.suppressed[k]===true})))return false;
+  var all=Object.values(b.records).flat(),seenIds=new Set();
+  if(!all.every(r=>!seenIds.has(r.id)&&seenIds.add(r.id)&&(!r.habitCredit||typeof r.habitCredit==='string'&&b.credits[r.habitCredit]?.sources.includes(r.id)&&b.credits[r.habitCredit].day===r.date)))return false;
+  if(!Object.entries(b.credits).every(([k,c])=>c.sources.every(id=>all.some(r=>r.id===id&&r.habitCredit===k))))return false;
+  if(b.records.wellbeing&&new Set(b.records.wellbeing.map(r=>r.date)).size!==b.records.wellbeing.length)return false;
+  return true
+}
 function validReminderFields(x,habit){
   if(x.calendarReminder!==undefined&&!calValidAlarm(x.calendarReminder))return false;
   if(x.calendarTimes!==undefined){
@@ -742,7 +2756,7 @@ function validState(d) {
       return validDay(day)&&Array.isArray(xs)&&xs.every(function(x){return ['skip','x','done'].includes(x)||slots.includes(x)})
     })
   });
-  if(!ok||!validPurchaseTypes(d.purchaseCustomTypes)||!validTodoCategories(d.taskCategories)||!noteOptionsValid(d.noteCategories,noteDefaultCategories())||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
+  if(!ok||!validPurchaseTypes(d.purchaseCustomTypes)||!validTodoCategories(d.taskCategories)||!noteOptionsValid(d.noteCategories,noteDefaultCategories())||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews))||(d.becoming!==undefined&&!validBecoming(d.becoming)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
   return d
 }
 function prepareBackup(p){
@@ -895,7 +2909,7 @@ function hv(){
 /* --- actions --- */
 function fh(i){return HS.habits.filter(function(h){return h.id===i})[0]}
 function homeHabitChecked(h,state){return state.sk||(h.type==='weekly'?state.l.length>0:state.done)}
-function setLog(h,l){var L=HS.log[h.id]=HS.log[h.id]||{},k=dk(sel);if(l&&l.length)L[k]=l;else delete L[k]}
+function setLog(h,l){if(typeof bForgetCredit==='function')bForgetCredit(h,dk(sel));var L=HS.log[h.id]=HS.log[h.id]||{},k=dk(sel);if(l&&l.length)L[k]=l;else delete L[k]}
 function act(a,i,s){
   var h=fh(i),calJob=null;
   if(a==='homeTick'&&h){
@@ -910,7 +2924,7 @@ function act(a,i,s){
   else if(a==='tick'&&h){var status=st(h,sel),l=status.l;if(h.type==='weekly'&&!weekEligible(h,sel))return;if(l[0]==='skip')l=[];if(h.type==='daily'&&h.slots&&h.slots.length>1){var nx=h.slots.filter(function(k){return l.indexOf(k)<0})[0];if(nx)setLog(h,l.concat([nx]))}else if(h.type==='weekly'&&l.length)setLog(h,[]);else setLog(h,['x'])}
   else if(a==='slot'&&h){var l2=st(h,sel).l.filter(function(x){return x!=='skip'}),ix=l2.indexOf(s);if(ix>-1)l2.splice(ix,1);else l2.push(s);setLog(h,l2)}
   else if(a==='undo'&&h)setLog(h,[]);
-  else if(a==='wday'&&h&&h.type==='weekly'&&typeof s==='string'&&weekEligible(h,pd(s))&&same(mw(pd(s)),mw(sel))){var L=HS.log[h.id]=HS.log[h.id]||{};if((L[s]||[]).length)delete L[s];else L[s]=['x']}
+  else if(a==='wday'&&h&&h.type==='weekly'&&typeof s==='string'&&weekEligible(h,pd(s))&&same(mw(pd(s)),mw(sel))){if(typeof bForgetCredit==='function')bForgetCredit(h,s);var L=HS.log[h.id]=HS.log[h.id]||{};if((L[s]||[]).length)delete L[s];else L[s]=['x']}
   else if(a==='skip'&&h)setLog(h,['skip']);
   else if(['pause','resume','arch'].includes(a)&&h){
     var updated=Object.assign({},h,{status:a==='pause'?'paused':a==='resume'?'active':'archived'});
@@ -2773,7 +4787,7 @@ function reviewScreen(){
   var here=reviewOffset===0?'This week':reviewOffset===-1?'Last week':'Week of '+week.toLocaleDateString('en-GB',dformat);
   var next=addD(mw(today),7).toLocaleDateString('en-GB',dformat);
   var taskExists=!!r.taskId&&HS.lists['To-do'].some(function(t){return t.id===r.taskId});
-  return '<div class="sv becoming">'+sectionHeader('Becoming','Look back. Choose what comes next.')+''+
+  return '<div class="sv becoming">'+sectionHeader('Becoming','Look back. Choose what comes next.')+(typeof bPage!=='undefined'&&bPage==='reflection'?'<button class="bk b-back" type="button" data-baction="b-back">‹ Back</button>':'')+
     '<section class="wc rv-card" aria-labelledby="rv-week"><div class="rv-nav"><button type="button" data-a="rv-prev" aria-label="Previous week">‹</button><div><h2 id="rv-week">'+here+'</h2><p>'+week.toLocaleDateString('en-GB',dformat)+' – '+end.toLocaleDateString('en-GB',ef)+'</p></div><button type="button" data-a="rv-next" aria-label="Next week"'+(reviewOffset===0?' disabled':'')+'>›</button></div>'+
     '<div class="rv-stats"><div><strong>'+s.habitDays+'</strong><span>Habit check-ins</span><small>Across '+s.days+' '+(s.days===1?'day':'days')+'; max one per habit per day</small></div><div><strong>'+s.done+'/'+s.tasks+'</strong><span>Tasks due that week</span><small>Currently marked done</small></div></div></section>'+
     '<section class="wc rv-card"><h2>Weekly reflection</h2><p>Two minutes. Start wherever you like.</p>'+
@@ -2789,6 +4803,7 @@ function reviewDraft(){
   return out;
 }
 function leaveReview(){
+  if(!document.getElementById('rv-worked'))return true;
   var saved=(HS.reviews||{})[dk(reviewWeek())]||{},draft=reviewDraft();
   return REVIEW_FIELDS.every(function(k){return draft[k]===(saved[k]||'')})||confirm('Leave this review without saving your changes?');
 }
@@ -2829,7 +4844,7 @@ var PRAXIS_TOUR=[
  {title:'Medicine',text:'Track your prescribed schedules, log doses and revisit your history. Medicine starts hidden on Home for privacy. Tap Show when you need it.',target:'.grid > .card:nth-child(4)',tone:'var(--home-medicine-accent,#df6792)'},
  {title:'Shopping',text:'Organize shopping by purchase type, add quantities and details, and quickly reuse items you buy regularly.',target:'.groceries-card',tone:'var(--home-groceries-accent,#54ad8c)'},
  {title:'Notes',text:'Keep formatted notes, reusable checklists and custom record templates. Search, pin and archive notes; export records when needed.',target:'.notes-card',tone:'var(--home-notes-accent,#cfb35a)'},
- {title:'Becoming',text:'Tap the progress bubble for your weekly reflection. Review what worked, what got in the way, and what you want to improve.',target:'.becoming-entry',tone:'#7fa6bb'},
+ {title:'Becoming',text:'Tap the progress bubble to open Becoming. Explore eight personal-growth pillars, connected goals, insights and your weekly reflection.',target:'.becoming-entry',tone:'#7fa6bb'},
  {title:'Privacy & backups',text:'Your records stay on this device. Use the eye to hide personal details, Demo to show sample data, and Settings to export a backup or revisit this tour.',target:'.rt',tone:'#7393bc'}
 ];
 function praxisTourSettings(){

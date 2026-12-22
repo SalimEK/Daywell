@@ -1,0 +1,24 @@
+# Becoming — Praxis personal growth
+
+Becoming is a modular second dashboard inside Praxis, accessible through the Home progress capsule. The six organiser modules and their layout are unchanged.
+
+## Pillars
+- Meditation & Mindfulness: local guided text practices, foreground timer with synthesized optional chimes, manual/completed session journal.
+- Fitness: exercise library, custom plans and templates, strength sets, cardio and mobility, rest records, foreground rest timer, performance history.
+- Nutrition: dated food and water diary, 51 offline USDA reference foods (SR Legacy), local food and recipes, personal targets and observed nutrient trends. Values are estimates, unknown values are not treated as zero.
+- Health & Wellbeing: daily sleep, mood, energy and stress check-in, chosen measurements, history and descriptive comparisons.
+- Self-Development: books, skills, practice sessions, milestones, wisdom notes, Stoic virtue reflections.
+- Relationships & Meaning: meaningful activities, gratitude, purpose and reflection, not scores about other people.
+- Cognitive Fitness: generated reasoning, memory, attention and agility practice, adaptive difficulty, spaced recall, foreground focus/recovery timer, practice results and fatigue/energy tracking. Results are not IQ, diagnosis or proof of general cognitive benefit.
+- Goals & Journeys: one or more targets, 7/30/90-day or custom duration, progress from completed habit days, To-do completions, module records or personal milestones. Week/month/year insights and existing weekly review.
+
+## Architecture and storage
+The independent source modules are in `becoming/`. Run `node scripts/bundle-becoming.cjs` to update the generated block at the start of `app.js`; use `--check` to verify. This keeps the current Pages publishing workflow and offline shell intact without extra remote dependencies.
+
+Data remains in optional `HS.becoming` in the same `daywell_v4` local store, and the same JSON backup. Legacy imports lacking the Becoming section preserve existing growth history; explicit current backups replace it after confirmation. Typed module validators reject damaged records. Demo records remain isolated and no data is transmitted. Ordinary backups are unencrypted; store privately.
+
+Users can hide a pillar without deleting records. Users can explicitly link new qualifying sessions to a compatible one-time-per-day habit. A linked session credits at most one check-off per habit/date, never overwrites a skip or manual completion, and only removes a check-off it created when its final linked session is deleted. Manual habit changes override automatic credits. Goal links use stable record IDs and indicate disconnected/paused items. Target counts are computed rather than duplicated.
+
+Libraries such as custom foods, recipes, books, plans and exercise records are real editable records, not arbitrary dropdown values. Their historical snapshots are retained when the catalog changes. Fixed dropdown choices are protected. New arbitrary custom dropdown lists must use Settings → Edit custom lists.
+
+Foreground timers do not promise lock-screen alarms. No background network, Apple Health sync, medical recommendations or AI-generated data external to the device.
