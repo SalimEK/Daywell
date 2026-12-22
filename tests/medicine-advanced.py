@@ -62,7 +62,7 @@ with sync_playwright() as p:
         click('Medicines & History ›');q.locator('.med-record').filter(has_text='Daily fixture').get_by_role('button',name='Discontinue').click()
         assert state()['lists']['Medicine'][0]['status']=='archived' and state()['lists']['Medicine'][0]['medTaken']['2026-12-22']==[0]
         click('Medicines & History ›');expect(q.get_by_role('heading',name='Discontinued')).to_be_visible()
-        click('‹ Medicine');add('PRN fixture','prn','1 dose','PRN notes');expect(q.locator('#med-cal-alert')).to_have_count(0);save()
+        click('‹ Back');add('PRN fixture','prn','1 dose','PRN notes');expect(q.locator('#med-cal-alert')).to_have_count(0);save()
         q.locator('.med-prn').filter(has_text='PRN fixture').get_by_role('button',name='Log dose').click();q.locator('#med-log-time').fill('11:00');click('Save log')
         assert state()['lists']['Medicine'][1]['medPRN'][0]['time']=='11:00'
         add('Interval fixture','interval')

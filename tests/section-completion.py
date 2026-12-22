@@ -67,7 +67,7 @@ with sync_playwright() as p:
             if section == 'Medicine':
                 page.get_by_role('button',name='Medicines & History ›').click()
                 expect(page.locator('.med-record').filter(has_text='Inactive dose')).to_be_visible()
-                page.get_by_role('button',name='‹ Medicine').click()
+                page.get_by_role('button',name='‹ Back').click()
             home()
 
     page.clock.set_system_time('2026-12-19T09:59:45Z')

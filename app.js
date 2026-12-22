@@ -413,9 +413,9 @@ function lookupSettings(){
   return '<div class="wc lookup-settings"><button class="settings-action" type="button" data-go="Custom lists">Edit custom lists ›</button></div>'
 }
 function lookupPage(){
-  if(privacyHidden)return '<div class="sv settings-page">'+sectionHeader('Custom lists','Reveal on Home to manage personal choices.')+'<button class="bk" data-go="Settings">‹ Settings</button></div>';
+  if(privacyHidden)return '<div class="sv settings-page">'+sectionHeader('Custom lists','Reveal on Home to manage personal choices.')+'<button class="bk" data-go="Settings">‹ Back</button></div>';
   return '<div class="sv settings-page lookup-page">'+sectionHeader('Custom lists','Manage dropdown choices throughout Praxis.')+
-    '<button class="bk lookup-back" type="button" data-go="Settings">‹ Settings</button><div class="wc lookup-settings"><p class="hp">Built-in choices are protected. Rename, merge or delete your own choices without deleting any records.</p>'+lookupKinds().map(lookupManager).join('')+'</div></div>'
+    '<button class="bk lookup-back" type="button" data-go="Settings">‹ Back</button><div class="wc lookup-settings"><p class="hp">Built-in choices are protected. Rename, merge or delete your own choices without deleting any records.</p>'+lookupKinds().map(lookupManager).join('')+'</div></div>'
 }
 document.addEventListener?.('click',function(e){
   var b=e.target.closest?.('[data-lookup-action]');if(!b||privacyHidden||listEditorOpen||view!=='Custom lists')return;
@@ -2366,7 +2366,7 @@ function medHistoryScreen(){
     '<div class="wc med-report-summary"><h3>Scheduled doses</h3><b class="med-adherence">'+(st.total?Math.round(100*st.taken/st.total)+'%':'–')+'</b><p class="hp">'+st.taken+' taken of '+st.total+' scheduled · '+st.prn+' as-needed doses</p><div class="bar"><i style="width:'+(st.total?100*st.taken/st.total:0)+'%"></i></div><div class="med-stat-grid">'+[['Taken',st.taken],['Skipped',st.skipped],['Missed',st.missed],['Not logged',st.unlogged]].map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join('')+'</div><p class="hp">Includes today’s scheduled doses. Unlogged doses are not automatically missed.</p></div>';
     groups+='<h2 class="hs">Dose history</h2>'+(rows.length?rows.map(function(r){return '<div class="gr med-history-row" data-state="'+(r.status==='taken'?'completed':'open')+'"><div class="hm"><b>'+esc(r.x.name)+'</b><span>'+esc(medDayText(r.day)+' · '+r.scheduled)+'</span><span>'+esc(medStatusText(r.status)+(r.time?' · '+f12(r.time):'')+(r.amount?' · '+(r.status==='taken'?'':'Planned ')+r.amount:''))+'</span>'+(r.note?'<span>'+esc(r.note)+'</span>':'')+'</div>'+medActionButton(r.prn?'prnlog':'log','Edit log',r.x,' data-med-day="'+r.day+'"'+(r.prn?' data-med-log="'+esc(r.logId)+'"':' data-med-index="'+r.slot+'"'))+'</div>'}).join(''):'<p class="empty">No doses in this period.</p>')
   }
-  return listSectionStart('Medicine','med-history-page')+sectionHeader('Medicines & History','Your private medical records')+'<button type="button" class="bk med-back" data-med-action="today">‹ Medicine</button>'+controls+
+  return listSectionStart('Medicine','med-history-page')+sectionHeader('Medicines & History','Your private medical records')+'<button type="button" class="bk med-back" data-med-action="today">‹ Back</button>'+controls+
     '<div class="med-report-buttons">'+medActionButton('pdf','Medication list (PDF)')+(tab==='history'?medActionButton('history-pdf','History report (PDF)'):'')+'</div>'+groups+'</div>'
 }
 function medLogScreen(){

@@ -58,7 +58,7 @@ with sync_playwright() as p:
                 manager.get_by_role('button',name='Delete '+renamed).click()
                 expect(manager.get_by_text('No custom choices yet.')).to_be_visible()
                 manager.locator('summary').click()
-            page.get_by_role('button',name='‹ Settings').click()
+            page.get_by_role('button',name='‹ Back').click()
             expect(page.get_by_role('button',name='Edit custom lists')).to_be_visible()
             expect(page.locator('.lookup-manager')).to_have_count(0)
             page.reload()
