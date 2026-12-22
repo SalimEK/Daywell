@@ -1273,3 +1273,20 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .med-history-page .med-tabs,#app .med-history-page .med-report-buttons {gap:7px;margin:8px 0}
 #app .med-history-page .med-back {margin:3px 0 2px}
 #app > .sv[data-section="Medicine"].med-history-page :is(.med-report-controls,.med-report-summary) {background:var(--section-row);border:1px solid var(--section-line);border-left:2px solid var(--section-edge);padding:11px;box-shadow:0 4px 10px rgba(47,56,77,.055)}
+
+/* Explicit grid sizing avoids iOS squeezing the search or quantity inputs. */
+#app > [data-section="Groceries"] #purchase-quick-form {
+  display:grid;grid-template-columns:minmax(0,1fr) 65px auto;gap:7px;
+}
+#app > [data-section="Groceries"] #purchase-quick-form > input {
+  width:100%;min-width:0;max-width:100%;margin:0;
+}
+#app > [data-section="Groceries"] #purchase-qty {text-align:left;padding-inline:8px}
+#app > [data-section="Groceries"] #purchase-quick-form > button {white-space:nowrap}
+#app > [data-section="Groceries"] .purchase-quantity-hint {font-size:11px;margin:5px 0 0;line-height:1.35}
+#app > [data-section="Groceries"] .purchase-filters {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:7px;
+}
+#app > [data-section="Groceries"] .purchase-filters > :is(input,select) {
+  width:100%;min-width:0;max-width:100%;margin:0;
+}

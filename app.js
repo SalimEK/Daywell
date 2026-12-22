@@ -1381,7 +1381,8 @@ function purchaseHistory(){
 function purchaseMatching(x,q,type){
   return (!type||purchaseType(x)===type)&&(!q||purchaseNormal([x.name,x.quantity,x.purchaseStore,x.body,purchaseType(x)].filter(Boolean).join(' ')).includes(purchaseNormal(q)))
 }
-function purchaseSuggestions(query){
+function purchaseSuggestions(query,quantity){
+  query=purchaseParseLine(query,quantity).name;
   var seen=new Set();
   return purchaseHistory().filter(function(x){
     var key=purchaseNormal(x.name);
@@ -1389,8 +1390,8 @@ function purchaseSuggestions(query){
     seen.add(key);return true
   }).slice(0,6)
 }
-function purchaseSuggestionHtml(query){
-  var items=purchaseSuggestions(query);
+function purchaseSuggestionHtml(query,quantity){
+  var items=purchaseSuggestions(query,quantity);
   return items.length?'<span class="purchase-caption">Buy again</span>'+items.map(function(x){return '<button type="button" class="purchase-suggestion" data-purchase-action="again" data-id="'+esc(x.id)+'">'+esc(x.name)+'</button>'}).join(''):''
 }
 function purchaseTypeOptions(value,all){return (all?'<option value="">All types</option>':'')+purchaseTypes().map(function(t){
@@ -1413,9 +1414,9 @@ function purchaseGroupHtml(){
 function groceriesView(){
   if(purchaseFilter&&!purchaseTypes().includes(purchaseFilter))purchaseFilter='';
   return listSectionStart('Groceries')+sectionHeader(sectionTitle('Groceries'),'Your shopping list',listSectionProgress('Groceries',HS.lists.Groceries,new Date()))+
-    '<div class="wc purchase-tools"><form id="purchase-quick-form" class="purchase-inline"><input id="purchase-quick" aria-label="Quick add item" placeholder="Quick add item" maxlength="80" required><button class="purchase-button" type="submit">Add</button></form>'+
-    '<div id="purchase-suggestions">'+purchaseSuggestionHtml('')+'</div>'+
-    '<details><summary>Add several items</summary><form id="purchase-batch-form"><label for="purchase-batch">One item per line</label><textarea id="purchase-batch" rows="3" required placeholder="Milk&#10;Bread"></textarea><button class="purchase-button" type="submit">Add items</button></form></details>'+
+    '<div class="wc purchase-tools"><form id="purchase-quick-form" class="purchase-inline"><input id="purchase-quick" aria-label="Quick add item" placeholder="Quick add item" maxlength="120" required><input id="purchase-qty" aria-label="Quick add quantity" placeholder="Qty" maxlength="60"><button class="purchase-button" type="submit">Add</button></form>'+
+    '<p class="hp purchase-quantity-hint">Enter a quantity or type e.g. 4 socks, 2 kg apples.</p><div id="purchase-suggestions">'+purchaseSuggestionHtml('')+'</div>'+
+    '<details><summary>Add several items</summary><form id="purchase-batch-form"><label for="purchase-batch">One item per line</label><textarea id="purchase-batch" rows="3" required placeholder="2 milk&#10;1 bread&#10;4 socks"></textarea><button class="purchase-button" type="submit">Add items</button></form></details>'+
     '<div class="purchase-inline purchase-filters"><input id="purchase-search" type="search" aria-label="Search purchases" placeholder="Search purchases" value="'+esc(purchaseQuery)+'"><select id="purchase-filter" aria-label="Filter purchase type">'+purchaseTypeOptions(purchaseFilter,true)+'</select></div>'+
     '<p id="purchase-message" class="purchase-message" role="status">'+esc(purchaseMessage)+'</p></div>'+
     '<div id="purchase-groups" class="list-groups">'+purchaseGroupHtml()+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Groceries">+ Add item</button></div>'
@@ -1431,34 +1432,52 @@ function purchaseFlash(message){purchaseMessage=message;render()}
 function purchaseCopy(name,prior){
   return {id:uid(),name:name,done:false,purchaseType:prior?purchaseType(prior):(purchaseFilter||PURCHASE_TYPES[0]),quantity:prior?.quantity||'',purchaseStore:prior?.purchaseStore||'',body:prior?.body||''}
 }
-function purchaseAddNames(names){
+// Quick and batch input use the same quantity parser. An explicit Qty field
+// overrides parsing, allowing product names that themselves begin with a number.
+function purchaseParseLine(raw,explicit){
+  var name=String(raw||'').trim(),quantity=String(explicit||'').trim();
+  if(quantity)return {name:name,quantity:quantity};
+  var amount='(?:[0-9]+(?:[.,][0-9]+)?|[0-9]+/[0-9]+)';
+  var lead=new RegExp('^('+amount+')(?:\\s*[x×]\\s+|\\s+)(.+)$','i').exec(name);
+  if(lead){
+    quantity=lead[1];name=lead[2].trim();
+    var unit=/^(kg|g|mg|l|ml|lb|lbs|oz|packs?|box(?:es)?|bags?|bottles?|pairs?|pcs|pieces?|dozen|rolls?|cans?|jars?|litres?|liters?)\s+(?:of\s+)?(.+)$/i.exec(name);
+    if(unit){quantity+=' '+unit[1];name=unit[2].trim()}
+  }else{
+    var tail=new RegExp('^(.+?)\\s+[x×]\\s*('+amount+')$','i').exec(name);
+    if(tail){name=tail[1].trim();quantity=tail[2]}
+  }
+  return {name:name,quantity:quantity}
+}
+function purchaseAddNames(names,explicitQuantity){
   var added=0,duplicates=0,invalid=0,history=purchaseHistory();
   names.forEach(function(raw){
-    var name=raw.trim();if(!name)return;
-    if(name.length>80){invalid++;return}
+    var parsed=purchaseParseLine(raw,explicitQuantity),name=parsed.name;if(!name)return;
+    if(name.length>80||parsed.quantity.length>60){invalid++;return}
     if(purchaseDuplicate(name)){duplicates++;return}
     var prior=history.find(function(x){return purchaseNormal(x.name)===purchaseNormal(name)&&(!purchaseFilter||purchaseType(x)===purchaseFilter)});
-    HS.lists.Groceries.push(purchaseCopy(name,prior));added++
+    var record=purchaseCopy(name,prior);record.quantity=parsed.quantity||record.quantity||'1';
+    HS.lists.Groceries.push(record);added++
   });
   if(added&&!hsave()){purchaseFlash(storageIssue);return}
-  purchaseFlash([added?added+' item'+(added===1?'':'s')+' added.':'',duplicates?duplicates+' already on your shopping list.':'',invalid?invalid+' too long (maximum 80 characters).':''].filter(Boolean).join(' ')||'Enter an item.')
+  purchaseFlash([added?added+' item'+(added===1?'':'s')+' added.':'',duplicates?duplicates+' already on your shopping list.':'',invalid?invalid+' name or quantity too long.':''].filter(Boolean).join(' ')||'Enter an item.')
 }
 document.addEventListener('input',function(e){
   if(view!=='Groceries'||listEditorOpen)return;
   if(e.target.id==='purchase-search'){purchaseQuery=e.target.value;document.getElementById('purchase-groups').innerHTML=purchaseGroupHtml()}
-  if(e.target.id==='purchase-quick')document.getElementById('purchase-suggestions').innerHTML=purchaseSuggestionHtml(e.target.value)
+  if(['purchase-quick','purchase-qty'].includes(e.target.id))document.getElementById('purchase-suggestions').innerHTML=purchaseSuggestionHtml(document.getElementById('purchase-quick').value,document.getElementById('purchase-qty').value)
 });
 document.addEventListener('change',function(e){
   if(e.target.id==='purchase-filter'){
     purchaseFilter=e.target.value;document.getElementById('purchase-groups').innerHTML=purchaseGroupHtml();
-    document.getElementById('purchase-suggestions').innerHTML=purchaseSuggestionHtml(document.getElementById('purchase-quick').value)
+    document.getElementById('purchase-suggestions').innerHTML=purchaseSuggestionHtml(document.getElementById('purchase-quick').value,document.getElementById('purchase-qty').value)
   }
 });
 document.addEventListener('submit',function(e){
   if(view!=='Groceries'||listEditorOpen||!['purchase-quick-form','purchase-batch-form'].includes(e.target.id))return;
   e.preventDefault();
   var field=document.getElementById(e.target.id==='purchase-quick-form'?'purchase-quick':'purchase-batch');
-  purchaseAddNames(e.target.id==='purchase-quick-form'?[field.value]:field.value.split(/\r?\n/))
+  purchaseAddNames(e.target.id==='purchase-quick-form'?[field.value]:field.value.split(/\r?\n/),e.target.id==='purchase-quick-form'?document.getElementById('purchase-qty').value:'')
 });
 document.addEventListener('click',function(e){
   var button=e.target.closest('[data-purchase-action]');
@@ -1467,7 +1486,12 @@ document.addEventListener('click',function(e){
   if(action==='again'){
     var x=HS.lists.Groceries.find(function(x){return x.id===button.dataset.id&&x.done});if(!x)return;
     if(purchaseDuplicate(x.name)){purchaseFlash(x.name+' is already on your shopping list.');return}
-    HS.lists.Groceries.push(purchaseCopy(x.name,x));purchaseFlash(hsave()?x.name+' added.':storageIssue);return
+    var record=purchaseCopy(x.name,x);
+    if(button.classList.contains('purchase-suggestion')){
+      var parsed=purchaseParseLine(document.getElementById('purchase-quick').value,document.getElementById('purchase-qty').value);
+      if(parsed.quantity)record.quantity=parsed.quantity
+    }
+    HS.lists.Groceries.push(record);purchaseFlash(hsave()?x.name+' added.':storageIssue);return
   }
 
 });
