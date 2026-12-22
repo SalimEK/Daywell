@@ -1246,3 +1246,30 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .lookup-merge { padding:10px; border:1px solid var(--ln); border-radius:10px; background:var(--soft,#e9eff8); }
 #app .lookup-merge label { display:block; font-size:13px; font-weight:600; }
 #app .lookup-merge select { display:block; box-sizing:border-box; width:100%; min-width:0; margin:7px 0 10px; padding:9px; background:#fff; border:1px solid var(--ln); border-radius:9px; color:var(--tx); font:inherit; }
+
+/* A visible, compact clear action for time fields on touch devices. */
+#app button.time-clear{display:block;margin:4px 0 7px auto;width:auto;min-height:32px;padding:3px 9px;border:0;border-radius:8px;background:transparent;color:var(--section-dark,var(--cd,#315782));font-size:13px;font-weight:600;line-height:1.3;text-align:right;box-shadow:none}
+#app button.time-clear[hidden]{display:none!important}
+
+/* Medicines & History uses the same softly tinted rows and restrained
+   pink section accents as the daily Medicine screen. */
+#app > .sv[data-section="Medicine"].med-history-page .med-record {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 11px;
+  border-top:1px solid var(--section-line);border-right:1px solid var(--section-line);border-bottom:1px solid var(--section-line);
+}
+#app .med-history-page .med-record-info {min-width:0;overflow-wrap:anywhere}
+#app .med-history-page .med-record-info h3 {margin:0 0 3px;font-size:15px;font-weight:650;color:#172644;line-height:1.35}
+#app .med-history-page .med-record-info span {display:block;margin:2px 0;font-size:12px;line-height:1.35;white-space:normal}
+#app .med-history-page .med-record-info .med-note {white-space:pre-wrap}
+#app .med-history-page .med-record-actions {display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0}
+#app .med-history-page :is(.med-record-actions .bk,.med-tabs .bk,.med-report-buttons .bk,.med-back,.med-history-row .med-action) {
+  box-shadow:none;background:var(--section-row);color:var(--section-dark);
+  border:1px solid var(--section-line);border-left:2px solid var(--section-edge);
+  font-size:13px;font-weight:600;min-height:37px;padding:7px 9px;border-radius:10px;
+}
+#app .med-history-page .med-record-actions .bk {flex:1 1 auto;min-width:0;font-size:12px;min-height:34px;padding:6px 8px;white-space:nowrap}
+#app .med-history-page .med-record-actions [data-med-action="archive"] {color:var(--section-dark)}
+#app .med-history-page .med-tabs .bk[aria-pressed=true] {background:var(--section-line);border-color:var(--section-edge);font-weight:650}
+#app .med-history-page .med-tabs,#app .med-history-page .med-report-buttons {gap:7px;margin:8px 0}
+#app .med-history-page .med-back {margin:3px 0 2px}
+#app > .sv[data-section="Medicine"].med-history-page :is(.med-report-controls,.med-report-summary) {background:var(--section-row);border:1px solid var(--section-line);border-left:2px solid var(--section-edge);padding:11px;box-shadow:0 4px 10px rgba(47,56,77,.055)}

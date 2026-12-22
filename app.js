@@ -121,6 +121,22 @@ function wide(k,isT){
   else inner='<div class="nl home-tail" id="l-Notes">'+D[k].map(function(x){return '<div class="row"><span>'+esc(x)+'</span></div>'}).join('')+'</div>';
   return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd"'+(privacyHidden?' disabled':' data-go="'+k+'"')+'>'+svg(k)+'<h2>'+esc(sectionTitle(k))+'</h2>'+(privacyHidden?'':'<b>'+n+'</b>')+'</button>'+inner+'<div class="ft wide-ft"><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div></section>'
 }
+document.addEventListener('click',function(e){
+  var b=e.target.closest?.('button[data-time-clear]');if(!b)return;
+  var t=document.getElementById(b.dataset.timeClear);if(!t||t.disabled||t.type!=='time')return;
+  t.value='';t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));updateTimeClear(t)
+});
+document.addEventListener('input',function(e){updateTimeClear(e.target)});
+document.addEventListener('change',function(e){
+  var t=e.target;if(t.tagName==='SELECT'&&!t.multiple){
+    t.blur();
+    // The editor may have replaced the element during its own change handler.
+    var replacement=t.id&&document.getElementById(t.id);
+    if(replacement?.tagName==='SELECT'&&document.activeElement===replacement)replacement.blur()
+  }
+  if(t.id==='event-all-day'){updateTimeClear(document.getElementById('gt'));updateTimeClear(document.getElementById('event-end'))}
+  updateTimeClear(t)
+});
 function progress(isT){
   if(!isT)return [0,0];var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 function home(){
@@ -546,12 +562,30 @@ if(wideScreen){
   if(typeof wideScreen.addEventListener==='function')wideScreen.addEventListener('change',onWideChange);
   else if(typeof wideScreen.addListener==='function')wideScreen.addListener(onWideChange);
 }
+/* Single-choice controls dismiss on selection; time values can be cleared explicitly on iOS. */
+function updateTimeClear(t){
+  if(!t||t.tagName!=='INPUT'||t.type!=='time'||!t.id)return;
+  var b=t.nextElementSibling;if(b?.dataset.timeClear!==t.id)return;
+  b.hidden=t.disabled||!t.value;b.disabled=t.disabled||!t.value
+}
+function installTimeClearControls(root){
+  if(typeof document.createElement!=='function'||typeof root.querySelectorAll!=='function')return;
+  root.querySelectorAll('input[type="time"][id]').forEach(function(t){
+    if(t.nextElementSibling?.dataset.timeClear!==t.id){
+      var b=document.createElement('button');b.type='button';b.className='time-clear';b.dataset.timeClear=t.id;b.textContent='Clear time';
+      var label=t.getAttribute('aria-label')||t.labels?.[0]?.textContent||'time';b.setAttribute('aria-label','Clear '+label);
+      t.insertAdjacentElement('afterend',b)
+    }
+    updateTimeClear(t)
+  })
+}
 function render(){
   undoWideLayout=null;
   if(!privacyHidden&&(view==='Events'||view==='home')&&!listEditorOpen)eventViewStamp=eventClockStamp();
   var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):view==='Medicine'&&medScreen==='history'?medHistoryScreen():view==='Medicine'&&medScreen==='log'&&medLogDraft?medLogScreen():gv(view)):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
+  installTimeClearControls(a);
   fitWideScreen();
   if(view==='home')refreshHomeOverflow();
   else document.querySelectorAll('.list, .home-tail').forEach(upd);
@@ -1853,7 +1887,7 @@ function calCleanupSettings(){
   if(demoMode||privacyHidden||hbad)return '';
   var links=(HS.calendarLinks||[]).filter(calQuiet);
   if(!links.length)return '';
-  return '<details class="wc calendar-reminder-panel"><summary>Calendar cleanup</summary><p class="hp">Only needed if you cancelled a removal in Apple Calendar. Remove the old entry there, or mark it cleared here if it is already gone.</p>'+links.map(function(l){
+  return '<details id="calendar-cleanup" class="wc calendar-reminder-panel"><summary>Calendar cleanup</summary><p class="hp">Only needed if you cancelled a removal in Apple Calendar. Remove the old entry there, or mark it cleared here if it is already gone.</p><p class="hp" data-calendar-cleanup-status role="status" hidden></p>'+links.map(function(l){
     var attrs=' data-cal-section="'+esc(l.section)+'" data-cal-id="'+esc(l.id)+'"';
     return '<div class="calendar-transfer"><b>'+esc(l.name)+'</b><p class="hp">'+esc(l.section)+(l.copies[0].time?' · '+esc(f12(l.copies[0].time)):'')+'</p><button type="button" class="bk" data-cal-action="retry-cleanup"'+attrs+'>Reopen Apple Calendar</button><button type="button" class="bk" data-cal-action="clear-cleanup"'+attrs+'>Already removed</button></div>'
   }).join('')+'</details>'
@@ -1902,13 +1936,29 @@ async function calAdvance(job){
     render();return true
   })}finally{calendarBusy=false}
 }
-function calAction(action,id,section){
+function calAction(action,id,section,button){
   if(demoMode||privacyHidden||hbad||calendarBusy||listEditorOpen)return;
   if(view==='Settings'&&calSection(section)){
     var cleanup=calFind(section,id);if(!cleanup||!calQuiet(cleanup))return;
     if(action==='clear-cleanup'){
+      // Keep the existing details element and all other Settings controls intact.
+      // Re-rendering the page would collapse the panel and reset mobile scroll.
+      var panel=button?.closest('#calendar-cleanup'),row=button?.closest('.calendar-transfer'),y=window.scrollY||0;
       HS.calendarLinks=HS.calendarLinks.filter(function(x){return x!==cleanup});
-      if(hsave())render();return
+      if(hsave()){
+        if(panel&&row){
+          var next=row.nextElementSibling||row.previousElementSibling;
+          var focused=document.activeElement===button;
+          row.remove();
+          if(!(HS.calendarLinks||[]).some(calQuiet)){if(undoWideLayout)render();else panel.remove()}
+          else if(focused){next?.querySelector?.('[data-cal-action="clear-cleanup"]')?.focus({preventScroll:true})}
+          window.scrollTo(0,y);
+        }else render()
+      }else if(panel){
+        var status=panel.querySelector('[data-calendar-cleanup-status]');
+        if(status){status.textContent=storageIssue;status.hidden=false}
+      }
+      return
     }
     if(action==='retry-cleanup'){
       view=section;medScreen='today';medLogDraft=null;renderAtTop();calAdvance({section:section,id:id});return
@@ -1932,7 +1982,7 @@ function calAction(action,id,section){
   }
 }
 document.addEventListener('click',function(e){
-  var b=e.target.closest('button[data-cal-action]');if(b?.dataset.calAction){e.preventDefault();calAction(b.dataset.calAction,b.dataset.calId,b.dataset.calSection)}
+  var b=e.target.closest('button[data-cal-action]');if(b?.dataset.calAction){e.preventDefault();calAction(b.dataset.calAction,b.dataset.calId,b.dataset.calSection,b)}
 });
 function calHabitFields(h){
   if(!h.reminder)return '';
@@ -2301,9 +2351,9 @@ function medHistoryScreen(){
       if(!list.length)return;
       groups+='<h2 class="hs">'+status+'</h2>'+list.map(function(x){
         var p=x.medPlans?.[x.medPlans.length-1],dose=p?.dose||x.dose||'',action=status==='Active'?medActionButton('pause','Pause',x):status==='Paused'?medActionButton('resume','Resume',x):status==='Discontinued'?medActionButton('resume','Resume',x):'';
-        return '<section class="wc med-record"><h3>'+esc(x.name)+'</h3><p class="hp">'+esc([dose,medLabelPlan(p)].filter(Boolean).join(' · '))+'</p>'+
-          (p?'<p class="hp">'+esc(medDayText(p.start))+(p.end?' – '+esc(medDayText(p.end)):' · Ongoing')+'</p>':'')+
-          (x.medNotes?'<p class="med-note">'+esc(x.medNotes)+'</p>':'')+
+        return '<section class="gr med-record"><div class="hm med-record-info"><h3>'+esc(x.name)+'</h3><span>'+esc([dose,medLabelPlan(p)].filter(Boolean).join(' · '))+'</span>'+
+          (p?'<span>'+esc(medDayText(p.start))+(p.end?' – '+esc(medDayText(p.end)):' · Ongoing')+'</span>':'')+
+          (x.medNotes?'<span class="med-note">'+esc(x.medNotes)+'</span>':'')+'</div>'+
           '<div class="med-record-actions"><button type="button" class="bk med-action" data-a="ge" data-i="Medicine|'+esc(x.id)+'">Edit</button>'+medActionButton('show-history','History',x)+action+
           (status==='Discontinued'?'':medActionButton('archive','Discontinue',x))+'</div></section>'
       }).join('')
@@ -2583,7 +2633,7 @@ function syncMedDraft(){
   }
 }
 function redrawMed(id){
-  render();focusListScreen(id)
+  render();var target=document.getElementById(id);if(target?.tagName!=='SELECT')focusListScreen(id)
 }
 function medSubmit(){
   syncMedDraft();
@@ -2642,9 +2692,11 @@ document.addEventListener('change',function(e){
   else if(id==='med-count'){
     syncMedDraft();
     while(medDraft.slots.length<Number(t.value))medDraft.slots.push({when:'any',time:''});
-    medDraft.slots.length=Number(t.value);redrawMed(id)
+    medDraft.slots.length=Number(t.value);medDraft.calendarTimes.length=medDraft.slots.length;redrawMed(id)
   }else if(t.dataset.medSlot!==undefined){
-    syncMedDraft();medDraft.slots[Number(t.dataset.medSlot)].when=t.value;redrawMed(id)
+    syncMedDraft();var i=Number(t.dataset.medSlot),slot=medDraft.slots[i];
+    if(slot&&slot.when!==t.value){slot.when=t.value;slot.time='';medDraft.calendarTimes[i]=''}
+    redrawMed(id)
   }
 });
 
