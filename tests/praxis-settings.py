@@ -51,7 +51,8 @@ with sync_playwright() as play:
         restore = page.locator('.settings-restore')
         page.get_by_text('Storage Protection Status: Off', exact=True).wait_for()
         assert page.locator('[data-a=persist]').count()==0
-        for item in [export,verify,restore,page.get_by_role('button',name='Add category')]:
+        assert page.get_by_role('heading',name='Custom lists').is_visible()
+        for item in [export,verify,restore]:
             assert item.is_visible()
             box = item.bounding_box()
             assert box['height']>=44 and 0<box['x'] and box['x']+box['width']<width, (width,box)

@@ -159,7 +159,7 @@ function placeholder(k){
  if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
    '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div>'+praxisTourSettings()+'</div>';
  return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+praxisTourSettings()+
-   (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div>'+calCleanupSettings()+'</div>')
+   (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div>'+lookupSettings()+calCleanupSettings()+'</div>')
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -320,6 +320,104 @@ function addSampleItems(){
   }else sampleStatus=storageIssue;
   render();
 }
+/* User-maintained dropdown lists. Presets are protected; record history stays intact. */
+var lookupFeedback={},lookupOpen='';
+function lookupConfig(kind){
+  if(kind==='Habits')return {presets:['Health','Fitness','Home','Personal','Pets','Work'],values:HS.cats,refs:HS.habits.map(function(h){return [h,'cat']}),key:'cats',label:'categories',max:80};
+  if(kind==='To-do')return {presets:todoDefaultCategories(),values:HS.taskCategories||[],refs:HS.lists['To-do'].map(function(x){return [x,'taskCategory']}),key:'taskCategories',label:'categories',max:80};
+  if(kind==='Events'){
+    var refs=[];
+    HS.lists.Events.forEach(function(x){
+      if(!x.eventOptions)return;refs.push([x.eventOptions,'category']);
+      Object.values(x.eventOptions.exceptions||{}).forEach(function(v){if(v.eventOptions)refs.push([v.eventOptions,'category'])})
+    });
+    return {presets:EVENT_CATEGORIES,values:HS.eventCustomCategories||[],refs:refs,key:'eventCustomCategories',label:'categories',max:80,omit:true};
+  }
+  if(kind==='Groceries')return {presets:PURCHASE_TYPES,values:HS.purchaseCustomTypes||[],refs:HS.lists.Groceries.map(function(x){return [x,'purchaseType']}),key:'purchaseCustomTypes',label:'types',max:60};
+  return null
+}
+function lookupName(c){return todoCleanCategory(c)}
+function lookupKey(c){return todoCategoryKey(c)}
+function lookupChoices(kind){
+  var cfg=lookupConfig(kind);if(!cfg)return [];
+  var seen=new Set(),choices=[];
+  cfg.presets.concat(cfg.values,kind==='Habits'||kind==='To-do'?cfg.refs.map(function(r){return r[0][r[1]]||''}):[]).forEach(function(c){
+    c=lookupName(c);var key=lookupKey(c);
+    if(c&&!seen.has(key)){seen.add(key);choices.push(c)}
+  });
+  return choices
+}
+function lookupCustom(kind){
+  var cfg=lookupConfig(kind),presetKeys=new Set(cfg.presets.map(lookupKey));
+  return lookupChoices(kind).filter(function(c){return !presetKeys.has(lookupKey(c))})
+}
+function lookupCanonical(kind,c){var key=lookupKey(c);return lookupChoices(kind).find(function(x){return lookupKey(x)===key})||''}
+function lookupWrite(kind,action,old,value){
+  var cfg=lookupConfig(kind);if(!cfg||hbad)return 'Changes are unavailable in recovery mode.';
+  var existing=lookupChoices(kind),presetKeys=new Set(cfg.presets.map(lookupKey)),key=lookupKey(old),custom=lookupCustom(kind);
+  if(action!=='add'&&(!key||presetKeys.has(key)||!custom.some(function(x){return lookupKey(x)===key})))return 'Built-in choices cannot be changed.';
+  value=lookupName(value);
+  if(action!=='remove'&&(!value||value.length>cfg.max||/[\x00-\x1f\x7f]/.test(value)||(kind==='Events'&&lookupKey(value)==='uncategorised')))return 'Enter a valid name, up to '+cfg.max+' characters.';
+  var duplicate=action==='remove'?null:existing.find(function(c){return lookupKey(c)===lookupKey(value)&&(action==='add'||lookupKey(c)!==key)});
+  if(action==='add'&&duplicate)return 'That choice already exists. Choose it from the list.';
+  if(action==='rename'&&duplicate)value=duplicate;
+  if(!['add','rename','remove'].includes(action))return 'Unknown change.';
+  // Only write the actual list, preserving unrelated legacy choices and all records.
+  var next=cfg.values.filter(function(c){return action==='add'||lookupKey(c)!==key});
+  if(action!=='remove'&&!duplicate)next.push(value);
+  if(kind==='To-do'&&!validTodoCategories(next))return 'The category list is full or contains invalid names.';
+  if(kind==='Events'&&!validEventCategories(next))return 'The category list is full or contains invalid names.';
+  if(kind==='Groceries'&&!validPurchaseTypes(next))return 'The purchase type list is full or contains invalid names.';
+  if(action!=='add'){
+    cfg.refs.forEach(function(r){
+      if(lookupKey(r[0][r[1]])!==key)return;
+      if(action==='remove'&&cfg.omit)delete r[0][r[1]];else r[0][r[1]]=action==='remove'?'':value
+    });
+  }
+  HS[cfg.key]=next;
+  if(!hsave())return storageIssue;
+  if(kind==='Habits'&&lookupKey(hf.c)===key&&action!=='add')hf.c=action==='remove'?'':value;
+  if(kind==='To-do'&&todoFilter===todoCategoryChoice(old)&&action!=='add')todoFilter=action==='remove'?'':todoCategoryChoice(value);
+  if(kind==='Events'&&lookupKey(eventCategory)===key&&action!=='add')eventCategory=action==='remove'?'':value;
+  if(kind==='Groceries'&&lookupKey(purchaseFilter)===key&&action!=='add')purchaseFilter=action==='remove'?'':value;
+  return ''
+}
+function lookupManager(kind){
+  var cfg=lookupConfig(kind),custom=lookupCustom(kind),title='Manage '+cfg.label;
+  if(!cfg)return '';
+  var attr=' data-lookup-kind="'+esc(kind)+'"';
+  return '<details class="lookup-manager"'+(lookupOpen===view+'|'+kind?' open':'')+'><summary>'+esc(view==='Settings'?sectionTitle(kind)+' · '+cfg.label:title)+'</summary>'+
+    '<p class="hp">Built-in choices (fixed): '+cfg.presets.map(esc).join(' · ')+'</p>'+
+    '<div class="lookup-add"><input aria-label="New '+(kind==='Groceries'?'type':'category')+'" placeholder="New '+(kind==='Groceries'?'type':'category')+'" maxlength="'+cfg.max+'"><button type="button" data-lookup-action="add"'+attr+'>Add</button></div>'+
+    (custom.length?custom.map(function(c){return '<div class="lookup-row"><span>'+esc(c)+'</span><button type="button" data-lookup-action="rename"'+attr+' data-choice="'+esc(c)+'" aria-label="Rename '+esc(c)+'">Rename</button><button type="button" data-lookup-action="remove"'+attr+' data-choice="'+esc(c)+'" aria-label="Delete '+esc(c)+'">Delete</button></div>'}).join(''):'<p class="hp">No custom choices yet.</p>')+
+    '<p class="hp" role="status">'+esc(lookupFeedback[kind]||'')+'</p></details>'
+}
+function lookupSettings(){
+  return '<div class="wc lookup-settings"><h3>Custom lists</h3><p class="hp">Rename or delete your own choices. Built-in choices cannot be changed. Deleting clears the field, not the record.</p>'+['Habits','To-do','Events','Groceries'].map(lookupManager).join('')+'</div>'
+}
+document.addEventListener?.('click',function(e){
+  var b=e.target.closest?.('[data-lookup-action]');if(!b||privacyHidden||listEditorOpen||!['Settings','Habits','To-do','Events','Groceries'].includes(view))return;
+  var kind=b.dataset.lookupKind,action=b.dataset.lookupAction,old=b.dataset.choice||'',cfg=lookupConfig(kind),value='';
+  if(!cfg||!(view==='Settings'||view===kind))return;
+  if(action==='add')value=b.closest('.lookup-manager').querySelector('input').value;
+  else if(action==='rename'){value=prompt('Rename '+old,old);if(value===null)return;var merge=lookupCanonical(kind,value);if(merge&&lookupKey(merge)!==lookupKey(old)&&!confirm('Merge '+old+' into '+merge+'? All linked values will change to '+merge+'.'))return}
+  else if(action==='remove'){
+    var used=cfg.refs.filter(function(r){return lookupKey(r[0][r[1]])===lookupKey(old)}).length;
+    if(!confirm('Delete "'+old+'"? '+(used?'This clears the value in '+used+' linked '+(used===1?'entry':'entries')+'. ':'')+'No records will be deleted.'))return;
+  }
+  lookupFeedback[kind]=lookupWrite(kind,action,old,value)||({add:'Choice added.',rename:'Choice renamed.',remove:'Choice deleted.'})[action];
+  lookupOpen=view+'|'+kind;render()
+});
+function validEventCategories(xs){
+  if(xs===undefined)return true;
+  if(!Array.isArray(xs)||xs.length>200)return false;
+  var seen=new Set(EVENT_CATEGORIES.map(lookupKey).concat('uncategorised'));
+  return xs.every(function(c){
+    if(typeof c!=='string'||!c||c.length>80||lookupName(c)!==c||seen.has(lookupKey(c)))return false;
+    seen.add(lookupKey(c));return true
+  })
+}
+function eventCategories(){return EVENT_CATEGORIES.concat(HS.eventCustomCategories||[])}
 function settingsAct(a){
   if(demoMode)return;
   if(a==='privacy-demo'){switchDemo(true);return}
@@ -330,7 +428,7 @@ function settingsAct(a){
     render();document.querySelector('[data-a="'+a+'"]')?.focus({preventScroll:true});return
   }
   if(privacyHidden)return;
-  if(a==='add-samples')addSampleItems();else if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);else if(a==='catadd'){var n=prompt('Category name');if(n&&n.trim()&&HS.cats.indexOf(n.trim())<0){HS.cats.push(n.trim());hsave();render()}}}
+  if(a==='add-samples')addSampleItems();else if(a==='export')exportBackup();else if(a==='confirm-copy')confirmBackupCopy();else if(a==='prior-backup')recoveryDownload(true);else if(a==='raw-recovery')recoveryDownload(false);}
 
 var homeListWasScrollable=new WeakMap();
 function refreshHomeOverflow(){
@@ -569,11 +667,13 @@ function validState(d) {
   function integer(x,a,b){return Number.isInteger(x)&&x>=a&&x<=b}
   function days(xs){return Array.isArray(xs)&&xs.every(function(x){return integer(x,0,6)})}
   if(!validObject(d)||d.v!==1||!Array.isArray(d.habits)||!Array.isArray(d.cats)||!d.cats.every(function(x){return typeof x==='string'})||!validObject(d.log)||!validObject(d.lists))throw Error('Backup does not contain a complete Praxis data structure.');
+  if(!validEventCategories(d.eventCustomCategories))throw Error('Backup contains invalid event categories.');
+  var allowedEventCategories=EVENT_CATEGORIES.concat(d.eventCustomCategories||[]);
   var ok=uniqueIds(d.habits,function(x){
     return validReminderFields(x,true)&&hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
   })&&LK.every(function(k){
     return Object.prototype.hasOwnProperty.call(d.lists,k)&&Array.isArray(d.lists[k])&&uniqueIds(d.lists[k],function(x){
-      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||(validReminderFields(x,false)&&validMedRecord(x)))&&(k!=='Events'||(validEventOptions(x)&&(x.calendarKnown===undefined||typeof x.calendarKnown==='boolean')))&&(k!=='Groceries'||validPurchaseRecord(x))&&(k!=='To-do'||validTodoRecord(x))
+      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||(validReminderFields(x,false)&&validMedRecord(x)))&&(k!=='Events'||(validEventOptions(x,allowedEventCategories)&&(x.calendarKnown===undefined||typeof x.calendarKnown==='boolean')))&&(k!=='Groceries'||validPurchaseRecord(x))&&(k!=='To-do'||validTodoRecord(x))
     })
   })&&Object.keys(d.log).every(function(id){
     return safeId(id)&&validObject(d.log[id])&&Object.keys(d.log[id]).every(function(day){
@@ -704,7 +804,7 @@ function ord(h){var t=h.type;
   if(t==='monthly')return h.mMode==='date'?'Monthly · Day '+h.mDate:'Monthly · '+ORD[h.mWeek]+(h.mWd!=null?' '+WDS[h.mWd]:' week');
   return 'Every '+h.every+' '+h.unit}
 /* --- landing --- */
-function match(h){var q=hq.toLowerCase();return(!q||h.name.toLowerCase().indexOf(q)>-1)&&(!hf.c||h.cat===hf.c)&&(!hf.t||h.type===hf.t)&&h.status===hf.s}
+function match(h){var q=hq.toLowerCase();return(!q||h.name.toLowerCase().indexOf(q)>-1)&&(!hf.c||lookupKey(h.cat)===lookupKey(hf.c))&&(!hf.t||h.type===hf.t)&&h.status===hf.s}
 function exb(h){if(hdet!==h.id)return '';var a=h.status==='active';return '<div class="ex"><button data-a="edit" data-i="'+esc(h.id)+'">Edit</button>'+(a&&due(h,sel)&&!st(h,sel).done&&!st(h,sel).sk?'<button data-a="skip" data-i="'+esc(h.id)+'">Skip today</button>':'')+(a?'<button data-a="pause" data-i="'+esc(h.id)+'">Pause</button>':'<button data-a="resume" data-i="'+esc(h.id)+'">Resume</button>')+(h.status!=='archived'?'<button data-a="arch" data-i="'+esc(h.id)+'">Archive</button>':'')+calItemControl('Habits',h.id)+'<button class="dg" data-a="hdel" data-i="'+esc(h.id)+'">'+(dar===h.id?'Confirm delete':'Delete')+'</button></div>'}
 function chev(h){return '<button class="hv" data-a="exp" data-i="'+esc(h.id)+'" aria-label="Details">'+(hdet===h.id?'⌃':'⌄')+'</button>'}
 function wrow(h){var m=mw(sel),r='<div class="wr" role="group" aria-label="Days this week">';for(var i=0;i<7;i++){var d=addD(m,i),l=lg(h,d),on=l.length&&l[0]!=='skip',off=!weekEligible(h,d);r+='<button class="wd'+(on?' on':'')+(same(d,sel)?' cur':'')+'" data-a="wday" data-i="'+esc(h.id)+'" data-s="'+dk(d)+'"'+(off?' disabled':'')+' aria-pressed="'+(!!on)+'" aria-label="'+d.toDateString()+(on?', done. Tap to undo':'. Tap to mark done')+'"><span>'+'MTWTFSS'.charAt(i)+'</span><i></i></button>'}return r+'</div>'}
@@ -727,10 +827,10 @@ function dpanel(){var mon=mw(sel),wk='';for(var i=0;i<7;i++){var d=addD(mon,i);w
 function hv(){
   var dl=HS.habits.filter(function(h){return due(h,sel)}),dn=dl.filter(function(h){var s=st(h,sel);return s.done||s.sk}).length;
   var opt=function(a,v){return a.map(function(x){return '<option value="'+esc(x[0])+'"'+(v===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')};
-  var fp=hfo?'<div class="fp"><select id="fc" aria-label="Category">'+opt([['','All categories']].concat(HS.cats.map(function(c){return [c,c]})),hf.c)+'</select><select id="ft" aria-label="Schedule type">'+opt([['','All schedules'],['daily','Every day'],['weekdays','Specific weekdays'],['weekly','Times per week'],['monthly','Monthly'],['interval','Custom interval']],hf.t)+'</select><select id="fs" aria-label="Status">'+opt([['active','Active'],['paused','Paused'],['archived','Archived']],hf.s)+'</select></div>':'';
+  var fp=hfo?'<div class="fp"><select id="fc" aria-label="Category">'+opt([['','All categories']].concat(lookupChoices('Habits').map(function(c){return [c,esc(c)]})),hf.c)+'</select><select id="ft" aria-label="Schedule type">'+opt([['','All schedules'],['daily','Every day'],['weekdays','Specific weekdays'],['weekly','Times per week'],['monthly','Monthly'],['interval','Custom interval']],hf.t)+'</select><select id="fs" aria-label="Status">'+opt([['active','Active'],['paused','Paused'],['archived','Archived']],hf.s)+'</select></div>':'';
   var progressLabel=same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   return sectionHeader('Habits','Build consistency, one day at a time.',sectionProgress(progressLabel,dn,dl.length))+dpanel()+
-  '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+calPanel('Habits')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
+  '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+lookupManager('Habits')+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+calPanel('Habits')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
 /* --- actions --- */
 function fh(i){return HS.habits.filter(function(h){return h.id===i})[0]}
 function homeHabitChecked(h,state){return state.sk||(h.type==='weekly'?state.l.length>0:state.done)}
@@ -771,7 +871,7 @@ var TN={daily:'Every day',weekdays:'Specific weekdays',weekly:'Times per week',m
 var PH={daily:'e.g. Meditate',weekdays:"e.g. Clean Cindy's litter",weekly:'e.g. Go to the gym',monthly:"e.g. Clean Cindy's water fountain",interval:'e.g. Replace water filter'};
 function chb(a,i,txt,on,extra){return '<button class="'+(on?'on':'')+'" data-a="'+a+'" data-i="'+i+'" aria-pressed="'+(on?'true':'false')+'">'+(extra||'')+txt+'</button>'}
 function w1(){var h=dr,o=[['daily','1. Every day','Daily · Time: Morning, Afternoon, Evening, Night or specific time'],['weekdays','2. Specific weekdays','Select days · Preferred time'],['weekly','3. Times per week','Target 1–7 times · Any days or selected weekdays · Time'],['monthly','4. Monthly','Specific date, or First / Second / Third / Fourth / Last week · Weekday and time'],['interval','5. Custom interval','Every X days, weeks or months · Weekday, date and time']];
-  return '<div class="w1-content"><div class="wc"><h3>Habit name</h3><input id="wn" placeholder="e.g. Meditate" maxlength="60" value="'+esc(h.name)+'"><div class="rh w1-category"><h3 style="margin:0">Category</h3></div><select id="wcat" aria-label="Category" style="margin-top:6px"><option value="">None</option>'+HS.cats.map(function(c){return '<option'+(h.cat===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><div class="sr w1-category-add"><input id="nc" placeholder="Add a category" maxlength="30" aria-label="New category"><button data-a="ncat">Add</button></div></div>'+
+  return '<div class="w1-content"><div class="wc"><h3>Habit name</h3><input id="wn" placeholder="e.g. Meditate" maxlength="60" value="'+esc(h.name)+'"><div class="rh w1-category"><h3 style="margin:0">Category</h3></div><select id="wcat" aria-label="Category" style="margin-top:6px"><option value="">None</option>'+lookupChoices('Habits').map(function(c){return '<option value="'+esc(c)+'"'+(lookupKey(h.cat)===lookupKey(c)?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><div class="sr w1-category-add"><input id="nc" placeholder="Add a category" maxlength="30" aria-label="New category"><button data-a="ncat">Add</button></div></div>'+
   '<div class="wc"><h3>Frequency</h3><p class="hp">Choose how often you want to do this habit.</p>'+o.map(function(x){return '<button class="fo'+(h.type===x[0]?' on':'')+'" data-a="ftype" data-i="'+esc(x[0])+'" aria-pressed="'+(h.type===x[0])+'"><i class="rd"></i><div><b>'+x[1]+'</b>'+(x[0]==='weekdays'?'<div class="dc">'+'MTWTFSS'.split('').map(function(c){return '<i>'+c+'</i>'}).join('')+'</div>':'')+'<span>'+x[2]+'</span></div></button>'}).join('')+'</div></div>'+
   (wmsg?'<p class="ms">'+esc(wmsg)+'</p>':'')+'<div class="wf"><button class="bk" data-a="cancel">‹ Back</button><button class="pr" data-a="next">Continue →</button></div>'}
 function dayChips(arr,a,names,single){return '<div class="ch">'+WO.map(function(n,ix){return chb(a,n,names?WDS[n]:'MTWTFSS'.charAt(ix),single?arr===n:arr.indexOf(n)>-1)}).join('')+'</div>'}
@@ -812,7 +912,7 @@ function vld(){var h=dr;h.name=h.name.trim();
   return ''}
 function wact(a,i){var h=dr;
   if(a==='ftype'){h.type=i;if(i==='monthly'&&!h.mMode)h.mMode='';wmsg=''}
-  else if(a==='ncat'){var v=document.getElementById('nc').value.trim();if(v&&HS.cats.indexOf(v)<0){HS.cats.push(v);if(!hsave()){render();return}}if(v)h.cat=v}
+  else if(a==='ncat'){var v=lookupName(document.getElementById('nc').value),canonical=lookupCanonical('Habits',v);if(v&&!canonical){var err=lookupWrite('Habits','add','',v);if(err){wmsg=err;render();return}canonical=v}if(canonical){h.cat=canonical;wmsg=''}}
   else if(a==='cancel'){dr=null;editId=null;wmsg='';view='Habits';renderAtTop();return}
   else if(a==='next'){wmsg=vld();if(wmsg){render();return}wst++;wmsg='';renderAtTop();return}
   else if(a==='back'){wst=Math.max(1,wst-1);wmsg='';renderAtTop();return}
@@ -842,18 +942,18 @@ function eventDayGap(a,b){return Math.round((Date.parse(b+'T00:00:00Z')-Date.par
 function eventShift(a,n){return dk(addD(pd(a),n))}
 function eventEndDate(x){return x.eventOptions?.endDate||x.date}
 function eventDuration(x){return x.date?eventDayGap(x.date,eventEndDate(x)):0}
-function eventValidDetails(x,o){
+function eventValidDetails(x,o,categories){
   return validDay(x.date)&&typeof o.location==='string'&&o.location.length<=160&&
-    (o.category===undefined||EVENT_CATEGORIES.includes(o.category))&&
+    (o.category===undefined||(categories||eventCategories()).includes(o.category))&&
     (o.reminder===undefined||calValidAlarm(o.reminder))&&
     (o.endDate===undefined||(validDay(o.endDate)&&o.endDate>=x.date&&eventDayGap(x.date,o.endDate)<=3660))&&
     (!x.time||calTime(x.time))&&
     (o.end===''?(!x.time||eventEndDate(x)===x.date):(calTime(o.end)&&x.time&&new Date(eventEndDate(x)+'T'+o.end)>new Date(x.date+'T'+x.time)))
 }
-function validEventOptions(x){
+function validEventOptions(x,categories){
   if(x.eventOptions===undefined)return true;
   var o=x.eventOptions;
-  return validObject(o)&&eventValidDetails(x,o)&&
+  return validObject(o)&&eventValidDetails(x,o,categories)&&
     ['','daily','weekly','weekdays','monthly','ordinal','yearly'].includes(o.repeat)&&
     (o.until===''||(o.repeat&&validDay(o.until)&&o.until>=x.date))&&
     (o.interval===undefined||(o.repeat==='weekly'||o.repeat==='weekdays')&&Number.isInteger(o.interval)&&o.interval>=1&&o.interval<=99)&&
@@ -862,7 +962,7 @@ function validEventOptions(x){
     (o.repeat!=='ordinal'||([1,2,3,4,-1].includes(o.ordinal)&&Number.isInteger(o.weekday)&&o.weekday>=0&&o.weekday<=6))&&
     (o.exceptions===undefined||(o.repeat&&validObject(o.exceptions)&&Object.keys(o.exceptions).length<=500&&Object.entries(o.exceptions).every(function(e){
       var v=e[1];return validDay(e[0])&&validObject(v)&&(v.cancelled===true||
-        (typeof v.name==='string'&&typeof v.body==='string'&&typeof v.time==='string'&&validObject(v.eventOptions)&&!v.eventOptions.repeat&&v.eventOptions.exceptions===undefined&&eventValidDetails(v,v.eventOptions)))
+        (typeof v.name==='string'&&typeof v.body==='string'&&typeof v.time==='string'&&validObject(v.eventOptions)&&!v.eventOptions.repeat&&v.eventOptions.exceptions===undefined&&eventValidDetails(v,v.eventOptions,categories)))
     })))
 }
 function eventState(event,now){
@@ -1085,7 +1185,7 @@ function todoView(){
     '<div class="sr todo-filters"><input type="search" id="todo-search" aria-label="Search tasks" placeholder="Search tasks" value="'+esc(todoSearch)+'">'+
     todoSelect('todo-filter',[['','All categories'],['none','No category']].concat(choices),todoFilter,'Filter category')+
     todoSelect('todo-priority-filter',[['','All priorities'],['none','No priority']].concat(todoPriorityChoices().slice(1)),todoPriorityFilter,'Filter priority')+
-    '</div><div class="list-groups" id="todo-groups">'+todoGroupHTML(g)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="To-do">+ Add task</button></div>'
+    '</div>'+lookupManager('To-do')+'<div class="list-groups" id="todo-groups">'+todoGroupHTML(g)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="To-do">+ Add task</button></div>'
 }
 function todoSelect(id,choices,value,label){return '<select id="'+id+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+choices.map(function(c){return '<option value="'+esc(c[0])+'"'+(c[0]===value?' selected':'')+'>'+esc(c[1])+'</option>'}).join('')+'</select>'}
 function todoEditor(){
@@ -1267,8 +1367,8 @@ function groceriesView(){
     '<div id="purchase-suggestions">'+purchaseSuggestionHtml('')+'</div>'+
     '<details><summary>Add several items</summary><form id="purchase-batch-form"><label for="purchase-batch">One item per line</label><textarea id="purchase-batch" rows="3" required placeholder="Milk&#10;Bread"></textarea><button class="purchase-button" type="submit">Add items</button></form></details>'+
     '<div class="purchase-inline purchase-filters"><input id="purchase-search" type="search" aria-label="Search purchases" placeholder="Search purchases" value="'+esc(purchaseQuery)+'"><select id="purchase-filter" aria-label="Filter purchase type">'+purchaseTypeOptions(purchaseFilter,true)+'</select></div>'+
-    '<details><summary>Manage types</summary><form id="purchase-type-form" class="purchase-inline"><input id="purchase-type-name" aria-label="New type" placeholder="New type" maxlength="60" required><button class="purchase-button" type="submit">Add</button></form>'+
-    (HS.purchaseCustomTypes||[]).map(function(t){return '<div class="purchase-custom"><span>'+esc(t)+'</span><button type="button" class="purchase-button" data-purchase-action="rename" data-type="'+esc(t)+'">Rename</button><button type="button" class="purchase-button" data-purchase-action="remove" data-type="'+esc(t)+'">Remove</button></div>'}).join('')+
+    '<details><summary>Manage types</summary><p class="hp">Built-in types cannot be changed. Deleting a custom type clears the value, not the purchase.</p><form id="purchase-type-form" class="purchase-inline"><input id="purchase-type-name" aria-label="New type" placeholder="New type" maxlength="60" required><button class="purchase-button" type="submit">Add</button></form>'+
+    (HS.purchaseCustomTypes||[]).map(function(t){return '<div class="purchase-custom"><span>'+esc(t)+'</span><button type="button" class="purchase-button" data-purchase-action="rename" data-type="'+esc(t)+'">Rename</button><button type="button" class="purchase-button" data-purchase-action="remove" data-type="'+esc(t)+'">Delete</button></div>'}).join('')+
     '</details><p id="purchase-message" class="purchase-message" role="status">'+esc(purchaseMessage)+'</p></div>'+
     '<div id="purchase-groups" class="list-groups">'+purchaseGroupHtml()+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Groceries">+ Add item</button></div>'
 }
@@ -1310,9 +1410,8 @@ document.addEventListener('submit',function(e){
   if(view!=='Groceries'||listEditorOpen||!['purchase-quick-form','purchase-batch-form','purchase-type-form'].includes(e.target.id))return;
   e.preventDefault();
   if(e.target.id==='purchase-type-form'){
-    var name=document.getElementById('purchase-type-name').value.trim(),types=(HS.purchaseCustomTypes||[]).concat(name);
-    if(!validPurchaseTypes(types)){purchaseFlash('Enter a unique type name, up to 60 characters.');return}
-    HS.purchaseCustomTypes=types;purchaseFlash(hsave()?'Type added.':storageIssue);return
+    var name=document.getElementById('purchase-type-name').value;
+    purchaseFlash(lookupWrite('Groceries','add','',name)||'Type added.');return
   }
   var field=document.getElementById(e.target.id==='purchase-quick-form'?'purchase-quick':'purchase-batch');
   purchaseAddNames(e.target.id==='purchase-quick-form'?[field.value]:field.value.split(/\r?\n/))
@@ -1326,18 +1425,12 @@ document.addEventListener('click',function(e){
     if(purchaseDuplicate(x.name)){purchaseFlash(x.name+' is already on your shopping list.');return}
     HS.lists.Groceries.push(purchaseCopy(x.name,x));purchaseFlash(hsave()?x.name+' added.':storageIssue);return
   }
-  var old=button.dataset.type,types=(HS.purchaseCustomTypes||[]).slice(),i=types.indexOf(old);if(i<0)return;
-  if(action==='rename'){
-    var name=prompt('Rename purchase type',old);if(name===null)return;
-    types[i]=name.trim();if(!validPurchaseTypes(types)){purchaseFlash('Enter a unique type name, up to 60 characters.');return}
-    HS.lists.Groceries.forEach(function(x){if(x.purchaseType===old)x.purchaseType=types[i]});
-    if(purchaseFilter===old)purchaseFilter=types[i]
-  }else if(action==='remove'){
-    if(!confirm('Remove '+old+'? Purchases in this type will move to Other.'))return;
-    types.splice(i,1);HS.lists.Groceries.forEach(function(x){if(x.purchaseType===old)x.purchaseType='Other'});
-    if(purchaseFilter===old)purchaseFilter=''
+  var old=button.dataset.type,name='';
+  if(action==='rename'){name=prompt('Rename purchase type',old);if(name===null)return;var merge=lookupCanonical('Groceries',name);if(merge&&lookupKey(merge)!==lookupKey(old)&&!confirm('Merge '+old+' into '+merge+'? All linked values will change to '+merge+'.'))return}
+  else if(action==='remove'){
+    if(!confirm('Delete "'+old+'"? Linked purchase values will be cleared and shown under Other. No purchases will be deleted.'))return;
   }else return;
-  HS.purchaseCustomTypes=types;purchaseFlash(hsave()?'Types updated.':storageIssue)
+  purchaseFlash(lookupWrite('Groceries',action,old,name)||'Types updated.')
 });
 var eventSearch='',eventCategory='',eventEditOrigin=null;
 function eventGroupRow(x,state){
@@ -1352,7 +1445,7 @@ function eventGroupRow(x,state){
     calItemControl('Events',x.id)+'<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="'+(series?'Edit series':'Edit')+'">✎</button><button type="button" class="hv" data-a="gd" data-i="'+key+'" aria-label="'+(series?'Delete series':'Delete')+'">'+(dar===x.id?'Confirm':'×')+'</button></div>'
 }
 function eventCategoryOptions(value,all){
-  return '<option value="">'+(all?'All categories':'Uncategorised')+'</option>'+EVENT_CATEGORIES.map(function(c){return '<option'+(c===value?' selected':'')+'>'+esc(c)+'</option>'}).join('')+(all?'<option value="uncategorised"'+(value==='uncategorised'?' selected':'')+'>Uncategorised</option>':'')
+  return '<option value="">'+(all?'All categories':'Uncategorised')+'</option>'+eventCategories().map(function(c){return '<option'+(c===value?' selected':'')+'>'+esc(c)+'</option>'}).join('')+(all?'<option value="uncategorised"'+(value==='uncategorised'?' selected':'')+'>Uncategorised</option>':'')
 }
 function eventGroups(ds,now){
   function matches(x){var term=eventSearch.trim().toLowerCase(),cat=x.eventOptions?.category||'uncategorised';return (!eventCategory||cat===eventCategory)&&(!term||[x.name,x.body,x.eventOptions?.location].join(' ').toLowerCase().includes(term))}
@@ -1367,7 +1460,7 @@ function eventGroupView(){
   return listSectionStart('Events')+sectionHeader(sectionTitle('Events'),'Events for this day',listSectionProgress('Events',eventRecords(ds),now))+dpanel()+
     (eventCalendarMessage?'<p class="ms" role="status">'+esc(eventCalendarMessage)+'</p>':'')+calPanel('Events')+
     '<div class="event-filters"><input type="search" id="event-search" aria-label="Search events" placeholder="Search events" value="'+esc(eventSearch)+'"><select aria-label="Filter event category" id="event-category-filter">'+eventCategoryOptions(eventCategory,true)+'</select></div>'+
-    '<div class="list-groups" id="event-groups">'+eventGroups(ds,now)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Events">+ Add event</button></div>'
+    lookupManager('Events')+'<div class="list-groups" id="event-groups">'+eventGroups(ds,now)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Events">+ Add event</button></div>'
 }
 function eventUpdateGroups(){var element=document.getElementById('event-groups');if(element)element.innerHTML=eventGroups(dk(sel),new Date())}
 document.addEventListener('input',function(e){if(e.target.id==='event-search'){eventSearch=e.target.value;eventUpdateGroups()}});
