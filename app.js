@@ -79,11 +79,11 @@ function homeMedicineEntries(ds){
   return Array.from(groups.values(),function(doses){
     if(doses.length===1){
       var x=doses[0];
-      return {dose:x,done:x.done,detail:x.medSlot===undefined?f12(x.time):x.medHomeTime}
+      return {dose:x,done:x.done,detail:x.medStatus==='skipped'?'Skipped':x.medStatus==='missed'?'Missed':x.medSlot===undefined?f12(x.time):x.medHomeTime}
     }
-    var left=doses.filter(function(dose){return !dose.done});
-    var target=left[0]||doses[doses.length-1];
-    return {dose:target,done:!left.length,detail:left.length?homeTimeSummary(target.medHomeTime||'Any time',left.length-1):''}
+    var left=doses.filter(function(dose){return !dose.done&&!['skipped','missed'].includes(dose.medStatus)});
+    var target=left[0]||doses.find(function(d){return !d.done})||doses[doses.length-1];
+    return {dose:target,done:doses.every(function(dose){return dose.done}),detail:left.length?homeTimeSummary(target.medHomeTime||'Any time',left.length-1):target.medStatus==='skipped'?'Skipped':target.medStatus==='missed'?'Missed':''}
   })
 }
 function rows(k,isT){
@@ -441,7 +441,7 @@ if(wideScreen){
 function render(){
   undoWideLayout=null;
   if(!privacyHidden&&(view==='Events'||view==='home')&&!listEditorOpen)eventViewStamp=eventClockStamp();
-  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):gv(view)):placeholder(view);
+  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?reviewScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):view==='Medicine'&&medScreen==='history'?medHistoryScreen():view==='Medicine'&&medScreen==='log'&&medLogDraft?medLogScreen():gv(view)):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
   fitWideScreen();
@@ -468,12 +468,12 @@ if(typeof window.addEventListener==='function')window.addEventListener('resize',
 });
 document.addEventListener('scroll',function(e){if(e.target.classList&&(e.target.classList.contains('list')||e.target.classList.contains('home-tail')))upd(e.target)},true);
 document.addEventListener('click',function(e){
-  var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){editListId=null;listEditorOpen=false;view=h.dataset.go;render();window.scrollTo(0,0)}}return}
+  var t=e.target.closest('button');if(!t){var c=e.target.closest('.card');if(c){var h=c.querySelector('[data-go]');if(h){editListId=null;listEditorOpen=false;view=h.dataset.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}}return}
   var d=t.dataset;
   if(d.demoExit!==undefined&&demoMode){switchDemo(false);return}
   if(d.privacyEye!==undefined&&view==='home'&&!demoMode){togglePrivacy();return}
   if(privacyHidden&&d.go&&d.go!=='Home'&&d.go!=='Settings')return;
-  if(d.go){if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;render();window.scrollTo(0,0)}
+  if(d.go){if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){today=mid(new Date());sel=today;render()}
@@ -872,7 +872,7 @@ function eventRecords(day){
     return x.date&&x.date!==day?Object.assign({},x,{date:day}):x
   }).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')})
 }
-function visibleMedicine(x){return x.status!=='archived'&&x.status!=='inactive'}
+function visibleMedicine(x){return x.status!=='archived'&&x.status!=='inactive'&&x.status!=='paused'}
 function tasksByDate(a,b){
   return (a.date||'').localeCompare(b.date||'')||(a.time||'99').localeCompare(b.time||'99')
 }
@@ -891,17 +891,18 @@ function real(k){return k==='Habits'?HS.habits.length>0:!!(HS.lists[k]&&HS.lists
 var EVENT_CLOCK='<svg class="event-clock" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function groupRow(k,x,state){
   var hasSlot=x.medSlot!==undefined,locked=hasSlot&&dk(sel)>dk(new Date());
-  var done=state==='completed'||(state==='upcoming'&&!!x.done),toggle=k!=='Events'&&state!=='inactive'&&state!=='another-day',
+  var done=state==='completed'||(state==='upcoming'&&!!x.done),toggle=k!=='Events'&&state!=='inactive'&&state!=='another-day'&&state!=='not-taken',
     key=esc(k+'|'+x.id),toggleKey=key+(hasSlot?'|'+x.medSlot:''),label=esc(x.name+(hasSlot?' '+x.medLabel:''));
   var indicator=toggle?'<button type="button" class="gk'+(done?' on':'')+'" data-a="gt" data-i="'+toggleKey+'" aria-label="Toggle '+label+'" aria-pressed="'+done+'"'+(locked?' disabled':'')+'>'+(done?checkedCircle():'')+'</button>':k==='Events'?(done?'<span class="passed-mark">'+checkedCircle()+'</span>':EVENT_CLOCK):'';
   var date=k==='To-do'&&x.date&&x.date!==dk(sel)?pd(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
   var series=k==='Events'&&!!x.eventOptions?.repeat;
   var time=x.time?f12(x.time):k==='Events'&&x.date?'All day':'';
   if(k==='Events'&&x.time&&x.eventOptions?.end)time+=' – '+f12(x.eventOptions.end);
-  var detail=[date,time,k==='Events'?x.eventOptions?.location:'',series?eventRepeatLabel(x.eventOptions.repeat):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.medLabel,x.quantity,k==='Groceries'&&state==='completed'?purchaseType(x):''].filter(Boolean).join(' · ');
+  var detail=[date,time,k==='Events'?x.eventOptions?.location:'',series?eventRepeatLabel(x.eventOptions.repeat):'',k==='Medicine'?[x.dose,x.frequency].filter(Boolean).join(' · '):'',x.medLabel,x.medActual?'Taken '+f12(x.medActual):'',x.medStatus==='skipped'?'Skipped':x.medStatus==='missed'?'Missed':'',x.quantity,k==='Groceries'&&state==='completed'?purchaseType(x):''].filter(Boolean).join(' · ');
   return '<div class="gr" data-state="'+state+'">'+indicator+
     '<div class="hm"><b>'+esc(x.name)+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div>'+
     (toggle&&done&&!locked?'<button type="button" class="un list-undo" data-a="gt" data-i="'+toggleKey+'" aria-label="Undo '+label+'">Undo</button>':'')+
+    (k==='Medicine'&&hasSlot&&!locked?'<button type="button" class="med-log-link" data-med-action="log" data-med-id="'+esc(x.id)+'" data-med-day="'+dk(sel)+'" data-med-index="'+x.medSlot+'">Log</button>':'')+
     (!hasSlot||x.medEditable?(calSection(k)?calItemControl(k,x.id):'')+'<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="'+(series?'Edit series':'Edit')+'">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+key+'" aria-label="'+(series?'Delete series':'Delete')+'">'+(dar===x.id?(series?'Delete series':'Confirm'):'×')+'</button>':'')+'</div>'
 }
 function listGroup(k,label,state,items,empty){
@@ -911,8 +912,8 @@ function listGroup(k,label,state,items,empty){
 function gv(k){
   var L=HS.lists[k],ds=dk(sel),now=new Date(),isToday=ds===dk(now),f=L;
   var subtitle={'To-do':'Tasks due by this day',Events:'Events for this day',Medicine:'Your medicine list',Groceries:'Your shopping list',Notes:'Your notes'}[k];
-  var heading={'To-do':isToday?'Tasks due by today':'Tasks due by this day',Events:isToday?'Upcoming today':'Scheduled',Medicine:'To take',Groceries:'To buy',Notes:'Active notes'}[k];
-  var open=[],completed=[],later=[],other=[];
+  var heading={'To-do':isToday?'Tasks due by today':'Tasks due by this day',Events:isToday?'Upcoming today':'Scheduled',Medicine:isToday?'To take':ds<dk(now)?'Not logged':'To take',Groceries:'To buy',Notes:'Active notes'}[k];
+  var open=[],completed=[],later=[],other=[],notTaken=[];
   if(k==='To-do'){
     later=L.filter(function(x){return x.date&&x.date>ds}).sort(tasksByDate);
     f=L.filter(function(x){return !x.date||x.date<=ds}).sort(tasksByDate)
@@ -922,6 +923,7 @@ function gv(k){
     var state=k==='Events'?eventState(x,now):k==='Medicine'&&!visibleMedicine(x)?'inactive':x.done?'completed':'open';
     if(state==='completed')completed.push(x);
     else if(state==='inactive'||state==='cancelled')other.push(x);
+    else if(k==='Medicine'&&['skipped','missed'].includes(x.medStatus))notTaken.push(x);
     else open.push(x)
   });
   var openGroups=k==='Groceries'?PURCHASE_TYPES.map(function(type){
@@ -930,10 +932,11 @@ function gv(k){
   }).join(''):listGroup(k,heading,'open',open,k==='Events'?'No upcoming events for this day.':'Nothing pending.');
   if(!openGroups)openGroups=listGroup(k,heading,'open',[],'Nothing pending.');
   var groups=openGroups+listGroup(k,'Completed','completed',completed,'Nothing completed yet.');
+  if(k==='Medicine'){if(notTaken.length)groups+=listGroup(k,'Skipped / Missed','not-taken',notTaken,'');groups+=medPRNSection(ds)}
   if(k==='Medicine'&&medOther(ds).length)groups+=listGroup(k,'Another day','another-day',medOther(ds),'');
   if(later.length)groups+=listGroup(k,'Upcoming tasks','upcoming',later,'');
-  if(other.length)groups+=listGroup(k,k==='Events'?'Cancelled':'Inactive',k==='Events'?'cancelled':'inactive',other,'');
-  return listSectionStart(k)+sectionHeader(sectionTitle(k),subtitle,listSectionProgress(k,f,now))+(isDT(k)||k==='Medicine'?dpanel():'')+(k==='Medicine'&&medLogMessage?'<p class="ms" role="alert">'+esc(medLogMessage)+'</p>':'')+(k==='Events'&&eventCalendarMessage?'<p class="ms" role="status">'+esc(eventCalendarMessage)+'</p>':'')+
+  if(other.length&&k!=='Medicine')groups+=listGroup(k,k==='Events'?'Cancelled':'Inactive',k==='Events'?'cancelled':'inactive',other,'');
+  return listSectionStart(k)+sectionHeader(sectionTitle(k),subtitle,listSectionProgress(k,f,now))+(isDT(k)||k==='Medicine'?dpanel():'')+(k==='Medicine'?'<button type="button" class="bk med-history-button" data-med-action="medicines">Medicines &amp; History ›</button>':'')+(k==='Medicine'&&medLogMessage?'<p class="ms" role="alert">'+esc(medLogMessage)+'</p>':'')+(k==='Events'&&eventCalendarMessage?'<p class="ms" role="status">'+esc(eventCalendarMessage)+'</p>':'')+
     (calSection(k)?calPanel(k):'')+'<div class="list-groups">'+groups+'</div><button class="add list-open" type="button" data-a="gnew" data-i="'+esc(k)+'">+ Add '+LIST_ITEM_KIND[k]+'</button></div>'
 }
 // Re-check the visible schedule as time passes or the app returns from the background.
@@ -1115,9 +1118,26 @@ function calMedicineSchedule(x){
   if(!x.calendarReminder||!calValidAlarm(x.calendarReminder)||!visibleMedicine(x))return [];
   var p=x.medPlans?.[x.medPlans.length-1];
   if(!p)throw Error('Choose a medication schedule before adding Calendar reminders.');
-  var start=p.start>p.effective?p.start:p.effective,end=p.end,rule;
+  if(p.kind==='prn')return [];
+  var start=p.start>p.effective?p.start:p.effective,end=p.end,rule;var resumed=x.medInactive?.[x.medInactive.length-1]?.end;if(resumed&&resumed>start)start=resumed;
+  if(p.kind==='interval'&&p.unit==='hours'){
+    // An interval that fits evenly into a day can use Calendar's ordinary
+    // daily series instead of asking iOS to interpret hourly recurrence.
+    if(p.every>=2&&24%p.every===0){
+      var step=p.every*60,phase=medMinutes(p.anchor)%step,times=[];
+      for(var m=phase;m<1440;m+=step)times.push(medClock(m));
+      return times.map(function(t,i){
+        var first=calFirst(start,end,function(d,key){return medSlotsForDate(p,key).some(function(slot){return slot.time===t})});
+        return first?calSpec('medicine-'+x.id+'-'+i,'Praxis · Medicine reminder',first,t,'FREQ=DAILY',end,x.calendarReminder):null
+      }).filter(Boolean)
+    }
+    var firstHour=calFirst(start,end,function(d,key){return medDue(p,key)&&key>=start});
+    if(!firstHour)return [];
+    return [calSpec('medicine-'+x.id+'-0','Praxis · Medicine reminder',firstHour,medSlotsForDate(p,firstHour)[0].time,'FREQ=HOURLY;INTERVAL='+p.every,end,x.calendarReminder)]
+  }
   if(p.kind==='daily')rule='FREQ=DAILY';
   else if(p.kind==='weekdays')rule='FREQ=WEEKLY;'+calDayRule(p.days.map(function(d){return (d+1)%7}))+';WKST=MO';
+  else if(p.kind==='interval')rule='FREQ='+(p.unit==='days'?'DAILY':'WEEKLY')+';INTERVAL='+p.every;
   else rule='FREQ=MONTHLY;BYMONTHDAY='+p.monthDay;
   var times=p.slots.map(function(s,i){return s.when==='exact'?s.time:x.calendarTimes?.[i]||''});
   if(times.some(function(t){return !calTime(t)}))throw Error('Set an exact reminder time for each dose.');
@@ -1157,7 +1177,7 @@ function validCalendarLinks(links){
   function spec(s){
     return validObject(s)&&typeof s.id==='string'&&/^[A-Za-z0-9_-]{1,170}$/.test(s.id)&&typeof s.name==='string'&&validDay(s.date)&&
       (s.time===''||calTime(s.time))&&(s.end===''||calTime(s.end))&&(s.until===''||validDay(s.until))&&calValidAlarm(s.alarm)&&
-      typeof s.body==='string'&&typeof s.location==='string'&&typeof s.rule==='string'&&/^(?:|FREQ=(?:DAILY|WEEKLY|MONTHLY|YEARLY)(?:;[A-Z]+=[A-Z0-9,-]+)*)$/.test(s.rule)
+      typeof s.body==='string'&&typeof s.location==='string'&&typeof s.rule==='string'&&/^(?:|FREQ=(?:HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(?:;[A-Z]+=[A-Z0-9,-]+)*)$/.test(s.rule)
   }
   return links.every(function(l){
     if(!validObject(l)||!calSection(l.section)||!safeId(l.id)||typeof l.name!=='string'||typeof l.removing!=='boolean'||typeof l.opened!=='boolean'||keys.has(l.section+'|'+l.id))return false;
@@ -1257,7 +1277,7 @@ function calAction(action,id,section){
       if(hsave())render();return
     }
     if(action==='retry-cleanup'){
-      view=section;renderAtTop();calAdvance({section:section,id:id});return
+      view=section;medScreen='today';medLogDraft=null;renderAtTop();calAdvance({section:section,id:id});return
     }
     return
   }
@@ -1295,6 +1315,8 @@ function calHabitFields(h){
   return slotFields+days+month+'<p class="hp">Calendar alerts repeat on fixed days even if you complete the habit early. Save the reminder, then confirm it in Apple Calendar.</p>'
 }
 function calMedFields(x){
+  if(x.kind==='prn')return '<p class="hp">As-needed doses are logged when taken, not scheduled or exported to Calendar.</p>';
+  if(x.kind==='interval'&&x.unit==='hours')return '<label for="med-cal-alert">Reminder</label><select id="med-cal-alert">'+calOptions(x.calendarReminder||'')+'</select><p class="hp">Calendar uses your fixed interval and may need more than one repeating entry. Check that Apple Calendar repeats it correctly before relying on the alert.</p>';
   return '<label for="med-cal-alert">Reminder</label><select id="med-cal-alert">'+calOptions(x.calendarReminder||'')+'</select>'+
     (x.calendarReminder?((['weekly','monthly'].includes(x.kind)?x.slots.slice(0,1):x.slots).map(function(s,i){
       return s.when==='exact'?'':'<label for="med-cal-time-'+i+'">Dose '+(i+1)+' · Calendar time</label><input type="time" id="med-cal-time-'+i+'" value="'+esc(x.calendarTimes?.[i]||'')+'">'
@@ -1351,7 +1373,7 @@ function gact(a,i,addToCalendar){
   if(k==='Medicine'&&record&&record.medPlans){medToggle(record,p[2]);return}
   if(record)record.done=!record.done
  }
- else if(a==='gd'){if(dar===p[1]){var deleted=L.find(function(x){return x.id===p[1]});if(calSection(k)&&deleted)calJob=calStage(k,deleted,null,false);HS.lists[k]=L.filter(function(x){return x.id!==p[1]});dar=null}else{dar=p[1];render();return}}
+ else if(a==='gd'){if(dar===p[1]){var deleted=L.find(function(x){return x.id===p[1]});if(k==='Medicine'&&deleted&&(medLatestLog(deleted)||deleted.done)){dar=null;medChangeLife(deleted,'archive');return}if(calSection(k)&&deleted)calJob=calStage(k,deleted,null,false);HS.lists[k]=L.filter(function(x){return x.id!==p[1]});dar=null}else{dar=p[1];render();return}}
  else if(a==='gnew'||a==='ge'){
   if(view!==k||listEditorOpen||(a==='ge'&&!L.some(function(x){return x.id===p[1]})))return;
   editListId=a==='ge'?p[1]:null;if(k==='Medicine')beginMedDraft(L.find(function(x){return x.id===editListId}));listEditorOpen=true;dar=null;renderAtTop();focusListScreen('list-editor-title');return
@@ -1407,76 +1429,364 @@ function focusSectionAdd(){
 }
 /* --- Medication schedule foundation (local; no reminder delivery) --- */
 var medDraft=null,medStep=1,medLogMessage='';
+/* Medicine records preserve the old medTaken format while storing richer logs
+   separately. Old check marks have no invented intake time. */
+var medScreen='today',medHistoryTab='medicines',medHistoryDays=30,medHistoryFilter='',medLogDraft=null;
+function medDayNumber(day){return Math.round(Date.parse(day+'T00:00:00Z')/86400000)}
+function medMinutes(t){return Number(t.slice(0,2))*60+Number(t.slice(3,5))}
+function medClock(min){return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0')}
+function medSlotsForDate(p,day){
+  if(!p||!validDay(day)||day<p.start||day<p.effective||(p.end&&day>p.end)||p.kind==='prn')return [];
+  var gap=medDayNumber(day)-medDayNumber(p.start);
+  if(p.kind==='interval'){
+    if(p.unit==='hours'){
+      var period=p.every*60,anchor=medMinutes(p.anchor),elapsed=gap*1440-anchor;
+      var first=(((-elapsed)%period)+period)%period;
+      if(!gap&&first<anchor)first=anchor;
+      var slots=[];for(var m=first;m<1440;m+=period)slots.push({when:'exact',time:medClock(m),amount:p.slots[0]?.amount||''});
+      return slots
+    }
+    return gap%(p.every*(p.unit==='weeks'?7:1))===0?p.slots:[]
+  }
+  return p.kind==='daily'||(p.kind==='monthly'?Number(day.slice(-2))===p.monthDay:p.days.includes((pd(day).getDay()+6)%7))?p.slots:[]
+}
+function medPausedOn(x,day){
+  return (x.medInactive||[]).some(function(r){return day>=r.start&&(!r.end||day<r.end)})
+}
+function medLogValue(x,day,i){
+  var detail=x.medLogs?.[day]?.[String(i)];
+  if(detail)return detail;
+  return (x.medTaken?.[day]||[]).includes(i)?{status:'taken',time:'',amount:'',note:''}:null
+}
 function validMedRecord(x){
-  if(x.medPlans===undefined)return x.medTaken===undefined;
+  if(x.medNotes!==undefined&&(typeof x.medNotes!=='string'||x.medNotes.length>2000))return false;
+  if(x.medInactive!==undefined&&(!Array.isArray(x.medInactive)||!x.medInactive.every(function(r,i,a){
+    return validObject(r)&&validDay(r.start)&&(r.end===''||(validDay(r.end)&&r.end>=r.start))&&(!i||(a[i-1].end&&a[i-1].end<=r.start))
+  })))return false;
+  if(x.medPlans===undefined)return x.medTaken===undefined&&x.medLogs===undefined&&x.medPRN===undefined;
   var plans=x.medPlans;
   if(!Array.isArray(plans)||!plans.length||!plans.every(function(p,i){
     return validObject(p)&&validDay(p.effective)&&(!i||p.effective>plans[i-1].effective)&&validDay(p.start)&&
       (p.end===''||(validDay(p.end)&&p.end>=p.start))&&typeof p.dose==='string'&&p.dose.length<=160&&
-      ['daily','weekdays','monthly'].includes(p.kind)&&Array.isArray(p.days)&&p.days.every(function(d){return Number.isInteger(d)&&d>=0&&d<7})&&
+      ['daily','weekdays','monthly','interval','prn'].includes(p.kind)&&Array.isArray(p.days)&&p.days.every(function(d){return Number.isInteger(d)&&d>=0&&d<7})&&
       new Set(p.days).size===p.days.length&&(p.kind==='weekdays'?p.days.length>0:p.days.length===0)&&
       (p.kind!=='monthly'||(Number.isInteger(p.monthDay)&&p.monthDay>=1&&p.monthDay<=31))&&
-      Array.isArray(p.slots)&&p.slots.length>=1&&p.slots.length<=12&&(p.kind!=='monthly'||p.slots.length===1)&&p.slots.every(function(slot){
-        return validObject(slot)&&Object.hasOwnProperty.call(MED_TIMES,slot.when)&&
+      (p.kind!=='interval'||(['hours','days','weeks'].includes(p.unit)&&Number.isInteger(p.every)&&p.every>=1&&p.every<=(p.unit==='hours'?24:99)&&(p.unit!=='hours'||calTime(p.anchor))))&&
+      Array.isArray(p.slots)&&p.slots.length>=1&&p.slots.length<=12&&(!(['monthly','prn'].includes(p.kind)||(p.kind==='interval'&&p.unit==='hours'))||p.slots.length===1)&&p.slots.every(function(slot){
+        return validObject(slot)&&Object.hasOwnProperty.call(MED_TIMES,slot.when)&&(slot.amount===undefined||(typeof slot.amount==='string'&&slot.amount.length<=160))&&
           (slot.when==='exact'?/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(slot.time):slot.time==='')
       })
   }))return false;
-  return x.medTaken===undefined||(validObject(x.medTaken)&&Object.keys(x.medTaken).every(function(day){
-    var ids=x.medTaken[day],plan=medicinePlan(x,day);
-    return validDay(day)&&medDue(plan,day)&&Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&
-      ids.every(function(i){return Number.isInteger(i)&&i>=0&&i<plan.slots.length})
-  }))
+  if(x.medTaken!==undefined&&(!validObject(x.medTaken)||!Object.keys(x.medTaken).every(function(day){
+    var ids=x.medTaken[day],slots=medSlotsForDate(medicinePlan(x,day),day);
+    return validDay(day)&&Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.every(function(i){return Number.isInteger(i)&&i>=0&&i<slots.length})
+  })))return false;
+  function log(r){return validObject(r)&&['taken','skipped','missed'].includes(r.status)&&(r.time===''||calTime(r.time))&&typeof r.amount==='string'&&r.amount.length<=160&&typeof r.note==='string'&&r.note.length<=1000}
+  if(x.medLogs!==undefined&&(!validObject(x.medLogs)||!Object.keys(x.medLogs).every(function(day){
+    var rows=x.medLogs[day],slots=medSlotsForDate(medicinePlan(x,day),day);
+    return validDay(day)&&validObject(rows)&&Object.keys(rows).every(function(i){
+      var row=rows[i];return /^\d+$/.test(i)&&String(+i)===i&&Number(i)<slots.length&&log(row)&&
+        ((row.status==='taken')===(x.medTaken?.[day]||[]).includes(Number(i)))
+    })
+  })))return false;
+  if(x.medPRN!==undefined&&(!Array.isArray(x.medPRN)||new Set(x.medPRN.map(function(r){return r.id})).size!==x.medPRN.length||!x.medPRN.every(function(r){
+    return safeId(r.id)&&validDay(r.day)&&log(r)&&r.status==='taken'&&medicinePlan(x,r.day)?.kind==='prn'&&r.day>=medicinePlan(x,r.day).start&&(!medicinePlan(x,r.day).end||r.day<=medicinePlan(x,r.day).end)
+  })))return false;
+  return true
 }
 function medicinePlan(x,day){
   var plans=x.medPlans||[];
   for(var i=plans.length-1;i>=0;i--)if(plans[i].effective<=day)return plans[i];
   return null
 }
-function medDue(plan,day){
-  return !!plan&&day>=plan.start&&(!plan.end||day<=plan.end)&&
-    (plan.kind==='daily'||(plan.kind==='monthly'?Number(day.slice(-2))===plan.monthDay:plan.days.includes((pd(day).getDay()+6)%7)))
-}
+function medDue(plan,day){return medSlotsForDate(plan,day).length>0}
 function medDayText(day){return pd(day).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
 function medSlotText(slot){return slot.when==='exact'?f12(slot.time):MED_TIMES[slot.when]}
 function medEntries(ds){
   var entries=[];
   HS.lists.Medicine.filter(visibleMedicine).forEach(function(x){
     if(!x.medPlans){entries.push({id:x.id,name:x.name,done:!!x.done,dose:x.dose,frequency:x.frequency,time:x.time});return}
-    var p=medicinePlan(x,ds);
-    if(!medDue(p,ds))return;
-    var logged=(x.medTaken||{})[ds]||[];
-    p.slots.forEach(function(slot,i){
-      var label=medSlotText(slot);
-      entries.push({id:x.id,name:x.name,done:logged.includes(i),dose:p.dose,
-        medSlot:i,medHomeTime:slot.when==='any'?'':label,medLabel:p.slots.length>1?'Dose '+(i+1)+' · '+label:label,medEditable:i===0})
+    var p=medicinePlan(x,ds),slots=medSlotsForDate(p,ds);
+    if(medPausedOn(x,ds))return;
+    slots.forEach(function(slot,i){
+      var label=medSlotText(slot),r=medLogValue(x,ds,i),status=r?.status||'';
+      entries.push({id:x.id,name:x.name,done:status==='taken',medStatus:status,medActual:r?.time||'',dose:r?.amount||slot.amount||p.dose,
+        medSlot:i,medHomeTime:slot.when==='any'?'':label,medLabel:slots.length>1?'Dose '+(i+1)+' · '+label:label,medEditable:i===0})
     })
   });
   return entries
 }
 function medOther(ds){
-  return HS.lists.Medicine.filter(function(x){return visibleMedicine(x)&&x.medPlans&&!medDue(medicinePlan(x,ds),ds)}).map(function(x){
+  return HS.lists.Medicine.filter(function(x){return visibleMedicine(x)&&x.medPlans&&medicinePlan(x,ds)?.kind!=='prn'&&!medDue(medicinePlan(x,ds),ds)}).map(function(x){
     var p=medicinePlan(x,ds)||x.medPlans[0];
     return {id:x.id,name:x.name,dose:p.dose,medLabel:'Not scheduled for this day'}
   })
 }
+function medLocalNow(){var d=new Date();return medClock(d.getHours()*60+d.getMinutes())}
+function medSetLog(x,day,i,status,time,amount,note){
+  var slots=medSlotsForDate(medicinePlan(x,day),day);
+  if(!validDay(day)||day>dk(new Date())||!Number.isInteger(i)||i<0||i>=slots.length||!['','taken','skipped','missed'].includes(status)||(time&&!calTime(time)))return false;
+  var days=Object.assign({},x.medTaken),ids=(days[day]||[]).filter(function(n){return n!==i});
+  if(status==='taken')ids.push(i);
+  if(ids.length)days[day]=ids;else delete days[day];
+  var logs=Object.assign({},x.medLogs),row=Object.assign({},logs[day]);
+  if(status)row[String(i)]={status:status,time:time||'',amount:amount||'',note:note||''};else delete row[String(i)];
+  if(Object.keys(row).length)logs[day]=row;else delete logs[day];
+  x.medTaken=days;x.medLogs=logs;
+  return hsave()
+}
 function medToggle(x,slot){
-  var ds=dk(sel),now=dk(new Date()),p=medicinePlan(x,ds),i=Number(slot);
-  if(!visibleMedicine(x)||ds>now||!medDue(p,ds)||!/^\d+$/.test(slot||'')||i>=p.slots.length)return;
-  var days=Object.assign({},x.medTaken),entries=days[ds]||[];
-  var next=entries.includes(i)?entries.filter(function(n){return n!==i}):entries.concat(i);
-  if(next.length)days[ds]=next;else delete days[ds];
-  x.medTaken=days;
-  medLogMessage=hsave()?'':storageIssue;
+  var ds=dk(sel),now=dk(new Date()),i=Number(slot),slots=medSlotsForDate(medicinePlan(x,ds),ds);
+  if(!visibleMedicine(x)||medPausedOn(x,ds)||ds>now||!/^\d+$/.test(slot||'')||i>=slots.length)return;
+  var previous=medLogValue(x,ds,i),status=previous?.status==='taken'?'':'taken';
+  if(previous&&previous.status!=='taken'&&!confirm('Change '+previous.status+' to taken?'))return;
+  medLogMessage=medSetLog(x,ds,i,status,status&&ds===now?medLocalNow():'','','')?'':storageIssue;
   if(view==='home'&&medLogMessage)alert(medLogMessage);
   render()
 }
+function medActionButton(action,label,x,extra){
+  return '<button type="button" class="bk med-action" data-med-action="'+action+'"'+(x?' data-med-id="'+esc(x.id)+'"':'')+(extra||'')+'>'+esc(label)+'</button>'
+}
+function medCurrentPlan(x,day){return medicinePlan(x,day)||x.medPlans?.[0]}
+function medLabelPlan(p){
+  if(!p)return 'No schedule';
+  if(p.kind==='prn')return 'As needed';
+  if(p.kind==='interval')return 'Every '+p.every+' '+p.unit+(p.unit==='hours'?' · first '+f12(p.anchor):'');
+  if(p.kind==='monthly')return 'Monthly · day '+p.monthDay;
+  if(p.kind==='weekdays')return p.days.map(function(d){return MED_DAYS[d].slice(0,3)}).join(', ');
+  return 'Every day'
+}
+function medLifeStatus(x){
+  var p=medCurrentPlan(x,dk(new Date()));
+  if(x.status==='archived')return 'Discontinued';
+  if(x.status==='inactive'||x.status==='paused')return 'Paused';
+  if(p?.end&&p.end<dk(new Date()))return 'Course ended';
+  return 'Active'
+}
+function medPRNSection(ds){
+  var rows=HS.lists.Medicine.filter(function(x){
+    var p=medicinePlan(x,ds);return visibleMedicine(x)&&!medPausedOn(x,ds)&&p?.kind==='prn'&&ds>=p.start&&(!p.end||ds<=p.end)
+  });
+  if(!rows.length)return '';
+  return '<section class="list-group" aria-label="As needed"><h2 class="hs">As needed</h2>'+rows.map(function(x){
+    var p=medicinePlan(x,ds),logs=(x.medPRN||[]).filter(function(r){return r.day===ds});
+    return '<div class="gr med-prn" data-state="open"><div class="hm"><b>'+esc(x.name)+'</b><span>'+esc(p.dose||'As prescribed')+' · '+logs.length+' logged</span>'+
+      logs.map(function(r){return '<button type="button" class="med-log-link" data-med-action="prnlog" data-med-id="'+esc(x.id)+'" data-med-day="'+ds+'" data-med-log="'+esc(r.id)+'">'+esc(r.time?f12(r.time):'Time not recorded')+(r.amount?' · '+esc(r.amount):'')+' · Edit</button>'}).join('')+'</div>'+
+      (ds<=dk(new Date())?medActionButton('prnlog','Log dose',x,' data-med-day="'+ds+'"'):'')+'</div>'
+  }).join('')+'</section>'
+}
+function medHistoryRows(days,id){
+  var end=dk(new Date()),start=dk(addD(pd(end),1-days)),rows=[];
+  HS.lists.Medicine.filter(function(x){return !id||x.id===id}).forEach(function(x){
+    for(var d=pd(start);dk(d)<=end;d=addD(d,1)){
+      var day=dk(d),p=medicinePlan(x,day),slots=medSlotsForDate(p,day),paused=medPausedOn(x,day);
+      slots.forEach(function(slot,i){
+        var r=medLogValue(x,day,i);
+        // Do not assume unlogged doses during a paused/discontinued course were due.
+        if(!r&&(paused||(!visibleMedicine(x)&&!x.medInactive?.length)))return;
+        rows.push({x:x,day:day,slot:i,scheduled:medSlotText(slot),sortTime:r?.time||(slot.when==='exact'?slot.time:({morning:'07:00',noon:'12:00',afternoon:'15:00',evening:'18:00',night:'21:00',any:'99:99'})[slot.when]),status:r?.status||'',time:r?.time||'',amount:r?.amount||slot.amount||p.dose,note:r?.note||'',prn:false})
+      });
+      (x.medPRN||[]).filter(function(r){return r.day===day}).forEach(function(r){rows.push({x:x,day:day,logId:r.id,scheduled:'As needed',sortTime:r.time||'99:99',status:'taken',time:r.time,amount:r.amount||p?.dose||'',note:r.note,prn:true})})
+    }
+  });
+  return rows.sort(function(a,b){return b.day.localeCompare(a.day)||a.sortTime.localeCompare(b.sortTime)||a.x.name.localeCompare(b.x.name)})
+}
+function medReportStats(rows){
+  var scheduled=rows.filter(function(r){return !r.prn}),count=function(status){return scheduled.filter(function(r){return r.status===status}).length};
+  return {total:scheduled.length,taken:count('taken'),skipped:count('skipped'),missed:count('missed'),unlogged:count(''),prn:rows.length-scheduled.length}
+}
+function medStatusText(status){return ({taken:'Taken',skipped:'Skipped',missed:'Missed','':'Not logged'})[status]||'Not logged'}
+function medHistoryScreen(){
+  var records=HS.lists.Medicine,tab=medHistoryTab,rows=tab==='history'?medHistoryRows(medHistoryDays,medHistoryFilter):[],st=medReportStats(rows);
+  var controls='<div class="med-tabs"><button type="button" class="bk" data-med-action="medicines" aria-pressed="'+(tab==='medicines')+'">My medicines</button><button type="button" class="bk" data-med-action="history" aria-pressed="'+(tab==='history')+'">History & reports</button></div>';
+  var groups='';
+  if(tab==='medicines'){
+    ['Active','Paused','Discontinued','Course ended'].forEach(function(status){
+      var list=records.filter(function(x){return medLifeStatus(x)===status});
+      if(!list.length)return;
+      groups+='<h2 class="hs">'+status+'</h2>'+list.map(function(x){
+        var p=x.medPlans?.[x.medPlans.length-1],dose=p?.dose||x.dose||'',action=status==='Active'?medActionButton('pause','Pause',x):status==='Paused'?medActionButton('resume','Resume',x):status==='Discontinued'?medActionButton('resume','Resume',x):'';
+        return '<section class="wc med-record"><h3>'+esc(x.name)+'</h3><p class="hp">'+esc([dose,medLabelPlan(p)].filter(Boolean).join(' · '))+'</p>'+
+          (p?'<p class="hp">'+esc(medDayText(p.start))+(p.end?' – '+esc(medDayText(p.end)):' · Ongoing')+'</p>':'')+
+          (x.medNotes?'<p class="med-note">'+esc(x.medNotes)+'</p>':'')+
+          '<div class="med-record-actions"><button type="button" class="bk med-action" data-a="ge" data-i="Medicine|'+esc(x.id)+'">Edit</button>'+medActionButton('show-history','History',x)+action+
+          (status==='Discontinued'?'':medActionButton('archive','Discontinue',x))+'</div></section>'
+      }).join('')
+    });
+    if(!groups)groups='<p class="empty">No medicines yet.</p>';
+    groups+='<button class="add" data-a="gnew" data-i="Medicine">+ Add medicine</button>'
+  }else{
+    groups='<div class="wc med-report-controls"><label for="med-history-range">Period</label><select id="med-history-range">'+medOptions({'7':'Last 7 days','30':'Last 30 days','90':'Last 90 days'},String(medHistoryDays))+'</select>'+
+    '<label for="med-history-filter">Medicine</label><select id="med-history-filter"><option value="">All medicines</option>'+records.map(function(x){return '<option value="'+esc(x.id)+'"'+(medHistoryFilter===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></div>'+
+    '<div class="wc med-report-summary"><h3>Scheduled doses</h3><b class="med-adherence">'+(st.total?Math.round(100*st.taken/st.total)+'%':'–')+'</b><p class="hp">'+st.taken+' taken of '+st.total+' scheduled · '+st.prn+' as-needed doses</p><div class="bar"><i style="width:'+(st.total?100*st.taken/st.total:0)+'%"></i></div><div class="med-stat-grid">'+[['Taken',st.taken],['Skipped',st.skipped],['Missed',st.missed],['Not logged',st.unlogged]].map(function(x){return '<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join('')+'</div><p class="hp">Includes today’s scheduled doses. Unlogged doses are not automatically missed.</p></div>';
+    groups+='<h2 class="hs">Dose history</h2>'+(rows.length?rows.map(function(r){return '<div class="gr med-history-row" data-state="'+(r.status==='taken'?'completed':'open')+'"><div class="hm"><b>'+esc(r.x.name)+'</b><span>'+esc(medDayText(r.day)+' · '+r.scheduled)+'</span><span>'+esc(medStatusText(r.status)+(r.time?' · '+f12(r.time):'')+(r.amount?' · '+(r.status==='taken'?'':'Planned ')+r.amount:''))+'</span>'+(r.note?'<span>'+esc(r.note)+'</span>':'')+'</div>'+medActionButton(r.prn?'prnlog':'log','Edit log',r.x,' data-med-day="'+r.day+'"'+(r.prn?' data-med-log="'+esc(r.logId)+'"':' data-med-index="'+r.slot+'"'))+'</div>'}).join(''):'<p class="empty">No doses in this period.</p>')
+  }
+  return listSectionStart('Medicine','med-history-page')+sectionHeader('Medicines & History','Your private medical records')+'<button type="button" class="bk med-back" data-med-action="today">‹ Medicine</button>'+controls+
+    '<div class="med-report-buttons">'+medActionButton('pdf','Medication list (PDF)')+(tab==='history'?medActionButton('history-pdf','History report (PDF)'):'')+'</div>'+groups+'</div>'
+}
+function medLogScreen(){
+  var d=medLogDraft,x=HS.lists.Medicine.find(function(r){return r.id===d.id}),p=medicinePlan(x,d.day),slot=medSlotsForDate(p,d.day)[d.index];
+  return listSectionStart('Medicine','med-log-page')+sectionHeader(d.prn?'Log as-needed dose':'Dose log',x.name)+
+    '<div class="wc"><h3>'+esc(medDayText(d.day))+(slot?' · '+esc(medSlotText(slot)):'')+'</h3><form id="med-log-form">'+
+    (!d.prn?'<label for="med-log-status">Status</label><select id="med-log-status">'+medOptions({'':'Not logged',taken:'Taken',skipped:'Skipped',missed:'Missed'},d.status)+'</select>':'')+
+    '<div id="med-intake-fields"'+(!d.prn&&d.status!=='taken'?' hidden':'')+'><label for="med-log-time">Actual time taken</label><input id="med-log-time" type="time" value="'+esc(d.time)+'"><label for="med-log-amount">Amount taken</label><input id="med-log-amount" maxlength="160" value="'+esc(d.amount)+'"></div><div id="med-log-note-field"'+(!d.prn&&!d.status?' hidden':'')+'><label for="med-log-note">Notes</label><textarea id="med-log-note" rows="3" maxlength="1000">'+esc(d.note)+'</textarea></div><p class="hp">Only record what actually happened. This does not alter your prescribed schedule or Calendar alerts.</p><p role="alert" id="med-log-error" class="ms" hidden></p><div class="list-editor-actions"><button type="button" class="bk" data-med-action="cancel-log">‹ Back</button><button type="submit" class="add">Save log</button></div>'+(d.prn&&d.logId?medActionButton('remove-prn','Remove this log',x):'')+'</form></div></div>'
+}
+function medOpenLog(x,day,i,prn,logId){
+  if(!x||!validDay(day)||day>dk(new Date()))return;
+  var p=medicinePlan(x,day),slots=medSlotsForDate(p,day);
+  if(prn?(!p||p.kind!=='prn'||day<p.start||(p.end&&day>p.end)):(!Number.isInteger(i)||i<0||i>=slots.length))return;
+  var r=prn?(x.medPRN||[]).find(function(r){return r.id===logId&&r.day===day}):medLogValue(x,day,i);
+  if(logId&&!r)return;
+  medLogDraft={id:x.id,day:day,index:i,prn:prn,logId:logId||'',back:medScreen,status:r?.status||'taken',time:r?r.time:day===dk(new Date())?medLocalNow():'',amount:r?.amount||(!prn?slots[i].amount:'')||p.dose,note:r?.note||''};
+  medScreen='log';renderAtTop()
+}
+function medFinishLog(){
+  var back=medLogDraft?.back||'today';medLogDraft=null;medScreen=back;renderAtTop()
+}
+function medLogError(msg){var el=document.getElementById('med-log-error');if(el){el.hidden=false;el.textContent=msg}}
+function medSubmitLog(){
+  if(view!=='Medicine'||medScreen!=='log'||!medLogDraft||demoMode&&privacyHidden)return;
+  var d=medLogDraft,x=HS.lists.Medicine.find(function(r){return r.id===d.id});if(!x)return;
+  var status=d.prn?'taken':document.getElementById('med-log-status').value,time=document.getElementById('med-log-time').value,amount=document.getElementById('med-log-amount').value.trim(),note=document.getElementById('med-log-note').value.trim();
+  if(d.day>dk(new Date())||(time&&!calTime(time))){medLogError('Check the date and time.');return}
+  if(status==='taken'&&d.day===dk(new Date())&&time&&time>medLocalNow()){medLogError('Actual intake time cannot be in the future.');return}
+  if(status!=='taken'){time='';amount=''}
+  var ok;
+  if(d.prn){
+    var rows=(x.medPRN||[]).filter(function(r){return r.id!==d.logId});
+    rows.push({id:d.logId||uid(),day:d.day,status:'taken',time:time,amount:amount,note:note});x.medPRN=rows;ok=hsave()
+  }else ok=medSetLog(x,d.day,d.index,status,time,amount,note);
+  if(ok)medFinishLog();else medLogError(storageIssue||'Nothing was saved.')
+}
+function medChangeLife(x,action){
+  var now=dk(new Date()),periods=(x.medInactive||[]).map(function(p){return Object.assign({},p)}),last=periods[periods.length-1],updated=Object.assign({},x);
+  if(action==='resume'){
+    if(!confirm('Resume this medication only if it matches your current instructions. Continue?'))return;
+    if(last&&!last.end)last.end=now;
+    updated.status='active';
+  }else{
+    if(!confirm((action==='archive'?'Discontinue':'Pause')+' this medication in Praxis? Its existing history will be kept.'))return;
+    if(!last||last.end)periods.push({start:now,end:''});
+    updated.status=action==='archive'?'archived':'inactive'
+  }
+  updated.medInactive=periods;
+  var job;try{job=calStage('Medicine',x,updated,action==='resume'&&!!updated.calendarReminder)}catch(e){alert(e.message);return}
+  var lists=Object.assign({},HS.lists,{Medicine:HS.lists.Medicine.map(function(r){return r.id===x.id?updated:r})});
+  if(writeState(Object.assign({},HS,{lists:lists}),false)){medScreen='today';renderAtTop();if(job)calAdvance(job)}else{medLogMessage=storageIssue;render()}
+}
+function medUIAction(b){
+  if(view!=='Medicine'||privacyHidden||hbad||listEditorOpen)return;
+  var a=b.dataset.medAction,x=HS.lists.Medicine.find(function(r){return r.id===b.dataset.medId}),day=b.dataset.medDay||dk(sel);
+  if(a==='today'){medScreen='today';medLogDraft=null;renderAtTop()}
+  else if(a==='medicines'||a==='history'){medScreen='history';medHistoryTab=a;renderAtTop()}
+  else if(a==='show-history'&&x){medHistoryFilter=x.id;medScreen='history';medHistoryTab='history';renderAtTop()}
+  else if(a==='log'||a==='prnlog')medOpenLog(x,day,Number(b.dataset.medIndex),a==='prnlog',b.dataset.medLog);
+  else if(a==='cancel-log')medFinishLog();
+  else if(a==='remove-prn'&&x&&medLogDraft?.logId&&confirm('Remove this recorded dose?')){x.medPRN=(x.medPRN||[]).filter(function(r){return r.id!==medLogDraft.logId});if(hsave())medFinishLog();else medLogError(storageIssue)}
+  else if(['pause','resume','archive'].includes(a)&&x)medChangeLife(x,a);
+  else if(a==='pdf'||a==='history-pdf')medExportPDF(a==='history-pdf')
+}
+document.addEventListener('click',function(e){var b=e.target.closest('button[data-med-action]');if(b&&b.dataset.medAction){e.preventDefault();medUIAction(b)}});
+document.addEventListener('submit',function(e){if(e.target.id==='med-log-form'){e.preventDefault();medSubmitLog()}});
+document.addEventListener('change',function(e){
+  if(view!=='Medicine')return;
+  if(medScreen==='log'&&e.target.id==='med-log-status'){document.getElementById('med-intake-fields').hidden=e.target.value!=='taken';document.getElementById('med-log-note-field').hidden=!e.target.value;return}
+  if(medScreen!=='history')return;
+  if(e.target.id==='med-history-range'){medHistoryDays=Number(e.target.value);render()}
+  else if(e.target.id==='med-history-filter'){medHistoryFilter=e.target.value;render()}
+});
+/* Local PDF generation: a small page renderer, using device fonts so medicine
+   names and notes are not uploaded or limited to ASCII. */
+function medPDF(title,lines){
+  var W=1000,H=1414,margin=65,bottom=H-90,pages=[],canvas,ctx,y,page=0;
+  function begin(){
+    canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d');
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#9f4265';ctx.fillRect(margin,54,W-margin*2,5);
+    ctx.font='bold 37px system-ui, sans-serif';ctx.fillStyle='#18243e';ctx.fillText('Praxis · '+title,margin,110);
+    ctx.font='21px system-ui, sans-serif';ctx.fillStyle='#53627a';ctx.fillText('Private medication records · '+new Date().toLocaleDateString('en-GB'),margin,148);
+    y=195;page++
+  }
+  function finish(){
+    ctx.font='18px system-ui, sans-serif';ctx.fillStyle='#53627a';ctx.fillText('Praxis  |  '+page,margin,H-45);
+    var raw=atob(canvas.toDataURL('image/jpeg',.88).split(',')[1]);pages.push(Uint8Array.from(raw,function(c){return c.charCodeAt(0)}))
+  }
+  function wrap(text,max){
+    var out=[],line='';String(text).split(/\r?\n/).forEach(function(part,j){
+      if(j&&line){out.push(line);line=''}
+      part.split(/\s+/).forEach(function(word){
+        if(!word)return;
+        var test=line?line+' '+word:word;
+        if(ctx.measureText(test).width<=max){line=test;return}
+        if(line){out.push(line);line=''}
+        for(var ch of word){if(ctx.measureText(line+ch).width>max&&line){out.push(line);line=''}line+=ch}
+      })
+    });if(line)out.push(line);return out.length?out:['']
+  }
+  begin();
+  lines.forEach(function(item){
+    var strong=!!item.bold,font=(strong?'bold 28px':'23px')+' system-ui, sans-serif';
+    ctx.font=font;var wrapped=wrap(item.text,W-2*margin);
+    wrapped.forEach(function(line){
+      if(y+35>bottom){finish();begin();ctx.font=font}
+      ctx.fillStyle=strong?'#24344e':'#34445a';ctx.fillText(line,margin,y);y+=strong?40:34
+    });y+=item.gap||5
+  });finish();
+  var enc=new TextEncoder(),chunks=[],offsets=[0],size=0;
+  function push(v){var bytes=typeof v==='string'?enc.encode(v):v;chunks.push(bytes);size+=bytes.length}
+  function obj(n,v){offsets[n]=size;push(n+' 0 obj\n');push(v);push('\nendobj\n')}
+  push('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  var kids=pages.map(function(_,i){return (3+i*3)+' 0 R'}).join(' ');
+  obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+kids+'] >>');
+  pages.forEach(function(jpeg,i){
+    var n=3+i*3,stream='q\n595 0 0 842 0 0 cm\n/Im0 Do\nQ\n';
+    obj(n,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 '+(n+1)+' 0 R >> >> /Contents '+(n+2)+' 0 R >>');
+    offsets[n+1]=size;push((n+1)+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');push(jpeg);push('\nendstream\nendobj\n');
+    obj(n+2,'<< /Length '+enc.encode(stream).length+' >>\nstream\n'+stream+'endstream')
+  });
+  var xref=size;push('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+  for(var n=1;n<offsets.length;n++)push(String(offsets[n]).padStart(10,'0')+' 00000 n \n');
+  push('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(chunks,{type:'application/pdf'})
+}
+function medReportLines(history){
+  var lines=[],add=function(t,b,g){lines.push({text:t,bold:b,gap:g})};
+  if(history){
+    var rows=medHistoryRows(medHistoryDays,medHistoryFilter),st=medReportStats(rows);
+    add('Last '+medHistoryDays+' days'+(medHistoryFilter?' · '+(HS.lists.Medicine.find(function(x){return x.id===medHistoryFilter})?.name||''):'') ,true);
+    add(st.taken+' taken of '+st.total+' scheduled · '+st.skipped+' skipped · '+st.missed+' missed · '+st.unlogged+' not logged · '+st.prn+' as needed',false,20);
+    rows.forEach(function(r){add(r.x.name+' · '+medDayText(r.day),true);add(r.scheduled+' · '+medStatusText(r.status)+(r.time?' · '+f12(r.time):'')+(r.amount?' · '+(r.status==='taken'?'':'Planned ')+r.amount:''));if(r.note)add('Notes: '+r.note);add('',false,7)});
+    if(!rows.length)add('No log entries or scheduled doses in this period.')
+  }else{
+    add('Current and past medications',true,10);
+    HS.lists.Medicine.forEach(function(x){
+      var p=x.medPlans?.[x.medPlans.length-1];add(x.name+' · '+medLifeStatus(x),true);
+      add([p?.dose||x.dose||'',medLabelPlan(p)].filter(Boolean).join(' · '));
+      if(p){add('Start: '+p.start+'   End: '+(p.end||'Ongoing'));if(p.kind!=='prn'&&!(p.kind==='interval'&&p.unit==='hours'))p.slots.forEach(function(slot){add(medSlotText(slot)+(slot.amount?' · '+slot.amount:''))})}
+      if(x.medNotes)add('Notes: '+x.medNotes);add('',false,12)
+    });
+    if(!HS.lists.Medicine.length)add('No medicines recorded.')
+  }
+  add('Self-reported records, not a prescription. Verify treatment instructions with your healthcare professional.',false,8);
+  return lines
+}
+function medExportPDF(history){
+  if(privacyHidden||hbad)return;
+  try{
+    var blob=medPDF(history?'Dose history':'Medication list',medReportLines(history)),name='Praxis-'+(history?'Dose-History':'Medication-List')+'-'+dk(new Date())+'.pdf';
+    var file=typeof File==='function'?new File([blob],name,{type:'application/pdf'}):null;
+    function download(){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
+    if(file&&navigator.canShare?.({files:[file]})){navigator.share({files:[file],title:name}).catch(function(e){if(e.name!=='AbortError')download()})}else download()
+  }catch(e){alert('The PDF could not be generated. Your saved records have not changed.')}
+}
+function medLatestLog(x){return x?Object.keys(x.medTaken||{}).concat(Object.keys(x.medLogs||{}),(x.medPRN||[]).map(function(r){return r.day})).sort().pop():null}
 function beginMedDraft(x){
   var p=x&&x.medPlans&&x.medPlans[x.medPlans.length-1];
   medStep=1;
   medDraft={name:x?x.name:'',dose:p?p.dose:(x?[x.dose,x.frequency].filter(Boolean).join(' · '):''),
     kind:p?(p.kind==='weekdays'&&p.days.length===1&&p.slots.length===1?'weekly':p.kind):(x?'legacy':''),
     days:p?p.days.slice():[],weeklyDay:p&&p.days.length===1?p.days[0]:null,monthDay:p&&p.monthDay||null,start:p?p.start:dk(new Date()),end:p?p.end:'',
-    slots:p?p.slots.map(function(s){return Object.assign({},s)}):[{when:x&&x.time?'exact':'any',time:x&&x.time||''}],calendarReminder:x?.calendarReminder||'',calendarTimes:(x?.calendarTimes||[]).slice()}
+    slots:p?p.slots.map(function(s){return Object.assign({},s)}):[{when:x&&x.time?'exact':'any',time:x&&x.time||''}],calendarReminder:x?.calendarReminder||'',calendarTimes:(x?.calendarTimes||[]).slice(),notes:x?.medNotes??x?.body??'',unit:p?.unit||'days',every:p?.every||2,anchor:p?.anchor||''}
 }
 function medOptions(values,chosen){
   return Object.keys(values).map(function(v){return '<option value="'+esc(v)+'"'+(v===chosen?' selected':'')+'>'+esc(values[v])+'</option>'}).join('')
@@ -1486,13 +1796,15 @@ var MED_CHOICES={
   weekly:['Once a week','One dose on a fixed weekday.'],
   weekdays:['Specific weekdays','Select the days and set the doses for each of those days.'],
   monthly:['Once a month','One dose on the same calendar date each month.'],
+  interval:['Custom interval','Every X hours, days or weeks.'],
+  prn:['As needed','Log when taken, without scheduled reminders.'],
   legacy:['Keep without a schedule','Keep the existing entry and check as they are.']
 };
 function medEditor(){
-  var x=medDraft,first=medStep===1,review=medStep===3,legacy=x.kind==='legacy',single=x.kind==='weekly'||x.kind==='monthly';
-  var old=HS.lists.Medicine.find(function(r){return r.id===editListId}),last=Object.keys(old&&old.medTaken||{}).sort().pop();
+  var x=medDraft,first=medStep===1,review=medStep===3,legacy=x.kind==='legacy',hourly=x.kind==='interval'&&x.unit==='hours',prn=x.kind==='prn',single=x.kind==='weekly'||x.kind==='monthly'||hourly||prn;
+  var old=HS.lists.Medicine.find(function(r){return r.id===editListId}),last=medLatestLog(old);
   var editNote=last&&last>=dk(new Date())?' Schedule changes apply from '+medDayText(dk(addD(pd(last),1)))+' to keep logged doses intact.':'';
-  var kinds=['daily','weekly','weekdays','monthly'];
+  var kinds=['daily','weekly','weekdays','monthly','interval','prn'];
   if(old&&!old.medPlans)kinds.push('legacy');
   var choices=kinds.map(function(k,i){
     var entry=MED_CHOICES[k];
@@ -1507,10 +1819,11 @@ function medEditor(){
   var count=!single?'<label for="med-count">Doses per scheduled day</label><select id="med-count">'+Array.from({length:12},function(_,i){return '<option'+(i+1===x.slots.length?' selected':'')+'>'+(i+1)+'</option>'}).join('')+'</select>':'';
   var selection=first?'<label for="gn">Medication name</label><input id="gn" maxlength="80" required value="'+esc(x.name)+'">'+
     '<label for="gq">'+(legacy?'Existing dose / frequency':'Amount per dose')+'</label><input id="gq" maxlength="160" placeholder="'+(legacy?'':'As prescribed')+'" value="'+esc(x.dose)+'">'+
-    '<h3 class="med-field-caption">How often?</h3><p class="hp med-choice-help">Choose the schedule you were given.</p><div class="med-choices" role="group" aria-label="How often?">'+choices+'</div>':'';
-  var settings=medStep!==2?'':legacy?'<p class="hp">This entry has no scheduled doses. Its existing check will be kept.</p>':'<p class="hp med-summary">'+esc(medDraftSummary(x))+'</p>'+weekdays+monthly+count+
-    (single?x.slots.slice(0,1):x.slots).map(function(slot,i){return '<div class="med-slot"><label for="med-when-'+i+'">Dose '+(i+1)+' timing</label><select id="med-when-'+i+'" data-med-slot="'+i+'">'+medOptions(MED_TIMES,slot.when)+'</select>'+
-      (slot.when==='exact'?'<label for="med-time-'+i+'">Time for dose '+(i+1)+'</label><input type="time" id="med-time-'+i+'" value="'+esc(slot.time)+'" required>':'')+'</div>'}).join('')+
+    '<label for="med-notes">Notes</label><textarea id="med-notes" rows="2" maxlength="2000">'+esc(x.notes)+'</textarea><h3 class="med-field-caption">How often?</h3><p class="hp med-choice-help">Choose the schedule you were given.</p><div class="med-choices" role="group" aria-label="How often?">'+choices+'</div>':'';
+  var settings=medStep!==2?'':legacy?'<p class="hp">This entry has no scheduled doses. Its existing check will be kept.</p>':'<p class="hp med-summary">'+esc(medDraftSummary(x))+'</p>'+weekdays+monthly+(x.kind==='interval'?'<label for="med-every">Every</label><input id="med-every" type="number" min="1" max="'+(hourly?24:99)+'" value="'+esc(x.every)+'"><label for="med-unit">Interval unit</label><select id="med-unit">'+medOptions({hours:'Hours',days:'Days',weeks:'Weeks'},x.unit)+'</select>':'')+(hourly?'<label for="med-anchor">First dose time</label><input type="time" id="med-anchor" value="'+esc(x.anchor)+'"><p class="hp">Fixed local-clock intervals continue through midnight. They do not change based on when you log a dose.</p>':prn?'':count)+
+    (hourly||prn?[]:single?x.slots.slice(0,1):x.slots).map(function(slot,i){return '<div class="med-slot"><label for="med-when-'+i+'">Dose '+(i+1)+' timing</label><select id="med-when-'+i+'" data-med-slot="'+i+'">'+medOptions(MED_TIMES,slot.when)+'</select>'+
+      (slot.when==='exact'?'<label for="med-time-'+i+'">Time for dose '+(i+1)+'</label><input type="time" id="med-time-'+i+'" value="'+esc(slot.time)+'" required>':'')+
+      (!single&&x.slots.length>1?'<label for="med-amount-'+i+'">Amount for dose '+(i+1)+'</label><input id="med-amount-'+i+'" maxlength="160" placeholder="'+esc(x.dose||'Use amount per dose')+'" value="'+esc(slot.amount||'')+'">':'')+'</div>'}).join('')+
     '<div class="med-dates"><div><label for="med-start">Start date</label><input type="date" id="med-start" value="'+esc(x.start)+'" required></div><div><label for="med-end">End date</label><input type="date" id="med-end" value="'+esc(x.end)+'"></div></div>'+
     calMedFields(x)+'<p class="hp">'+esc(editNote)+'</p>';
   var title=editListId?'Edit medicine':'New medicine',subtitle=first?'Choose a schedule':review?'Review your medicine':'Schedule details';
@@ -1521,17 +1834,17 @@ function medEditor(){
     '<button type="submit" class="add" data-a="ga" data-i="Medicine">'+(review?(editListId?'Save changes':'Save medicine'):'Continue →')+'</button></div></form></div>'
 }
 function medReview(x,old,editNote){
-  var legacy=x.kind==='legacy',single=x.kind==='weekly'||x.kind==='monthly';
-  var details=rvr('Name',x.name.trim())+rvr(legacy?'Dose / frequency':'Amount per dose',x.dose.trim()||'Not entered');
+  var legacy=x.kind==='legacy',hourly=x.kind==='interval'&&x.unit==='hours',prn=x.kind==='prn',single=x.kind==='weekly'||x.kind==='monthly'||hourly||prn;
+  var details=rvr('Name',x.name.trim())+rvr(legacy?'Dose / frequency':'Amount per dose',x.dose.trim()||'Not entered')+(x.notes.trim()?rvr('Notes',x.notes.trim()):'');
   var schedule=rvr('Frequency',legacy?'No schedule':medDraftSummary(x));
   if(legacy)schedule+=rvr('Existing time',old&&old.time?f12(old.time):'Not set');
   else{
     var fmt=function(d){return pd(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
-    schedule+=(single?x.slots.slice(0,1):x.slots).map(function(slot,i){return rvr('Dose '+(i+1)+' timing',medSlotText(slot))}).join('')+
+    schedule+=(hourly?rvr('First dose time',f12(x.anchor)):prn?rvr('Dose timing','As needed'):(single?x.slots.slice(0,1):x.slots).map(function(slot,i){return rvr('Dose '+(i+1)+' timing',medSlotText(slot)+(slot.amount?' · '+slot.amount:''))}).join(''))+
       rvr('Start date',fmt(x.start))+rvr('End date',x.end?fmt(x.end):'No end date');
     if(x.kind==='monthly'&&x.monthDay>28)schedule+='<p class="hp">Months without day '+x.monthDay+' won’t have a scheduled dose.</p>';
     schedule+=rvr('Reminder',x.calendarReminder||'No reminder set');
-    if(x.calendarReminder)schedule+=(single?x.slots.slice(0,1):x.slots).map(function(s,i){return rvr('Calendar alert '+(i+1),f12(s.when==='exact'?s.time:x.calendarTimes[i]))}).join('');
+    if(x.calendarReminder&&!hourly&&!prn)schedule+=(single?x.slots.slice(0,1):x.slots).map(function(s,i){return rvr('Calendar alert '+(i+1),f12(s.when==='exact'?s.time:x.calendarTimes[i]))}).join('');
     if(editNote)schedule+='<p class="hp">'+esc(editNote.trim())+'</p>';
   }
   return '<div class="med-review">'+medReviewCard('Medicine details',1,details)+medReviewCard('Schedule',2,schedule)+'</div>'
@@ -1541,6 +1854,8 @@ function medReviewCard(title,step,rows){
 }
 function openMedStep(step){medStep=step;renderAtTop();focusListScreen('list-editor-title')}
 function medDraftSummary(x){
+  if(x.kind==='prn')return 'As needed';
+  if(x.kind==='interval')return 'Every '+x.every+' '+x.unit+(x.unit==='hours'?' · '+(x.anchor?f12(x.anchor):'Choose first time'):' · '+x.slots.length+' dose(s) per scheduled day');
   if(x.kind==='monthly')return x.monthDay?'Once a month · Day '+x.monthDay:'Once a month';
   if(x.kind==='weekly')return x.weeklyDay===null?'Once a week':'Once a week · '+MED_DAYS[x.weeklyDay];
   if(x.kind==='weekdays'&&!x.days.length)return 'Specific weekdays';
@@ -1557,15 +1872,16 @@ function selectMedKind(kind){
     if(medDraft.kind==='legacy'&&kind!=='legacy'&&medDraft.dose===combined)medDraft.dose=old.dose||'';
     else if(kind==='legacy'&&medDraft.dose===(old.dose||''))medDraft.dose=combined
   }
-  medDraft.kind=kind;redrawMed('med-choice-'+kind)
+  medDraft.kind=kind;if(kind==='prn')medDraft.calendarReminder='';redrawMed('med-choice-'+kind)
 }
 function syncMedDraft(){
   var get=function(id){return document.getElementById(id)};
-  if(medStep===1){medDraft.name=get('gn').value;medDraft.dose=get('gq').value}
+  if(medStep===1){medDraft.name=get('gn').value;medDraft.dose=get('gq').value;medDraft.notes=get('med-notes').value}
   else if(medStep===2&&medDraft.kind!=='legacy'){
     var month=get('med-month-day');if(month)medDraft.monthDay=Number(month.value)||null;
+    var every=get('med-every'),unit=get('med-unit'),anchor=get('med-anchor');if(every)medDraft.every=Number(every.value);if(unit)medDraft.unit=unit.value;if(anchor)medDraft.anchor=anchor.value;
     medDraft.start=get('med-start').value;medDraft.end=get('med-end').value;
-    medDraft.slots.forEach(function(s,i){var t=get('med-time-'+i);if(t)s.time=t.value});
+    medDraft.slots.forEach(function(s,i){var t=get('med-time-'+i),a=get('med-amount-'+i);if(t)s.time=t.value;if(a)s.amount=a.value});
     var al=get('med-cal-alert');if(al)medDraft.calendarReminder=al.value;
     medDraft.calendarTimes=medDraft.slots.map(function(s,i){var t=get('med-cal-time-'+i);return t?t.value:medDraft.calendarTimes[i]||''})
   }
@@ -1581,6 +1897,7 @@ function medSubmit(){
   if(medStep===1){openMedStep(2);return}
   if(medStep===2&&x.kind==='legacy'){openMedStep(3);return}
   var item=Object.assign({id:uid(),done:false},old,{name:x.name.trim()});
+  if(x.notes.trim()!==(old?.medNotes??old?.body??'')||old?.medNotes!==undefined)item.medNotes=x.notes.trim();
   if(x.kind==='legacy'){
     if(x.dose.trim()!==[item.dose,item.frequency].filter(Boolean).join(' · ')){
       item.dose=x.dose.trim();delete item.frequency
@@ -1589,10 +1906,13 @@ function medSubmit(){
     if(x.kind==='weekdays'&&!x.days.length){listEditorError('Choose at least one weekday.');return}
     if(x.kind==='weekly'&&x.weeklyDay===null){listEditorError('Choose the weekday.');return}
     if(x.kind==='monthly'&&!x.monthDay){listEditorError('Choose the day of the month.');focusListScreen('med-month-day');return}
-    var slots=x.kind==='weekly'||x.kind==='monthly'?x.slots.slice(0,1):x.slots;
+    var hourly=x.kind==='interval'&&x.unit==='hours',prn=x.kind==='prn',single=['weekly','monthly'].includes(x.kind)||hourly||prn;
+    var slots=hourly||prn?[{when:'any',time:''}]:single?x.slots.slice(0,1):x.slots;
+    if(x.kind==='interval'&&(!Number.isInteger(x.every)||x.every<1||x.every>(hourly?24:99))){listEditorError('Enter a valid interval.');return}
+    if(hourly&&!calTime(x.anchor)){listEditorError('Choose the first dose time.');return}
     if(!validDay(x.start)||(x.end&&(!validDay(x.end)||x.end<x.start))){listEditorError('End date cannot be before the start date.');return}
     if(slots.some(function(s){return s.when==='exact'&&!s.time})){listEditorError('Enter a time for every dose set to Specific time.');return}
-    if(x.calendarReminder&&!demoMode){
+    if(x.calendarReminder&&!demoMode&&!hourly&&!prn){
       var rt=slots.map(function(s,i){return s.when==='exact'?s.time:x.calendarTimes[i]||''});
       if(rt.some(function(t){return !calTime(t)})){listEditorError('Set an exact reminder time for each dose.');return}
       if(new Set(rt).size!==rt.length){listEditorError('Choose different reminder times for each dose.');return}
@@ -1601,26 +1921,27 @@ function medSubmit(){
     var now=dk(new Date()),plans=item.medPlans||[],prev=plans[plans.length-1];
     var plan={effective:now,start:x.start,end:x.end,kind:x.kind==='weekly'?'weekdays':x.kind,
       days:x.kind==='weekly'?[x.weeklyDay]:x.kind==='weekdays'?x.days.slice().sort():[],
-      dose:x.dose.trim(),slots:slots.map(function(s){return {when:s.when,time:s.when==='exact'?s.time:''}})};
+      dose:x.dose.trim(),slots:slots.map(function(s){var out={when:s.when,time:s.when==='exact'?s.time:''};if(s.amount&&s.amount.trim())out.amount=s.amount.trim();return out})};
+    if(x.kind==='interval'){plan.every=x.every;plan.unit=x.unit;if(hourly)plan.anchor=x.anchor}
     if(x.kind==='monthly')plan.monthDay=x.monthDay;
     if(!prev)plan.effective=x.start<now?x.start:now;
-    var latestLog=Object.keys(item.medTaken||{}).sort().pop();
+    var latestLog=medLatestLog(item);
     if(prev&&latestLog&&latestLog>=now)plan.effective=dk(addD(pd(latestLog),1));
     if(!prev||JSON.stringify(Object.assign({},plan,{effective:prev.effective}))!==JSON.stringify(prev)){
       item.medPlans=plans.filter(function(p){return p.effective<plan.effective}).concat(plan)
     }
   }
-  if(x.kind!=='legacy'&&x.calendarReminder){item.calendarReminder=x.calendarReminder;item.calendarTimes=x.calendarTimes.slice(0,['weekly','monthly'].includes(x.kind)?1:x.slots.length)}else{delete item.calendarReminder;delete item.calendarTimes}
+  if(x.kind!=='legacy'&&x.kind!=='prn'&&x.calendarReminder){item.calendarReminder=x.calendarReminder;item.calendarTimes=x.calendarTimes.slice(0,['weekly','monthly'].includes(x.kind)||(x.kind==='interval'&&x.unit==='hours')?1:x.slots.length)}else{delete item.calendarReminder;delete item.calendarTimes}
   var job;
   try{job=calStage('Medicine',old,item,!!item.calendarReminder)}catch(e){listEditorError(e.message);return}
   var lists=Object.assign({},HS.lists,{Medicine:old?L.map(function(r){return r.id===item.id?item:r}):L.concat(item)});
   if(!writeState(Object.assign({},HS,{lists:lists}),false)){listEditorError(storageIssue);return}
-  editListId=null;listEditorOpen=false;medDraft=null;medLogMessage='';renderAtTop();focusSectionAdd();if(job)calAdvance(job)
+  editListId=null;listEditorOpen=false;medDraft=null;medLogMessage='';if(job)medScreen='today';renderAtTop();focusSectionAdd();if(job)calAdvance(job)
 }
 document.addEventListener('change',function(e){
   if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
   var t=e.target,id=t.id;
-  if(id==='med-cal-alert'){syncMedDraft();redrawMed(id)}
+  if(id==='med-cal-alert'||id==='med-unit'){syncMedDraft();redrawMed(id)}
   else if(id==='med-month-day'){syncMedDraft();document.querySelector('.med-summary').textContent=medDraftSummary(medDraft)}
   else if(id==='med-count'){
     syncMedDraft();

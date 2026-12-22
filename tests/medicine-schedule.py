@@ -68,7 +68,7 @@ with sync_playwright() as p:
     q.set_viewport_size({'width':320,'height':840})
     add('Weekly fixture')
     q.locator('#gq').fill('Recorded amount')
-    expect(q.locator('.med-choice')).to_have_count(4)
+    expect(q.locator('.med-choice')).to_have_count(6)
     expect(q.locator('#med-count')).to_have_count(0)
     expect(q.locator('#med-when-0')).to_have_count(0)
     expect(q.locator('.med-weekdays')).to_have_count(0)

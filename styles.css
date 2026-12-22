@@ -1114,3 +1114,33 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .calendar-reminder-panel .calendar-transfer .calendar-primary{background:var(--c,#5684bd);color:#12213d;font-weight:700}
 .calendar-reminder-panel .calendar-retry{display:block;margin:9px auto 0;min-height:32px;font-size:13px}
 .calendar-reminder-panel summary{cursor:pointer;font-weight:700}
+
+/* Medicine: keep today's layout and section palette, with separate records. */
+.med-history-button{width:100%;margin:9px 0 0;min-height:42px;border-radius:12px;font-weight:650}
+.med-log-link{border:0;background:transparent;color:var(--section-dark,var(--cd));font-size:12px;font-weight:650;padding:7px 4px;min-height:30px;white-space:nowrap}
+.med-action{border-radius:10px;min-height:36px;padding:7px 10px;font-size:13px;font-weight:600;white-space:normal}
+.med-history-row .med-action,.med-prn .med-action{flex:0 0 auto;max-width:35%}
+.med-history-row .hm,.med-prn .hm{min-width:0;overflow-wrap:anywhere}
+.med-prn .med-log-link{display:block;text-align:left;white-space:normal}
+.med-history-row .hm span{white-space:normal;overflow-wrap:anywhere}
+.med-tabs,.med-report-buttons,.med-record-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.med-tabs .bk,.med-report-buttons .bk{flex:1 1 120px;min-height:40px;border-radius:12px;min-width:0}
+.med-tabs [aria-pressed=true]{background:var(--section-line);border-color:var(--section-edge);font-weight:700}
+.med-record-actions .bk{flex:1 1 85px}
+.med-back{min-height:36px;padding:7px 12px;border-radius:10px}
+.med-note{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:#40506b}
+.med-adherence{font-size:30px;color:var(--section-dark)}
+.med-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 0}
+.med-stat-grid div{padding:8px 3px;background:var(--section-row,#fff);border-radius:8px;text-align:center}
+.med-stat-grid b,.med-stat-grid span{display:block}
+.med-stat-grid span{font-size:10px;overflow-wrap:anywhere}
+.med-history-page .wc select,.med-log-page .wc select,.med-log-page .wc input,.med-log-page .wc textarea,.med-editor #med-notes,.med-editor #med-every{box-sizing:border-box;width:100%;min-width:0;max-width:100%;border-left-color:var(--section-edge)}
+.med-log-page textarea,.med-editor #med-notes{resize:vertical}
+[data-section=Medicine] .gr[data-state=not-taken]{background:#fff4ed;border-left-color:#e0a079}
+@media(max-width:360px){.med-log-link{font-size:11px;padding-inline:2px}.med-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#app > .med-history-page .wc label,#app > .med-log-page .wc label{display:block;margin:10px 0 5px;color:#223951;font-size:14px;font-weight:650}
+#app > .med-history-page .wc label:first-child,#app > .med-log-page .wc label:first-child{margin-top:0}
+#app > .med-history-page .wc select,#app > .med-log-page .wc select,#app > .med-log-page .wc input{display:block;min-height:44px;background:#fff;box-shadow:none;border-left-color:var(--section-edge)}
+#app > .med-log-page .wc textarea{background:#fff;min-height:80px;box-shadow:none;border-left-color:var(--section-edge)}
+#app > .med-log-page :is(input[type="date"],input[type="time"]){appearance:none}
