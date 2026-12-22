@@ -1153,3 +1153,67 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .med-log-page .list-editor-actions .bk{border:1px solid var(--ln);background:#f8faff;color:#223951;box-shadow:none}
 
 .med-next-day{font-size:25px;font-weight:650;min-width:32px;min-height:36px;color:var(--section-dark)}
+
+/* To-do extensions, confined to the To-do section/editor. */
+#app .todo-filters { margin:12px 0; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:8px; }
+#app .todo-filters :is(input,select) { width:100%; min-width:0; box-sizing:border-box; border:1px solid var(--ln); border-left:2px solid var(--section-accent); border-radius:12px; padding:10px 8px; background:#fff; color:var(--tx); font:inherit; }
+#app .todo-filters :is(input,select):focus { outline:1px solid var(--section-accent); }
+#app .todo-row .todo-priority { font-weight:600; color:var(--section-accent); }
+#app .todo-row .todo-priority[data-priority="high"] {color:#a12e4b}
+#app .todo-row .todo-checklist { margin:5px 0; color:var(--cd); font-size:13px; }
+#app .todo-row .todo-checklist summary { cursor:pointer; font-weight:600; }
+#app .todo-row .todo-checklist label { display:flex; align-items:flex-start; gap:6px; margin:5px 0; overflow-wrap:anywhere; }
+#app .todo-row .todo-checklist input { accent-color:var(--section-accent); flex:none; margin:1px 0; }
+#app .todo-editor #todo-repeat-fields[hidden] {display:none!important}
+
+/* Event-specific recurrence and agenda controls. */
+.event-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}
+.event-filters input,.event-filters select{width:100%;min-width:0;padding:9px;border:1px solid var(--c);border-radius:9px;background:#fff;color:inherit;font:inherit;font-size:.85em}
+.event-occurrence-actions{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px}
+.event-occurrence-actions button{border:0;background:transparent;color:var(--cd);font:inherit;font-size:.78em;text-decoration:underline;padding:3px 0}
+.event-weekdays{display:flex;flex-wrap:wrap;gap:5px}
+.event-weekdays label{display:flex;align-items:center;gap:2px;font-size:.85em}
+.event-weekdays input[type=checkbox]{width:auto;min-height:0;margin:0;padding:0}
+.event-recurrence[hidden]{display:none}
+
+/* Shopping tools stay within Groceries and use its section accent. */
+#app > [data-section="Groceries"] .purchase-tools{padding:12px;margin:12px 0}
+#app > [data-section="Groceries"] .purchase-inline{display:flex;gap:7px;align-items:center;margin:0}
+#app > [data-section="Groceries"] .purchase-inline > input{flex:1;min-width:0;width:0}
+#app > [data-section="Groceries"] .purchase-inline > select{max-width:49%;min-width:0}
+#app > [data-section="Groceries"] .purchase-tools :is(input,select,textarea){box-sizing:border-box;min-height:42px;max-width:100%;border-left-color:var(--section-edge)}
+#app > [data-section="Groceries"] .purchase-tools :is(input,textarea):focus-visible{outline:2px solid var(--section-accent);outline-offset:1px}
+#app > [data-section="Groceries"] .purchase-tools details{margin:9px 0;font-size:14px}
+#app > [data-section="Groceries"] .purchase-tools summary{cursor:pointer;padding:5px 0;font-weight:650;color:var(--section-accent)}
+#app > [data-section="Groceries"] .purchase-tools details form{margin-top:8px}
+#app > [data-section="Groceries"] .purchase-tools textarea{width:100%;display:block;margin:5px 0}
+#app > [data-section="Groceries"] .purchase-button,#app > [data-section="Groceries"] .purchase-suggestion,#app > [data-section="Groceries"] .purchase-again{color:var(--section-accent);background:#f8faff;border:1px solid var(--section-edge);border-radius:9px;padding:6px 8px;min-height:34px;font:inherit;font-size:13px;font-weight:600;flex:none}
+#app > [data-section="Groceries"] .purchase-inline .purchase-button{min-height:42px}
+#app > [data-section="Groceries"] .purchase-custom{display:flex;gap:5px;align-items:center;margin-top:7px}
+#app > [data-section="Groceries"] .purchase-custom > span{flex:1;min-width:0;overflow-wrap:anywhere}
+#app > [data-section="Groceries"] #purchase-suggestions{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:7px}
+#app > [data-section="Groceries"] .purchase-caption{font-size:12px;color:#475d79}
+#app > [data-section="Groceries"] .purchase-message{font-size:13px;margin:4px 0 0;color:var(--section-accent)}
+#app > [data-section="Groceries"] .purchase-message:empty{display:none}
+#app > [data-section="Groceries"] .purchase-again{font-size:11px;padding:4px;white-space:normal;max-width:48px}
+
+/* Guided tour: a quiet, section-tinted card and a non-interactive spotlight. */
+.praxis-tour{position:fixed;inset:0;z-index:9999;isolation:isolate;overflow:hidden;overscroll-behavior:contain;touch-action:manipulation}
+.praxis-tour.tour-no-target{background:rgba(15,30,51,.76)}
+.tour-spotlight{position:fixed;border:2px solid var(--tour-accent,#80a9d8);border-radius:21px;box-shadow:0 0 0 200vmax rgba(15,30,51,.76);pointer-events:none}
+.tour-card{position:fixed;z-index:1;left:50%;transform:translateX(-50%);width:min(88vw,410px);max-height:calc(100dvh - 64px);overflow:auto;box-sizing:border-box;padding:23px 20px 16px;border:1px solid var(--tour-accent,#90b5df);border-top:3px solid var(--tour-accent,#90b5df);border-radius:22px;background:linear-gradient(150deg,#fff,#edf5fc);box-shadow:0 15px 44px rgba(16,31,55,.28);color:#172949;text-align:center;pointer-events:auto}
+.tour-kicker{font-size:11px;font-weight:700;letter-spacing:1.3px;color:#4e6886;margin:0 0 10px}
+.tour-card h2{font-size:clamp(22px,5.6vw,28px);margin:0 0 10px;line-height:1.2;font-weight:750}
+.tour-card h2:focus{outline:none}
+.tour-card #praxis-tour-description{font-size:16px;line-height:1.5;color:#455b76;margin:0 0 18px}
+.tour-dots{display:flex;justify-content:center;align-items:center;gap:6px;margin:12px auto 18px}
+.tour-dots span{width:7px;height:7px;border-radius:8px;background:#a8b9cd}
+.tour-dots span.active{width:20px;background:var(--tour-accent,#729ccc)}
+.tour-actions{display:flex;gap:8px;align-items:stretch}
+.tour-actions button{border:0;border-radius:13px;min-height:44px;font:inherit;font-size:15px;font-weight:700;padding:10px 16px;cursor:pointer}
+.tour-actions .tour-back{background:#f4f7fc;border:1px solid #d1deed;color:#27445f}
+.tour-actions .tour-next{background:#234765;color:#fff;flex:1}
+.tour-skip{display:block;margin:8px auto 0;border:0;background:transparent;font:inherit;font-size:13px;font-weight:650;min-height:38px;color:#45627f;cursor:pointer}
+.tour-card button:focus-visible{outline:2px solid var(--tour-accent,#729ccc);outline-offset:2px}
+@supports not (height:100dvh){.tour-card{max-height:calc(100vh - 64px)}}
+@media(max-width:360px){.tour-card{width:90vw;padding:18px 15px 12px}.tour-card #praxis-tour-description{font-size:14px}.tour-dots{gap:5px}}

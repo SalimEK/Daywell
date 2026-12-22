@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8'),memory=new Map();
+function open(){const c={console,TextEncoder,URL,URLSearchParams,Response,window:{scrollTo(){}},document:{addEventListener(){},getElementById:id=>id==='app'?{insertAdjacentHTML(){}}:null,querySelectorAll:()=>[]},navigator:{},localStorage:{getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}};vm.runInNewContext(source,c);return c}
+const c=open(),day='2026-12-22';
+const arr=x=>JSON.parse(JSON.stringify(x));
+const x=c.HS;
+x.lists['To-do']=[{id:'t',name:'Recurring fixture',date:day,done:false,taskPriority:'high',taskCategory:'Home',taskRepeat:{unit:'weeks',every:2,until:'2027-12-31'},taskChecklist:[{id:'step',name:'Check'}],taskCompletions:{[day]:day},taskChecks:{[day]:['step']}}];
+x.lists.Events=[{id:'e',name:'Recurring fixture event',date:day,time:'20:00',body:'',eventOptions:{location:'',category:'Personal',repeat:'weekly',interval:2,until:'',end:'00:30',endDate:'2026-12-23',exceptions:{'2027-01-05':{cancelled:true}}}}];
+x.lists.Groceries=[{id:'g',name:'Purchase fixture',purchaseType:'Garden',quantity:'2',purchaseStore:'Store',body:'Notes',done:true,purchasedAt:'2026-12-22T10:00:00Z'}];x.purchaseCustomTypes=['Garden'];
+x.lists.Medicine=[{id:'m',name:'Legacy fixture',dose:'As entered',done:false}];x.lists.Notes=[{id:'n',name:'Old note',body:'Preserve me',done:false}];
+x.calendarLinks=[{section:'Events',id:'e',name:x.lists.Events[0].name,copies:c.calEventSchedule(x.lists.Events[0]),pending:[],target:c.calEventSchedule(x.lists.Events[0]),removing:false,opened:false}];
+assert(c.hsave());const original=arr(c.HS);
+const reopened=open();assert(!reopened.hbad);assert.deepEqual(arr(reopened.HS),original);
+const backup={app:'Daywell',schemaVersion:4,data:original};assert.deepEqual(arr(reopened.prepareBackup(backup)),original);
+assert.equal(reopened.todoGroups(day).completed[0].record.id,'t');assert.equal(reopened.eventNext(reopened.HS.lists.Events[0],day).date,'2027-01-19');
+assert.equal(reopened.purchaseType(reopened.HS.lists.Groceries[0]),'Garden');
+assert.equal(reopened.HS.lists.Medicine[0].dose,'As entered');
+assert.equal(reopened.HS.lists.Notes[0].body,'Preserve me');
+console.log('PASS: combined upgraded records, old Medicine and Notes, Calendar exceptions, backup validation and reload preservation.');

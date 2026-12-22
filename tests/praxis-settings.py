@@ -31,7 +31,7 @@ with sync_playwright() as play:
         context.add_init_script("""Object.defineProperty(navigator, "storage", {value:{persisted:async()=>false,persist:async()=>false}}); Object.defineProperty(navigator,"standalone",{value:false})""")
         context.add_init_script("""localStorage.setItem('daywell_v4_backup_copy-pending',new Date().toISOString())""")
         page = context.new_page()
-        page.goto(url,wait_until='domcontentloaded')
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='domcontentloaded')
         page.get_by_role('button',name='Settings',exact=True).click()
         page.get_by_role('heading',name='Backup & restore').wait_for()
         title = page.get_by_role('heading', name='Settings', exact=True)

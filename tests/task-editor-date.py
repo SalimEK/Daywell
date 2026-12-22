@@ -19,7 +19,7 @@ with sync_playwright() as play:
         device = dict(play.devices['iPhone 15 Pro Max'], viewport={'width': width, 'height': 860})
         with browser.new_context(**device, locale='en-GB', timezone_id='Asia/Beirut') as ctx:
             page = ctx.new_page()
-            page.goto(url)
+            page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
             for section in ('To-do', 'Events'):
                 page.locator(f'.hd[data-go="{section}"]').click()
                 page.locator('[data-a=gnew]').click()

@@ -15,7 +15,7 @@ with sync_playwright() as p:
     for width in (320, 375, 430):
         context = browser.new_context(**{**p.devices['iPhone 15 Pro Max'], 'viewport': {'width':width,'height':932}})
         page = context.new_page()
-        page.goto(url)
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
         page.evaluate("""() => {
             ['To-do','Events','Medicine','Groceries','Notes'].forEach((k, j) => {
                 HS.lists[k] = Array.from({length:5}, (_, i) => ({id:'fixture-'+j+'-'+i, name:k+' example '+i, date:'',time:k==='Events'&&i>0?'10:00':'',dose:'QA dose'}))

@@ -13,7 +13,7 @@ with sync_playwright() as p:
     context=browser.new_context(**dict(p.devices['iPhone 15 Pro Max'],viewport={'width':430,'height':932}))
     page=context.new_page()
     inspect=browser.new_page()
-    page.goto(url,wait_until='load')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='load')
     expect(page.locator('.home-wordmark')).to_be_visible()
     assert page.evaluate("""() => {
       const css = [...document.styleSheets].find(s => s.href?.includes('styles.css'));

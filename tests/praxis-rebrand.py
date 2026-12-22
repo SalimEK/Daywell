@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as play:
     browser = play.webkit.launch()
     context = browser.new_context(**play.devices['iPhone 15 Pro Max'])
     page = context.new_page()
-    page.goto(url)
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
     page.reload(wait_until='domcontentloaded')
     page.wait_for_function('navigator.serviceWorker.controller && window.__daywellStarted')
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as play:
     page.close()
 
     page = context.new_page()
-    page.goto(url)
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
     page.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
     page.get_by_role('heading', name='Praxis', exact=True).wait_for()
     assert page.url == url

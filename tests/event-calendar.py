@@ -16,7 +16,7 @@ with sync_playwright() as p:
     for width in (320,430):
         ctx=b.new_context(**dict(p.devices['iPhone 15 Pro Max'],viewport={'width':width,'height':920}),accept_downloads=True)
         page=ctx.new_page()
-        page.goto(url,wait_until='load')
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='load')
         page.wait_for_function('window.__praxisStarted')
         page.evaluate('navigator.serviceWorker.ready.then(()=>true)')
         page.reload(wait_until='domcontentloaded')
@@ -39,7 +39,7 @@ with sync_playwright() as p:
         page.locator('#event-repeat').select_option('weekly')
         page.locator('#event-until').fill('2027-02-10')
         other=ctx.new_page()
-        other.goto(url,wait_until='domcontentloaded')
+        other.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");other.goto(url,wait_until='domcontentloaded')
         other.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
         page.get_by_role('button',name='Save & Add to Calendar').click(no_wait_after=True)
         other.wait_for_function("caches.open('praxis-calendar-local-v1').then(c=>c.keys()).then(k=>k.length===1)")
@@ -55,7 +55,7 @@ with sync_playwright() as p:
         assert not any('praxis-calendar-' in h for h in hits)
         assert other.evaluate("""async()=>{const path=new URL('./praxis-calendar-00000000-0000-0000-0000-000000000000.ics',location.href);return (await fetch(path)).status}""")==404
         assert not any('praxis-calendar-' in h for h in hits)
-        other.goto(url+'?demo=1',wait_until='domcontentloaded')
+        other.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");other.goto(url+'?demo=1',wait_until='domcontentloaded')
         other.wait_for_function('window.__praxisStarted')
         other.locator('.hd[data-go=Events]').click()
         other.locator('[data-a=gnew]').click()

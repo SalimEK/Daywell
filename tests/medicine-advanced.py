@@ -14,7 +14,7 @@ with sync_playwright() as p:
         q.on('pageerror',lambda e:errors.append(str(e)))
         q.on('dialog',lambda d:d.accept())
         q.clock.install(time='2026-12-22T12:00:00Z')
-        q.goto(url);q.wait_for_function('window.__praxisStarted')
+        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url);q.wait_for_function('window.__praxisStarted')
         q.evaluate('navigator.serviceWorker.ready.then(()=>true)')
         q.reload();q.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
         def click(name):q.get_by_role('button',name=name,exact=True).click()

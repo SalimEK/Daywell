@@ -17,7 +17,7 @@ with sync_playwright() as p:
     ctx = browser.new_context(**device, timezone_id='Asia/Beirut')
     page = ctx.new_page()
     page.clock.install(time='2026-12-21T09:00:00Z')
-    page.goto(url)
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
     page.locator('.hd[data-go="Events"]').click()
 
     def open_new():

@@ -8,10 +8,11 @@ var SEC={
 };
 var PURCHASE_TYPES=['Supermarket','Pharmacy','Pet Stores','Household & Hardware','Personal Care & Beauty','Clothing & Accessories','Electronics','Books & Stationery','Other'];
 function sectionTitle(k){return k==='Groceries'?'Groceries/Other Purchases':k}
-function purchaseType(x){return PURCHASE_TYPES.includes(x.purchaseType)?x.purchaseType:'Other'}
+function purchaseTypes(){return PURCHASE_TYPES.slice(0,-1).concat(HS?.purchaseCustomTypes||[],['Other'])}
+function purchaseType(x){return purchaseTypes().includes(x.purchaseType)?x.purchaseType:'Other'}
 function purchaseTypeFields(x,editing){
   var value=editing?purchaseType(x):PURCHASE_TYPES[0];
-  return '<label for="purchase-type">Type</label><select id="purchase-type">'+PURCHASE_TYPES.map(function(type){
+  return '<label for="purchase-type">Type</label><select id="purchase-type">'+purchaseTypes().map(function(type){
     return '<option value="'+esc(type)+'"'+(type===value?' selected':'')+'>'+esc(type)+'</option>'
   }).join('')+'</select>'
 }
@@ -92,14 +93,7 @@ function rows(k,isT){
     var state=st(h,sel),checked=homeHabitChecked(h,state),canTap=h.type!=='weekly'||weekEligible(h,sel),detail=habitHomeTime(h,state);
     return '<button type="button" class="row home-habit-row" data-a="ht" data-i="'+esc(h.id)+'" aria-label="Toggle '+esc(h.name)+'" aria-pressed="'+checked+'"'+(canTap?'':' disabled')+'><span class="ck'+(checked?' on':'')+'" aria-hidden="true"></span><span>'+esc(h.name)+'</span>'+(detail?'<em class="home-habit-time">'+esc(detail)+'</em>':'')+'</button>'
   }).join('');
-  if(k==='To-do'){
-    var day=dk(sel);
-    return HS.lists[k].filter(function(x){return !x.date||x.date<=day}).sort(function(a,b){return Number(!!a.done)-Number(!!b.done)}).map(function(x){
-      var time=x.date===day?f12(x.time):'';
-      return '<div class="row"><button class="ck'+(x.done?' on':'')+'" data-a="gt" data-i="To-do|'+esc(x.id)+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+!!x.done+'"></button><span>'+esc(x.name)+'</span>'+
-        (time?'<em class="home-task-time">'+esc(time)+'</em>':'')+'</div>'
-    }).join('')
-  }
+  if(k==='To-do')return todoHomeRows(dk(sel));
   if(k==='Medicine')return homeMedicineEntries(dk(sel)).map(function(row){
     var x=row.dose,key=esc('Medicine|'+x.id+(x.medSlot===undefined?'':'|'+x.medSlot));
     var detail=row.detail;
@@ -163,8 +157,8 @@ function listSectionProgress(k,records,now){
 function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
  if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
-   '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div></div>';
- return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+
+   '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div>'+praxisTourSettings()+'</div>';
+ return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+praxisTourSettings()+
    (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div>'+calCleanupSettings()+'</div>')
 }
 function downloadFile(data,name){
@@ -533,6 +527,9 @@ var REVIEW_FIELDS=['worked','blocked','change','focus','action'];
 var CAL_ALERTS=[['','No reminder set'],['At the time','At the time'],['10 minutes before','10 minutes before'],['1 hour before','1 hour before'],['The day before','The day before']];
 var CAL_TRIGGERS={'At the time':'PT0S','10 minutes before':'-PT10M','1 hour before':'-PT1H','The day before':'-P1D'};
 var CAL_DAY=['SU','MO','TU','WE','TH','FR','SA'];
+var EVENT_CATEGORIES=['Personal','Work','Medical','Family','Social','Other'];
+var EVENT_DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var EVENT_ORDINALS=[[1,'First'],[2,'Second'],[3,'Third'],[4,'Fourth'],[-1,'Last']];
 var MED_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 var MED_TIMES={any:'No fixed time',morning:'Morning',noon:'Noon',afternoon:'Afternoon',evening:'Evening',night:'Night',exact:'Specific time'};
 if(!demoMode){
@@ -576,7 +573,7 @@ function validState(d) {
     return validReminderFields(x,true)&&hb.includes(x.type)&&['active','paused','archived'].includes(x.status)&&optionalText(x,'cat')&&optionalText(x,'reminder')&&['start','end','iDate'].every(function(k){return optionalDay(x,k)})&&optionalTime(x,'time')&&days(x.days)&&days(x.iDays)&&Array.isArray(x.slots)&&x.slots.every(function(k){return slots.includes(k)})&&integer(x.target,1,7)&&integer(x.every,1,Number.MAX_SAFE_INTEGER)&&['days','weeks','months'].includes(x.unit)&&['','date','week'].includes(x.mMode)&&integer(x.mDate,0,31)&&integer(x.mWeek,0,5)&&(x.mWd===null||integer(x.mWd,0,6))&&typeof x.restrict==='boolean'
   })&&LK.every(function(k){
     return Object.prototype.hasOwnProperty.call(d.lists,k)&&Array.isArray(d.lists[k])&&uniqueIds(d.lists[k],function(x){
-      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||(validReminderFields(x,false)&&validMedRecord(x)))&&(k!=='Events'||(validEventOptions(x)&&(x.calendarKnown===undefined||typeof x.calendarKnown==='boolean')))&&(k!=='Groceries'||optionalText(x,'purchaseType'))
+      return optionalDay(x,'date')&&optionalTime(x,'time')&&['body','quantity','dose','frequency','status'].every(function(f){return optionalText(x,f)})&&(x.done===undefined||typeof x.done==='boolean')&&(k!=='Medicine'||(validReminderFields(x,false)&&validMedRecord(x)))&&(k!=='Events'||(validEventOptions(x)&&(x.calendarKnown===undefined||typeof x.calendarKnown==='boolean')))&&(k!=='Groceries'||validPurchaseRecord(x))&&(k!=='To-do'||validTodoRecord(x))
     })
   })&&Object.keys(d.log).every(function(id){
     return safeId(id)&&validObject(d.log[id])&&Object.keys(d.log[id]).every(function(day){
@@ -584,7 +581,7 @@ function validState(d) {
       return validDay(day)&&Array.isArray(xs)&&xs.every(function(x){return ['skip','x','done'].includes(x)||slots.includes(x)})
     })
   });
-  if(!ok||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
+  if(!ok||!validPurchaseTypes(d.purchaseCustomTypes)||!validCalendarLinks(d.calendarLinks)||(d.reviews!==undefined&&!validReviews(d.reviews)))throw Error('Backup contains invalid Praxis records. Existing data was not replaced.');
   return d
 }
 function prepareBackup(p){
@@ -839,45 +836,315 @@ function wact(a,i){var h=dr;
 function f12(t){if(!t)return '';var H=+t.slice(0,2),m=t.slice(3,5);return (H%12||12)+':'+m+' '+(H>=12?'PM':'AM')}
 function isDT(k){return k==='To-do'||k==='Events'}
 function eventRepeatLabel(mode){
-  return ({daily:'Daily',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly'})[mode]||''
+  return ({daily:'Daily',weekly:'Weekly',weekdays:'Selected weekdays',monthly:'Monthly',ordinal:'Monthly weekday',yearly:'Yearly'})[mode]||''
+}
+function eventDayGap(a,b){return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000)}
+function eventShift(a,n){return dk(addD(pd(a),n))}
+function eventEndDate(x){return x.eventOptions?.endDate||x.date}
+function eventDuration(x){return x.date?eventDayGap(x.date,eventEndDate(x)):0}
+function eventValidDetails(x,o){
+  return validDay(x.date)&&typeof o.location==='string'&&o.location.length<=160&&
+    (o.category===undefined||EVENT_CATEGORIES.includes(o.category))&&
+    (o.reminder===undefined||calValidAlarm(o.reminder))&&
+    (o.endDate===undefined||(validDay(o.endDate)&&o.endDate>=x.date&&eventDayGap(x.date,o.endDate)<=3660))&&
+    (!x.time||calTime(x.time))&&
+    (o.end===''?(!x.time||eventEndDate(x)===x.date):(calTime(o.end)&&x.time&&new Date(eventEndDate(x)+'T'+o.end)>new Date(x.date+'T'+x.time)))
 }
 function validEventOptions(x){
   if(x.eventOptions===undefined)return true;
   var o=x.eventOptions;
-  return validObject(o)&&validDay(x.date)&&typeof o.location==='string'&&o.location.length<=160&&
-    ['','daily','weekly','monthly','yearly'].includes(o.repeat)&&(o.reminder===undefined||calValidAlarm(o.reminder))&&
+  return validObject(o)&&eventValidDetails(x,o)&&
+    ['','daily','weekly','weekdays','monthly','ordinal','yearly'].includes(o.repeat)&&
     (o.until===''||(o.repeat&&validDay(o.until)&&o.until>=x.date))&&
-    (o.end===''||(typeof o.end==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/.test(o.end)&&
-      x.time&&new Date(x.date+'T'+o.end)>new Date(x.date+'T'+x.time)))
+    (o.interval===undefined||(o.repeat==='weekly'||o.repeat==='weekdays')&&Number.isInteger(o.interval)&&o.interval>=1&&o.interval<=99)&&
+    (o.weekdays===undefined||(o.repeat==='weekdays'&&Array.isArray(o.weekdays)&&o.weekdays.length>0&&o.weekdays.length<=7&&new Set(o.weekdays).size===o.weekdays.length&&o.weekdays.every(function(d){return Number.isInteger(d)&&d>=0&&d<=6})))&&
+    (o.repeat!=='weekdays'||Array.isArray(o.weekdays))&&
+    (o.repeat!=='ordinal'||([1,2,3,4,-1].includes(o.ordinal)&&Number.isInteger(o.weekday)&&o.weekday>=0&&o.weekday<=6))&&
+    (o.exceptions===undefined||(o.repeat&&validObject(o.exceptions)&&Object.keys(o.exceptions).length<=500&&Object.entries(o.exceptions).every(function(e){
+      var v=e[1];return validDay(e[0])&&validObject(v)&&(v.cancelled===true||
+        (typeof v.name==='string'&&typeof v.body==='string'&&typeof v.time==='string'&&validObject(v.eventOptions)&&!v.eventOptions.repeat&&v.eventOptions.exceptions===undefined&&eventValidDetails(v,v.eventOptions)))
+    })))
 }
 function eventState(event,now){
   if(/^cancell?ed$/i.test(event.status||''))return 'cancelled';
   if(!event.date)return 'open';
-  var day=dk(now);
-  if(event.date!==day)return event.date<day?'completed':'open';
-  if(!event.time)return 'open'; // All-day events pass at the next local midnight.
-  return new Date(event.date+'T'+(event.eventOptions?.end||event.time))<=now?'completed':'open'
+  if(!event.time)return eventEndDate(event)<dk(now)?'completed':'open';
+  return new Date(eventEndDate(event)+'T'+(event.eventOptions?.end||event.time))<=now?'completed':'open'
 }
-function eventOccursOn(x,day){
-  if(!x.date||x.date===day)return true;
-  var o=x.eventOptions;
-  if(!o?.repeat||day<x.date||(o.until&&day>o.until))return false;
-  if(o.repeat==='daily')return true;
-  if(o.repeat==='weekly')return pd(x.date).getDay()===pd(day).getDay();
-  if(o.repeat==='monthly')return x.date.slice(8)===day.slice(8);
-  return o.repeat==='yearly'&&x.date.slice(5)===day.slice(5)
+function eventStartsOn(x,day){
+  if(!x.date)return true;
+  if(day<x.date)return false;
+  var o=x.eventOptions||{},mode=o.repeat,d=pd(day),anchor=pd(x.date);
+  if(!mode)return x.date===day;
+  if(o.until&&day>o.until)return false;
+  if(mode==='daily')return true;
+  if(mode==='weekly'||mode==='weekdays'){
+    var weekGap=Math.floor((eventDayGap(x.date,day)+(anchor.getDay()+6)%7)/7);
+    return weekGap%(o.interval||1)===0&&(mode==='weekdays'?o.weekdays||[]:[anchor.getDay()]).includes(d.getDay())
+  }
+  if(mode==='monthly')return x.date.slice(8)===day.slice(8);
+  if(mode==='ordinal')return d.getDay()===o.weekday&&(o.ordinal===-1?addD(d,7).getMonth()!==d.getMonth():Math.ceil(d.getDate()/7)===o.ordinal);
+  return mode==='yearly'&&x.date.slice(5)===day.slice(5)
 }
+function eventOccurrence(x,day){
+  var o=x.eventOptions||{},exception=o.exceptions?.[day],options=Object.assign({},o);
+  delete options.exceptions;
+  var copy=Object.assign({},x,{date:day,_eventOriginal:day,eventOptions:options});
+  if(o.endDate)options.endDate=eventShift(day,eventDuration(x));
+  if(exception?.cancelled){copy.status='cancelled';return copy}
+  if(exception){copy=Object.assign(copy,exception,{eventOptions:Object.assign({},options,exception.eventOptions),_eventOriginal:day});if(!exception.eventOptions.endDate)delete copy.eventOptions.endDate;if(!exception.eventOptions.reminder)delete copy.eventOptions.reminder;if(!exception.eventOptions.category)delete copy.eventOptions.category;copy.eventOptions.repeat=o.repeat;copy.eventOptions.until=o.until}
+  return copy
+}
+function eventOnDay(x,day){
+  if(!x.date)return [x];
+  var out=[],seen=new Set(),duration=eventDuration(x);
+  function consider(origin){if(seen.has(origin))return;seen.add(origin);
+    var e=eventOccurrence(x,origin);
+    if(e.date<=day&&eventEndDate(e)>=day)out.push(e)
+  }
+  for(var i=0;i<=duration;i++){var origin=eventShift(day,-i);if(eventStartsOn(x,origin))consider(origin)}
+  Object.keys(x.eventOptions?.exceptions||{}).forEach(consider);
+  return out
+}
+function eventOccursOn(x,day){return eventOnDay(x,day).length>0}
 function eventRecords(day){
-  return HS.lists.Events.filter(function(x){return eventOccursOn(x,day)}).map(function(x){
-    return x.date&&x.date!==day?Object.assign({},x,{date:day}):x
-  }).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')})
+  return HS.lists.Events.flatMap(function(x){return eventOnDay(x,day)}).sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')})
+}
+function eventNext(x,day){
+  if(!x.date||/^cancell?ed$/i.test(x.status||''))return null;
+  var best=null,o=x.eventOptions||{};
+  function consider(e){if(eventState(e,pd(day))==='cancelled'||e.date<=day)return;
+    if(!best||tasksByDate(e,best)<0)best=e
+  }
+  Object.keys(o.exceptions||{}).forEach(function(origin){consider(eventOccurrence(x,origin))});
+  if(!o.repeat){if(x.date>day)consider(eventOccurrence(x,x.date));return best}
+  var from=x.date>day?x.date:eventShift(day,1);
+  // Leap-day yearly events can be eight years apart through a century boundary.
+  for(var i=0;i<3300;i++){
+    var date=eventShift(from,i);
+    if((o.until&&date>o.until)||(best&&date>best.date))break;
+    if(eventStartsOn(x,date)){consider(eventOccurrence(x,date));if(best&&best.date<=date)break}
+  }
+  return best
 }
 function visibleMedicine(x){return x.status!=='archived'&&x.status!=='inactive'&&x.status!=='paused'}
+/* To-do: fixed recurrence, independent occurrence logs and local checklists. */
+var todoSearch='',todoFilter='';
+function validTodoRecord(x){
+  if(x.taskPriority!==undefined&&!['','low','medium','high'].includes(x.taskPriority))return false;
+  if(x.taskCategory!==undefined&&typeof x.taskCategory!=='string')return false;
+  if(x.completedOn!==undefined&&x.completedOn!==''&&!validDay(x.completedOn))return false;
+  var r=x.taskRepeat;
+  if(r!==undefined&&r!==null&&(!validObject(r)||!validDay(x.date)||!['days','weeks','months','years'].includes(r.unit)||!Number.isInteger(r.every)||r.every<1||r.every>365||typeof r.until!=='string'||(r.until&&(!validDay(r.until)||r.until<x.date))))return false;
+  var steps=x.taskChecklist;
+  if(steps!==undefined&&(!Array.isArray(steps)||steps.length>100||new Set(steps.map(function(s){return s&&s.id})).size!==steps.length||!steps.every(function(s){return validObject(s)&&safeId(s.id)&&typeof s.name==='string'})))return false;
+  var logs=x.taskCompletions;
+  if(logs!==undefined&&(!validObject(logs)||!Object.keys(logs).every(function(d){return validDay(d)&&(logs[d]===''||validDay(logs[d]))})))return false;
+  var checks=x.taskChecks;
+  return checks===undefined||(validObject(checks)&&Object.keys(checks).every(function(d){return (d==='single'||validDay(d))&&Array.isArray(checks[d])&&checks[d].every(safeId)}))
+}
+function todoDayNumber(d){return Math.round(Date.parse(d+'T00:00:00Z')/86400000)}
+function todoDateAt(x,n){
+  if(n<0||!x.taskRepeat)return '';
+  var r=x.taskRepeat,s=x.date,dt;
+  if(r.unit==='days'||r.unit==='weeks'){
+    dt=new Date((todoDayNumber(s)+n*r.every*(r.unit==='weeks'?7:1))*86400000);
+    if(!Number.isFinite(dt.getTime()))return '';
+    var d=dt.toISOString().slice(0,10);return validDay(d)?d:''
+  }
+  var y=+s.slice(0,4),m=+s.slice(5,7)-1,day=+s.slice(8,10),index=y*12+m+n*r.every*(r.unit==='years'?12:1),yr=Math.floor(index/12),month=index%12+1;
+  if(yr>9999)return '';
+  var key=String(yr).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+  return validDay(key)?key:''
+}
+function todoIndexOnOrAfter(x,day){
+  if(day<=x.date)return 0;
+  var r=x.taskRepeat;
+  if(r.unit==='days'||r.unit==='weeks')return Math.ceil((todoDayNumber(day)-todoDayNumber(x.date))/(r.every*(r.unit==='weeks'?7:1)));
+  var diff=(+day.slice(0,4)-+x.date.slice(0,4))*12+(+day.slice(5,7)-+x.date.slice(5,7));
+  return Math.max(0,Math.floor(diff/(r.every*(r.unit==='years'?12:1))))
+}
+function todoIsOccurrence(x,d){
+  if(!x.taskRepeat||!validDay(d)||d<x.date||(x.taskRepeat.until&&d>x.taskRepeat.until))return false;
+  return todoDateAt(x,todoIndexOnOrAfter(x,d))===d
+}
+function todoLogged(x,d){return Object.prototype.hasOwnProperty.call(x.taskCompletions||{},d)}
+function todoNext(x,from,limit,includeDone){
+  if(!x.taskRepeat||!validDay(x.date))return '';
+  var r=x.taskRepeat,until=r.until||'9999-12-31';
+  if(limit&&limit<until)until=limit;
+  if(from>until||x.date>until)return '';
+  var n=todoIndexOnOrAfter(x,from),budget=(Object.keys(x.taskCompletions||{}).length+2)*16;
+  for(var i=0;i<budget;i++,n++){
+    var d=todoDateAt(x,n);
+    if(!d)continue;
+    if(d>until)return '';
+    if(d>=from&&(includeDone||!todoLogged(x,d)))return d
+  }
+  return ''
+}
+function todoOccurrence(x,d,history){
+  var recurring=history||!!x.taskRepeat;
+  return {record:x,date:d||'',key:recurring?d:'',done:recurring?todoLogged(x,d):!!x.done,completedOn:recurring?(x.taskCompletions||{})[d]:x.completedOn}
+}
+function todoHomeEntries(day){
+  return HS.lists['To-do'].map(function(x){
+    if(!x.taskRepeat)return !x.date||x.date<=day?todoOccurrence(x,x.date):null;
+    // One Home row per series. Prefer today's outstanding occurrence; otherwise
+    // the oldest outstanding one. Completed series only appear for their due day.
+    if(todoIsOccurrence(x,day)&&!todoLogged(x,day))return todoOccurrence(x,day);
+    var next=todoNext(x,x.date,day,false);
+    if(next)return todoOccurrence(x,next);
+    return todoIsOccurrence(x,day)?todoOccurrence(x,day):null
+  }).filter(Boolean).sort(function(a,b){return Number(a.done)-Number(b.done)||todoSort(a,b)})
+}
+function todoHomeRows(day){
+  return todoHomeEntries(day).map(function(o){
+    var x=o.record,time=o.date===day?f12(x.time):'';
+    return '<div class="row"><button type="button" class="ck'+(o.done?' on':'')+'" data-a="gt" data-i="'+esc('To-do|'+x.id+(o.key?'|'+o.key:''))+'" aria-label="Toggle '+esc(x.name)+'" aria-pressed="'+o.done+'"></button><span>'+esc(x.name)+'</span>'+(time?'<em class="home-task-time">'+esc(time)+'</em>':'')+'</div>'
+  }).join('')
+}
+function todoSort(a,b){
+  var ranks={high:3,medium:2,low:1};
+  return (a.date||'').localeCompare(b.date||'')||(ranks[b.record.taskPriority]||0)-(ranks[a.record.taskPriority]||0)||(a.record.time||'99').localeCompare(b.record.time||'99')
+}
+function todoGroups(day){
+  var g={overdue:[],today:[],upcoming:[],undated:[],completed:[]};
+  HS.lists['To-do'].forEach(function(x){
+    if(x.taskRepeat){
+      var past=todoNext(x,x.date,day,false);
+      if(past&&past<day)g.overdue.push(todoOccurrence(x,past));
+      if(todoIsOccurrence(x,day)&&!todoLogged(x,day))g.today.push(todoOccurrence(x,day));
+      var tomorrow=dk(addD(pd(day),1)),future=todoNext(x,tomorrow,'',false);
+      if(future)g.upcoming.push(todoOccurrence(x,future))
+    }else{
+      var o=todoOccurrence(x,x.date);
+      g[o.done?'completed':!x.date?'undated':x.date<day?'overdue':x.date===day?'today':'upcoming'].push(o)
+    }
+    Object.keys(x.taskCompletions||{}).filter(function(d){return d<=day}).forEach(function(d){g.completed.push(todoOccurrence(x,d,true))})
+  });
+  Object.keys(g).forEach(function(k){g[k].sort(k==='completed'?function(a,b){return (b.completedOn||b.date||'').localeCompare(a.completedOn||a.date||'')}:todoSort)});
+  return g
+}
+function todoDateLabel(d){return d?pd(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''}
+function todoRepeatLabel(r){if(!r)return '';var unit=r.unit.slice(0,-1);return r.every===1?{days:'Daily',weeks:'Weekly',months:'Monthly',years:'Yearly'}[r.unit]:'Every '+r.every+' '+r.unit}
+function todoKey(o){return 'To-do|'+o.record.id+(o.key?'|'+o.key:'')}
+function todoChecklist(o){
+  var steps=o.record.taskChecklist||[];if(!steps.length)return '';
+  var checked=(o.record.taskChecks||{})[o.key||'single']||[];
+  return '<details class="todo-checklist"'+(todoOpenChecklists.has(todoKey(o))?' open':'')+' data-todo-checklist="'+esc(todoKey(o))+'"><summary>Checklist · '+steps.filter(function(s){return checked.includes(s.id)}).length+'/'+steps.length+'</summary>'+steps.map(function(s){
+    return '<label><input type="checkbox" data-todo-step="'+esc(todoKey(o)+'|'+s.id)+'"'+(checked.includes(s.id)?' checked':'')+'>'+esc(s.name)+'</label>'
+  }).join('')+'</details>'
+}
+var todoOpenChecklists=new Set();
+function todoRow(o,state){
+  var x=o.record,key=esc(todoKey(o)),priority=x.taskPriority||'',label=esc(x.name),detail=[o.date?todoDateLabel(o.date):'',x.time?f12(x.time):'',todoRepeatLabel(x.taskRepeat),x.taskCategory||''].filter(Boolean).join(' · ');
+  return '<div class="gr todo-row" data-state="'+(o.done?'completed':state==='upcoming'?'upcoming':'open')+'"><button type="button" class="gk'+(o.done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+label+'" aria-pressed="'+o.done+'">'+(o.done?checkedCircle():'')+'</button><div class="hm"><b>'+label+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(priority?'<span class="todo-priority" data-priority="'+priority+'">'+esc(priority[0].toUpperCase()+priority.slice(1))+' priority</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+(o.done?'<span>'+(o.completedOn?'Completed '+esc(todoDateLabel(o.completedOn)):'Completion date not recorded')+'</span>':'')+todoChecklist(o)+'</div>'+
+    (o.done?'<button type="button" class="un list-undo" data-a="gt" data-i="'+key+'" aria-label="Undo '+label+'">Undo</button>':'')+'<button type="button" class="hv" data-a="ge" data-i="'+esc('To-do|'+x.id)+'" aria-label="'+(x.taskRepeat?'Edit series':'Edit')+'">✎</button><button type="button" class="hv" style="'+(dar===x.id?'color:#a33;font-size:14px':'')+'" data-a="gd" data-i="'+esc('To-do|'+x.id)+'" aria-label="'+(x.taskRepeat?'Delete series':'Delete')+'">'+(dar===x.id?(x.taskRepeat?'Delete series':'Confirm'):'×')+'</button></div>'
+}
+function todoMatches(o){
+  var x=o.record,q=todoSearch.trim().toLowerCase();
+  return (!todoFilter||(x.taskCategory||'')===todoFilter)&&(!q||[x.name,x.body,x.taskCategory].concat((x.taskChecklist||[]).map(function(s){return s.name})).some(function(s){return String(s||'').toLowerCase().includes(q)}))
+}
+function todoGroupHTML(g){
+  var day=dk(sel);
+  return [['overdue','Overdue','No overdue tasks.'],['today',day===dk(new Date())?'Today':'Selected day','Nothing due.'],['upcoming','Upcoming','No upcoming tasks.'],['undated','No date','No undated tasks.'],['completed','Completed','Nothing completed yet.']].map(function(z){
+    var a=g[z[0]].filter(todoMatches);return '<section class="list-group" aria-label="'+z[1]+'" data-group="'+z[0]+'"><h2 class="hs'+(z[0]==='completed'?' s':'')+'">'+z[1]+'</h2>'+(a.length?a.map(function(o){return todoRow(o,z[0])}).join(''):'<p class="empty">'+z[2]+'</p>')+'</section>'
+  }).join('')
+}
+function todoCategories(){
+  return Array.from(new Set(HS.lists['To-do'].map(function(x){return x.taskCategory||''}).filter(Boolean))).sort()
+}
+function todoView(){
+  var day=dk(sel),g=todoGroups(day),rows=todoHomeEntries(day);
+  if(todoFilter&&!todoCategories().includes(todoFilter))todoFilter='';
+  return listSectionStart('To-do','todo-page')+sectionHeader(sectionTitle('To-do'),'Your tasks',sectionProgress('Done',rows.filter(function(o){return o.done}).length,rows.length))+dpanel()+
+    '<div class="sr todo-filters"><input type="search" id="todo-search" aria-label="Search tasks" placeholder="Search tasks" value="'+esc(todoSearch)+'"><select id="todo-filter" aria-label="Filter category"><option value="">All categories</option>'+todoCategories().map(function(c){return '<option'+(todoFilter===c?' selected':'')+' value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'</select></div><div class="list-groups" id="todo-groups">'+todoGroupHTML(g)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="To-do">+ Add task</button></div>'
+}
+function todoSelect(id,choices,value){return '<select id="'+id+'">'+choices.map(function(c){return '<option value="'+esc(c[0])+'"'+(c[0]===value?' selected':'')+'>'+esc(c[1])+'</option>'}).join('')+'</select>'}
+function todoEditor(){
+  var old=editListId?HS.lists['To-do'].find(function(x){return x.id===editListId}):null,x=old||{},r=x.taskRepeat;
+  var title=listEditorTitle('To-do');
+  return listSectionStart('To-do','list-editor todo-editor')+'<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>To-do</p></header><form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
+    '<label for="gn">Name</label><input id="gn" maxlength="80" required placeholder="Name" value="'+esc(x.name||'')+'"><label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(old?x.date||'':dk(sel))+'"><label for="gt">Time</label><input id="gt" type="time" value="'+esc(x.time||'')+'">'+
+    '<label for="todo-priority">Priority</label>'+todoSelect('todo-priority',[['','None'],['low','Low'],['medium','Medium'],['high','High']],x.taskPriority||'')+
+    '<label for="todo-category">Category</label><input id="todo-category" maxlength="80" list="todo-categories" placeholder="e.g. Home, Work" value="'+esc(x.taskCategory||'')+'"><datalist id="todo-categories">'+todoCategories().map(function(c){return '<option value="'+esc(c)+'"></option>'}).join('')+'</datalist>'+
+    '<label for="todo-repeat">Repeat</label>'+todoSelect('todo-repeat',[['','Never'],['days','Days'],['weeks','Weeks'],['months','Months'],['years','Years']],r?r.unit:'')+
+    '<div id="todo-repeat-fields"'+(r?'':' hidden')+'><label for="todo-every">Repeat every</label><input id="todo-every" type="number" min="1" max="365" step="1" value="'+(r?r.every:1)+'"'+(r?'':' disabled')+'><label for="todo-until">Repeat until</label><input id="todo-until" type="date" value="'+esc(r?r.until:'')+'"'+(r?'':' disabled')+'><p class="hp">Fixed schedule from the task date. Monthly and yearly repeats skip dates that do not exist. Leave the end date blank to repeat indefinitely.</p></div>'+
+    '<label for="gb">Details</label><textarea id="gb" rows="2">'+esc(x.body||'')+'</textarea><label for="todo-steps">Checklist</label><textarea id="todo-steps" rows="3" placeholder="One step per line">'+esc((x.taskChecklist||[]).map(function(s){return s.name}).join('\n'))+'</textarea></div>'+
+    '<p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions"><button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="To-do">'+(old?'Save changes':'Save task')+'</button></div></form></div>'
+}
+function todoSave(){
+  var L=HS.lists['To-do'],old=editListId?L.find(function(x){return x.id===editListId}):null;
+  function val(id){return document.getElementById(id).value}
+  var n=val('gn').trim(),date=val('gdte'),time=val('gt'),unit=val('todo-repeat'),every=Number(val('todo-every')),until=val('todo-until');
+  if(!n){listEditorError('Enter a name.');return}
+  if((time||unit)&&!validDay(date)){listEditorError('Choose a date if you set a time or repeat for this task.');return}
+  if(unit&&(!Number.isInteger(every)||every<1||every>365)){listEditorError('Choose a repeat interval from 1 to 365.');return}
+  if(unit&&until&&(!validDay(until)||until<date)){listEditorError('Choose a repeat end date on or after the task date.');return}
+  var names=val('todo-steps').split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean);
+  if(names.length>100){listEditorError('Use up to 100 checklist steps.');return}
+  var previous=(old&&old.taskChecklist||[]).slice(),steps=names.map(function(name){var i=previous.findIndex(function(s){return s.name===name});return i>=0?previous.splice(i,1)[0]:{id:uid(),name:name}});
+  var item=Object.assign({},old||{id:uid(),done:false},{name:n,date:date,time:time,body:val('gb').trim(),taskPriority:val('todo-priority'),taskCategory:val('todo-category').trim(),taskRepeat:unit?{unit:unit,every:every,until:until}:null,taskChecklist:steps});
+  // When changing a one-off completed task into a series, keep its completion
+  // linked to its original scheduled day, rather than completing all repeats.
+  if(unit&&old&&!old.taskRepeat&&old.done){
+    var oldDay=old.date||old.completedOn||date;
+    item.taskCompletions=Object.assign({},old.taskCompletions||{});
+    item.taskCompletions[oldDay]=old.completedOn||'';
+    item.done=false;delete item.completedOn
+  }
+  if(unit&&old&&!old.taskRepeat&&old.taskChecks?.single){
+    var checkedDay=old.date||date;
+    item.taskChecks=Object.assign({},old.taskChecks);
+    item.taskChecks[checkedDay]=Array.from(new Set((item.taskChecks[checkedDay]||[]).concat(old.taskChecks.single)))
+  }
+  if(!unit&&old&&old.taskRepeat){item.done=false;delete item.completedOn}
+  if(!validTodoRecord(item)){listEditorError('Check the task details.');return}
+  HS.lists['To-do']=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
+  if(!hsave()){listEditorError(storageIssue);return}
+  editListId=null;listEditorOpen=false;renderAtTop();focusSectionAdd()
+}
+function todoToggle(x,d){
+  if(!x)return;
+  if(d){
+    if(!todoIsOccurrence(x,d)&&!todoLogged(x,d))return;
+    x.taskCompletions=x.taskCompletions||{};
+    if(todoLogged(x,d))delete x.taskCompletions[d];else x.taskCompletions[d]=dk(new Date())
+  }else if(!x.taskRepeat){
+    x.done=!x.done;
+    if(x.done)x.completedOn=dk(new Date());else delete x.completedOn
+  }else return;
+  hsave();render()
+}
+document.addEventListener('input',function(e){
+  if(e.target.id==='todo-search'){todoSearch=e.target.value;document.getElementById('todo-groups').innerHTML=todoGroupHTML(todoGroups(dk(sel)))}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='todo-filter'){todoFilter=t.value;document.getElementById('todo-groups').innerHTML=todoGroupHTML(todoGroups(dk(sel)));return}
+  if(t.id==='todo-repeat'){var f=document.getElementById('todo-repeat-fields');f.hidden=!t.value;document.getElementById('todo-every').disabled=!t.value;document.getElementById('todo-until').disabled=!t.value;return}
+  if(!t.dataset.todoStep)return;
+  var p=t.dataset.todoStep.split('|'),x=HS.lists['To-do'].find(function(v){return v.id===p[1]});
+  if(!x)return;
+  var step=p.pop(),d=p[2]||'single',old=x.taskChecks;
+  if(!(x.taskChecklist||[]).some(function(s){return s.id===step})||(d!=='single'&&!todoIsOccurrence(x,d)&&!todoLogged(x,d)))return;
+  var checks=(old&&old[d]||[]).filter(function(id){return id!==step});
+  if(t.checked)checks.push(step);
+  x.taskChecks=Object.assign({},old||{});x.taskChecks[d]=checks;
+  hsave();render()
+});
+document.addEventListener('toggle',function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.todoChecklist)return;
+  if(t.open)todoOpenChecklists.add(t.dataset.todoChecklist);else todoOpenChecklists.delete(t.dataset.todoChecklist)
+},true);
+
 function tasksByDate(a,b){
   return (a.date||'').localeCompare(b.date||'')||(a.time||'99').localeCompare(b.time||'99')
 }
 function lsD(k){
   var L=HS.lists[k],ds=dk(sel);
+  if(k==='To-do')return todoHomeEntries(ds).map(function(o){return [o.record.name,o.done?1:0]});
   if(k==='Groceries')return L.filter(function(x){return !x.done}).map(function(x){return x.name});
   if(k==='Notes')return L.map(function(x){return x.name});
   if(k==='Medicine')return medEntries(ds).map(function(x){return [x.name,x.done?1:0]});
@@ -889,7 +1156,189 @@ function lsD(k){
 }
 function real(k){return k==='Habits'?HS.habits.length>0:!!(HS.lists[k]&&HS.lists[k].length)}
 var EVENT_CLOCK='<svg class="event-clock" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+/* Groceries: locally stored shopping records and repeat-purchase history. */
+var purchaseQuery='',purchaseFilter='',purchaseMessage='';
+function purchaseNormal(x){return String(x||'').trim().replace(/\s+/g,' ').toLocaleLowerCase()}
+function validPurchaseRecord(x){
+  return (x.purchaseType===undefined||typeof x.purchaseType==='string')&&
+    (x.purchaseStore===undefined||typeof x.purchaseStore==='string'&&x.purchaseStore.length<=120)&&
+    (x.purchasedAt===undefined||typeof x.purchasedAt==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(x.purchasedAt)&&!isNaN(Date.parse(x.purchasedAt)))
+}
+function validPurchaseTypes(xs){
+  if(xs===undefined)return true;
+  if(!Array.isArray(xs)||xs.length>100)return false;
+  var seen=new Set(PURCHASE_TYPES.map(purchaseNormal));
+  return xs.every(function(x){
+    if(typeof x!=='string'||x!==x.trim()||!x||x.length>60||seen.has(purchaseNormal(x)))return false;
+    seen.add(purchaseNormal(x));return true
+  })
+}
+function purchaseDuplicate(name,exclude){return HS.lists.Groceries.some(function(x){return !x.done&&x.id!==exclude&&purchaseNormal(x.name)===purchaseNormal(name)})}
+function purchaseHistory(){
+  return HS.lists.Groceries.filter(function(x){return !!x.done}).slice().sort(function(a,b){
+    return String(b.purchasedAt||'').localeCompare(String(a.purchasedAt||''))||HS.lists.Groceries.indexOf(b)-HS.lists.Groceries.indexOf(a)
+  })
+}
+function purchaseMatching(x,q,type){
+  return (!type||purchaseType(x)===type)&&(!q||purchaseNormal([x.name,x.quantity,x.purchaseStore,x.body,purchaseType(x)].filter(Boolean).join(' ')).includes(purchaseNormal(q)))
+}
+function purchaseSuggestions(query){
+  var seen=new Set();
+  return purchaseHistory().filter(function(x){
+    var key=purchaseNormal(x.name);
+    if(seen.has(key)||purchaseDuplicate(x.name)||!purchaseMatching(x,query,purchaseFilter))return false;
+    seen.add(key);return true
+  }).slice(0,6)
+}
+function purchaseSuggestionHtml(query){
+  var items=purchaseSuggestions(query);
+  return items.length?'<span class="purchase-caption">Buy again</span>'+items.map(function(x){return '<button type="button" class="purchase-suggestion" data-purchase-action="again" data-id="'+esc(x.id)+'">'+esc(x.name)+'</button>'}).join(''):''
+}
+function purchaseTypeOptions(value,all){return (all?'<option value="">All types</option>':'')+purchaseTypes().map(function(t){
+  return '<option value="'+esc(t)+'"'+(t===value?' selected':'')+'>'+esc(t)+'</option>'
+}).join('')}
+function purchaseRow(x,state){
+  var done=state==='completed',key=esc('Groceries|'+x.id),label=esc(x.name);
+  var detail=[done?purchaseType(x):'',x.quantity,x.purchaseStore,done&&x.purchasedAt?new Date(x.purchasedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''].filter(Boolean).join(' · ');
+  return '<div class="gr" data-state="'+state+'"><button type="button" class="gk'+(done?' on':'')+'" data-a="gt" data-i="'+key+'" aria-label="Toggle '+label+'" aria-pressed="'+done+'">'+(done?checkedCircle():'')+'</button>'+
+    '<div class="hm"><b>'+label+'</b>'+(detail?'<span>'+esc(detail)+'</span>':'')+(x.body?'<span>'+esc(x.body)+'</span>':'')+'</div>'+
+    (done?'<button type="button" class="un list-undo" data-a="gt" data-i="'+key+'" aria-label="Undo '+label+'">Undo</button><button type="button" class="purchase-again" data-purchase-action="again" data-id="'+esc(x.id)+'" aria-label="Buy '+label+' again">Buy again</button>':'')+
+    '<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="Edit">✎</button><button type="button" class="hv" data-a="gd" data-i="'+key+'" aria-label="Delete">'+(dar===x.id?'Confirm':'×')+'</button></div>'
+}
+function purchaseGroup(type,state,items,empty){return '<section class="list-group" aria-label="'+esc(type)+'" data-group="'+state+'"><h2 class="hs'+(state==='completed'?' s':'')+'">'+esc(type)+'</h2>'+(items.length?items.map(function(x){return purchaseRow(x,state)}).join(''):'<p class="empty">'+esc(empty)+'</p>')+'</section>'}
+function purchaseGroupHtml(){
+  var list=HS.lists.Groceries.filter(function(x){return purchaseMatching(x,purchaseQuery,purchaseFilter)}),open=list.filter(function(x){return !x.done});
+  var groups=purchaseTypes().map(function(t){var items=open.filter(function(x){return purchaseType(x)===t});return items.length?purchaseGroup(t,'open',items,''):''}).join('');
+  return (groups||purchaseGroup('To buy','open',[],'Nothing pending.'))+purchaseGroup('Completed','completed',purchaseHistory().filter(function(x){return purchaseMatching(x,purchaseQuery,purchaseFilter)}),'Nothing completed yet.')
+}
+function groceriesView(){
+  if(purchaseFilter&&!purchaseTypes().includes(purchaseFilter))purchaseFilter='';
+  return listSectionStart('Groceries')+sectionHeader(sectionTitle('Groceries'),'Your shopping list',listSectionProgress('Groceries',HS.lists.Groceries,new Date()))+
+    '<div class="wc purchase-tools"><form id="purchase-quick-form" class="purchase-inline"><input id="purchase-quick" aria-label="Quick add item" placeholder="Quick add item" maxlength="80" required><button class="purchase-button" type="submit">Add</button></form>'+
+    '<div id="purchase-suggestions">'+purchaseSuggestionHtml('')+'</div>'+
+    '<details><summary>Add several items</summary><form id="purchase-batch-form"><label for="purchase-batch">One item per line</label><textarea id="purchase-batch" rows="3" required placeholder="Milk&#10;Bread"></textarea><button class="purchase-button" type="submit">Add items</button></form></details>'+
+    '<div class="purchase-inline purchase-filters"><input id="purchase-search" type="search" aria-label="Search purchases" placeholder="Search purchases" value="'+esc(purchaseQuery)+'"><select id="purchase-filter" aria-label="Filter purchase type">'+purchaseTypeOptions(purchaseFilter,true)+'</select></div>'+
+    '<details><summary>Manage types</summary><form id="purchase-type-form" class="purchase-inline"><input id="purchase-type-name" aria-label="New type" placeholder="New type" maxlength="60" required><button class="purchase-button" type="submit">Add</button></form>'+
+    (HS.purchaseCustomTypes||[]).map(function(t){return '<div class="purchase-custom"><span>'+esc(t)+'</span><button type="button" class="purchase-button" data-purchase-action="rename" data-type="'+esc(t)+'">Rename</button><button type="button" class="purchase-button" data-purchase-action="remove" data-type="'+esc(t)+'">Remove</button></div>'}).join('')+
+    '</details><p id="purchase-message" class="purchase-message" role="status">'+esc(purchaseMessage)+'</p></div>'+
+    '<div id="purchase-groups" class="list-groups">'+purchaseGroupHtml()+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Groceries">+ Add item</button></div>'
+}
+function purchaseToggle(id){
+  var record=HS.lists.Groceries.find(function(x){return x.id===id});
+  if(!record)return;
+  record.done=!record.done;
+  if(record.done)record.purchasedAt=new Date().toISOString();else delete record.purchasedAt;
+  hsave();render()
+}
+function purchaseFlash(message){purchaseMessage=message;render()}
+function purchaseCopy(name,prior){
+  return {id:uid(),name:name,done:false,purchaseType:prior?purchaseType(prior):(purchaseFilter||PURCHASE_TYPES[0]),quantity:prior?.quantity||'',purchaseStore:prior?.purchaseStore||'',body:prior?.body||''}
+}
+function purchaseAddNames(names){
+  var added=0,duplicates=0,invalid=0,history=purchaseHistory();
+  names.forEach(function(raw){
+    var name=raw.trim();if(!name)return;
+    if(name.length>80){invalid++;return}
+    if(purchaseDuplicate(name)){duplicates++;return}
+    var prior=history.find(function(x){return purchaseNormal(x.name)===purchaseNormal(name)&&(!purchaseFilter||purchaseType(x)===purchaseFilter)});
+    HS.lists.Groceries.push(purchaseCopy(name,prior));added++
+  });
+  if(added&&!hsave()){purchaseFlash(storageIssue);return}
+  purchaseFlash([added?added+' item'+(added===1?'':'s')+' added.':'',duplicates?duplicates+' already on your shopping list.':'',invalid?invalid+' too long (maximum 80 characters).':''].filter(Boolean).join(' ')||'Enter an item.')
+}
+document.addEventListener('input',function(e){
+  if(view!=='Groceries'||listEditorOpen)return;
+  if(e.target.id==='purchase-search'){purchaseQuery=e.target.value;document.getElementById('purchase-groups').innerHTML=purchaseGroupHtml()}
+  if(e.target.id==='purchase-quick')document.getElementById('purchase-suggestions').innerHTML=purchaseSuggestionHtml(e.target.value)
+});
+document.addEventListener('change',function(e){
+  if(e.target.id==='purchase-filter'){
+    purchaseFilter=e.target.value;document.getElementById('purchase-groups').innerHTML=purchaseGroupHtml();
+    document.getElementById('purchase-suggestions').innerHTML=purchaseSuggestionHtml(document.getElementById('purchase-quick').value)
+  }
+});
+document.addEventListener('submit',function(e){
+  if(view!=='Groceries'||listEditorOpen||!['purchase-quick-form','purchase-batch-form','purchase-type-form'].includes(e.target.id))return;
+  e.preventDefault();
+  if(e.target.id==='purchase-type-form'){
+    var name=document.getElementById('purchase-type-name').value.trim(),types=(HS.purchaseCustomTypes||[]).concat(name);
+    if(!validPurchaseTypes(types)){purchaseFlash('Enter a unique type name, up to 60 characters.');return}
+    HS.purchaseCustomTypes=types;purchaseFlash(hsave()?'Type added.':storageIssue);return
+  }
+  var field=document.getElementById(e.target.id==='purchase-quick-form'?'purchase-quick':'purchase-batch');
+  purchaseAddNames(e.target.id==='purchase-quick-form'?[field.value]:field.value.split(/\r?\n/))
+});
+document.addEventListener('click',function(e){
+  var button=e.target.closest('[data-purchase-action]');
+  if(!button||view!=='Groceries'||listEditorOpen)return;
+  var action=button.dataset.purchaseAction;
+  if(action==='again'){
+    var x=HS.lists.Groceries.find(function(x){return x.id===button.dataset.id&&x.done});if(!x)return;
+    if(purchaseDuplicate(x.name)){purchaseFlash(x.name+' is already on your shopping list.');return}
+    HS.lists.Groceries.push(purchaseCopy(x.name,x));purchaseFlash(hsave()?x.name+' added.':storageIssue);return
+  }
+  var old=button.dataset.type,types=(HS.purchaseCustomTypes||[]).slice(),i=types.indexOf(old);if(i<0)return;
+  if(action==='rename'){
+    var name=prompt('Rename purchase type',old);if(name===null)return;
+    types[i]=name.trim();if(!validPurchaseTypes(types)){purchaseFlash('Enter a unique type name, up to 60 characters.');return}
+    HS.lists.Groceries.forEach(function(x){if(x.purchaseType===old)x.purchaseType=types[i]});
+    if(purchaseFilter===old)purchaseFilter=types[i]
+  }else if(action==='remove'){
+    if(!confirm('Remove '+old+'? Purchases in this type will move to Other.'))return;
+    types.splice(i,1);HS.lists.Groceries.forEach(function(x){if(x.purchaseType===old)x.purchaseType='Other'});
+    if(purchaseFilter===old)purchaseFilter=''
+  }else return;
+  HS.purchaseCustomTypes=types;purchaseFlash(hsave()?'Types updated.':storageIssue)
+});
+var eventSearch='',eventCategory='',eventEditOrigin=null;
+function eventGroupRow(x,state){
+  var series=!!x.eventOptions?.repeat,key=esc('Events|'+x.id),origin=esc(x._eventOriginal||x.date||''),time=x.time?f12(x.time):'All day';
+  if(x.eventOptions?.end)time+=' – '+f12(x.eventOptions.end);
+  var date=!x.date?'No date':(x.date!==dk(sel)||eventDuration(x)>0?pd(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'');
+  if(eventDuration(x)>0)date+=' – '+pd(eventEndDate(x)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  var detail=[date,time,x.eventOptions?.category,x.eventOptions?.location,eventRepeatLabel(x.eventOptions?.repeat)].filter(Boolean).join(' · ');
+  return '<div class="gr event-row" data-state="'+state+'">'+(state==='completed'?'<span class="passed-mark">'+checkedCircle()+'</span>':EVENT_CLOCK)+
+    '<div class="hm"><b>'+esc(x.name)+'</b><span>'+esc(detail)+'</span>'+(x.body?'<span>'+esc(x.body)+'</span>':'')+
+    (series?'<div class="event-occurrence-actions"><button type="button" data-event-action="edit" data-event-id="'+esc(x.id)+'" data-event-origin="'+origin+'">Edit occurrence</button>'+(state!=='cancelled'?'<button type="button" data-event-action="cancel" data-event-id="'+esc(x.id)+'" data-event-origin="'+origin+'">Cancel occurrence</button>':'')+'</div>':'')+'</div>'+
+    calItemControl('Events',x.id)+'<button type="button" class="hv" data-a="ge" data-i="'+key+'" aria-label="'+(series?'Edit series':'Edit')+'">✎</button><button type="button" class="hv" data-a="gd" data-i="'+key+'" aria-label="'+(series?'Delete series':'Delete')+'">'+(dar===x.id?'Confirm':'×')+'</button></div>'
+}
+function eventCategoryOptions(value,all){
+  return '<option value="">'+(all?'All categories':'Uncategorised')+'</option>'+EVENT_CATEGORIES.map(function(c){return '<option'+(c===value?' selected':'')+'>'+esc(c)+'</option>'}).join('')+(all?'<option value="uncategorised"'+(value==='uncategorised'?' selected':'')+'>Uncategorised</option>':'')
+}
+function eventGroups(ds,now){
+  function matches(x){var term=eventSearch.trim().toLowerCase(),cat=x.eventOptions?.category||'uncategorised';return (!eventCategory||cat===eventCategory)&&(!term||[x.name,x.body,x.eventOptions?.location].join(' ').toLowerCase().includes(term))}
+  var records=eventRecords(ds).filter(matches),open=[],completed=[],cancelled=[];
+  records.forEach(function(x){({open:open,completed:completed,cancelled:cancelled})[eventState(x,now)].push(x)});
+  var upcoming=HS.lists.Events.map(function(x){return eventNext(x,ds)}).filter(function(x){return x&&matches(x)}).sort(tasksByDate);
+  return listGroup('Events',ds===dk(now)?'Upcoming today':'Scheduled','open',open,'No upcoming events for this day.')+listGroup('Events','Completed','completed',completed,'Nothing completed yet.')+
+    (cancelled.length?listGroup('Events','Cancelled','cancelled',cancelled,''):'')+listGroup('Events','Upcoming','upcoming',upcoming,'No future events.')
+}
+function eventGroupView(){
+  var ds=dk(sel),now=new Date();
+  return listSectionStart('Events')+sectionHeader(sectionTitle('Events'),'Events for this day',listSectionProgress('Events',eventRecords(ds),now))+dpanel()+
+    (eventCalendarMessage?'<p class="ms" role="status">'+esc(eventCalendarMessage)+'</p>':'')+calPanel('Events')+
+    '<div class="event-filters"><input type="search" id="event-search" aria-label="Search events" placeholder="Search events" value="'+esc(eventSearch)+'"><select aria-label="Filter event category" id="event-category-filter">'+eventCategoryOptions(eventCategory,true)+'</select></div>'+
+    '<div class="list-groups" id="event-groups">'+eventGroups(ds,now)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Events">+ Add event</button></div>'
+}
+function eventUpdateGroups(){var element=document.getElementById('event-groups');if(element)element.innerHTML=eventGroups(dk(sel),new Date())}
+document.addEventListener('input',function(e){if(e.target.id==='event-search'){eventSearch=e.target.value;eventUpdateGroups()}});
+document.addEventListener('change',function(e){if(e.target.id==='event-category-filter'){eventCategory=e.target.value;eventUpdateGroups()}});
+document.addEventListener('click',function(e){
+  var btn=e.target.closest?.('[data-event-action]');if(!btn||view!=='Events'||listEditorOpen)return;
+  var id=btn.dataset.eventId,origin=btn.dataset.eventOrigin,x=HS.lists.Events.find(function(r){return r.id===id});
+  if(!x?.eventOptions?.repeat||!validDay(origin))return;
+  if(btn.dataset.eventAction==='edit'){eventEditOrigin=origin;editListId=id;listEditorOpen=true;dar=null;renderAtTop();focusListScreen('list-editor-title');return}
+  if(btn.dataset.eventAction==='cancel'){
+    var old=JSON.parse(JSON.stringify(x)),item=JSON.parse(JSON.stringify(x));
+    item.eventOptions.exceptions=Object.assign({},item.eventOptions.exceptions,{[origin]:{cancelled:true}});
+    if(!validEventOptions(item)){eventCalendarMessage='Too many individual occurrence changes.';render();return}
+    if(!confirm('Cancel only this occurrence? Other dates stay scheduled.'+(calFind('Events',id)?' Your Apple Calendar copy must be replaced separately.':'')))return;
+    var job;try{job=calStage('Events',old,item,false)}catch(err){eventCalendarMessage=err.message;render();return}
+    HS.lists.Events=HS.lists.Events.map(function(r){return r.id===id?item:r});if(hsave()){render();if(job)calAdvance(job)}
+  }
+});
 function groupRow(k,x,state){
+  if(k==='Events')return eventGroupRow(x,state);
   if(k==='Medicine'&&state==='another-day'&&x.nextDay)return '<div class="gr" data-state="another-day"><div class="hm"><b>'+esc(x.name)+'</b><span>'+esc([x.dose,x.medLabel].filter(Boolean).join(' · '))+'</span></div><button type="button" class="hv med-next-day" data-med-action="view-day" data-med-day="'+esc(x.nextDay)+'" aria-label="View next scheduled day for '+esc(x.name)+'">›</button></div>';
   var hasSlot=x.medSlot!==undefined,locked=hasSlot&&dk(sel)>dk(new Date());
   var done=state==='completed'||(state==='upcoming'&&!!x.done),toggle=k!=='Events'&&state!=='inactive'&&state!=='another-day'&&(state!=='not-taken'||(k==='Medicine'&&hasSlot)),
@@ -910,6 +1359,9 @@ function listGroup(k,label,state,items,empty){
     (items.length?items.map(function(x){return groupRow(k,x,state)}).join(''):'<p class="empty">'+esc(empty)+'</p>')+'</section>'
 }
 function gv(k){
+  if(k==='To-do')return todoView();
+  if(k==='Groceries')return groceriesView();
+  if(k==='Events')return eventGroupView();
   var L=HS.lists[k],ds=dk(sel),now=new Date(),isToday=ds===dk(now),f=L;
   var subtitle={'To-do':'Tasks due by this day',Events:'Events for this day',Medicine:'Your medicine list',Groceries:'Your shopping list',Notes:'Your notes'}[k];
   var heading={'To-do':isToday?'Tasks due by today':'Tasks due by this day',Events:isToday?'Upcoming today':'Scheduled',Medicine:isToday?'To take':ds<dk(now)?'Not logged':'Scheduled',Groceries:'To buy',Notes:'Active notes'}[k];
@@ -954,7 +1406,7 @@ function updateLiveDate(){
 }
 function refreshEventClock(){
   if(privacyHidden){if(updateLiveDate())render();return}
-  if(!['home','Events','Medicine'].includes(view)||listEditorOpen||(view==='Medicine'&&medScreen==='log')||dar||document.visibilityState==='hidden')return;
+  if(praxisTourLayer||!['home','Events','Medicine'].includes(view)||listEditorOpen||(view==='Medicine'&&medScreen==='log')||dar||document.visibilityState==='hidden')return;
   if(updateLiveDate()||((view==='Events'||view==='home')&&eventClockStamp()!==eventViewStamp))render()
 }
 
@@ -966,8 +1418,9 @@ function listSectionStart(k,extra){
 function listEditorTitle(k){return (editListId?'Edit ':'New ')+LIST_ITEM_KIND[k]}
 function eventEditorFields(x,editing,body){
   var o=x.eventOptions||{},timed=!!x.time,mode=o.repeat||'';
-  var repeatOptions=[['','Never'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['yearly','Yearly']];
+  var repeatOptions=[['','Never'],['daily','Daily'],['weekly','Weekly'],['weekdays','Selected weekdays'],['monthly','Monthly'],['ordinal','Monthly weekday'],['yearly','Yearly']];
   return '<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'" required>'+
+    '<label for="event-end-date">End date</label><input id="event-end-date" type="date" value="'+esc(o.endDate||'')+'">'+
     '<label class="event-all-day" for="event-all-day"><input id="event-all-day" type="checkbox"'+(timed?'':' checked')+'> All day</label>'+
     '<div class="event-times">'+
       '<div><label for="gt">Start time</label><input id="gt" type="time" step="any" value="'+esc(x.time||'')+'"'+(timed?' required':' disabled')+'></div>'+
@@ -975,12 +1428,16 @@ function eventEditorFields(x,editing,body){
     '<div class="event-extra">'+
       '<label for="event-location">Location</label><input id="event-location" maxlength="160" value="'+esc(o.location||'')+'">'+
       '<label for="gb">Notes</label><textarea id="gb" rows="2">'+esc(body||'')+'</textarea>'+
-      '<label for="event-repeat">Repeat</label><select id="event-repeat">'+repeatOptions.map(function(choice){
+      '<label for="event-category">Category</label><select id="event-category">'+eventCategoryOptions(o.category||'',false)+'</select>'+
+      '<div'+(eventEditOrigin?' hidden':'')+'><label for="event-repeat">Repeat</label><select id="event-repeat">'+repeatOptions.map(function(choice){
         return '<option value="'+choice[0]+'"'+(choice[0]===mode?' selected':'')+'>'+choice[1]+'</option>'
       }).join('')+'</select>'+
+      '<div class="event-recurrence" id="event-interval-fields"'+(['weekly','weekdays'].includes(mode)?'':' hidden')+'><label for="event-interval">Every (weeks)</label><input id="event-interval" type="number" min="1" max="99" value="'+(o.interval||1)+'"></div>'+
+      '<div class="event-recurrence" id="event-weekday-fields"'+(mode==='weekdays'?'':' hidden')+'><label>Weekdays</label><div class="event-weekdays">'+EVENT_DAYS.map(function(label,i){return '<label><input type="checkbox" value="'+i+'" data-event-weekday'+((o.weekdays||[]).includes(i)?' checked':'')+'>'+label.slice(0,3)+'</label>'}).join('')+'</div></div>'+
+      '<div class="event-recurrence" id="event-ordinal-fields"'+(mode==='ordinal'?'':' hidden')+'><label for="event-ordinal">Week of month</label><select id="event-ordinal">'+EVENT_ORDINALS.map(function(v){return '<option value="'+v[0]+'"'+(o.ordinal===v[0]?' selected':'')+'>'+v[1]+'</option>'}).join('')+'</select><label for="event-ordinal-day">Weekday</label><select id="event-ordinal-day">'+EVENT_DAYS.map(function(v,i){return '<option value="'+i+'"'+(o.weekday===i?' selected':'')+'>'+v+'</option>'}).join('')+'</select></div>'+
       '<label for="event-until">Repeat until</label>'+
       '<input id="event-until" type="date" value="'+esc(o.until||'')+'"'+(mode?'':' disabled')+'>'+
-      '<p class="event-hint" id="event-repeat-hint"'+(mode?'':' hidden')+'>Leave blank to repeat indefinitely. Monthly and yearly repeats skip dates that don’t exist. Edits apply to the whole series.</p><label for="event-reminder">Reminder</label><select id="event-reminder">'+calOptions(o.reminder||'')+'</select><p class="hp">Confirm the Calendar alert before adding. All-day reminders are relative to midnight; choose a timed event for a precise alert time.</p></div>'
+      '<p class="event-hint" id="event-repeat-hint"'+(mode?'':' hidden')+'>Leave blank to repeat indefinitely. Monthly and yearly repeats skip dates that don’t exist. Edits here apply to the whole series.</p></div><label for="event-reminder">Reminder</label><select id="event-reminder">'+calOptions(o.reminder||'')+'</select><p class="hp">Confirm the Calendar alert before adding. All-day reminders are relative to midnight; choose a timed event for a precise alert time.</p></div>'
 }
 document.addEventListener('change',function(e){
   var t=e.target;
@@ -990,7 +1447,10 @@ document.addEventListener('change',function(e){
     document.getElementById('event-end').disabled=t.checked
   }else if(t.id==='event-repeat'){
     document.getElementById('event-repeat-hint').hidden=!t.value;
-    document.getElementById('event-until').disabled=!t.value
+    document.getElementById('event-until').disabled=!t.value;
+    document.getElementById('event-interval-fields').hidden=!['weekly','weekdays'].includes(t.value);
+    document.getElementById('event-weekday-fields').hidden=t.value!=='weekdays';
+    document.getElementById('event-ordinal-fields').hidden=t.value!=='ordinal'
   }
 });
 /* Calendar handoff: a private, short-lived file served entirely by this app's worker. */
@@ -1010,6 +1470,17 @@ function icsFold(line){
 }
 function icsDate(day){return day.replace(/-/g,'')}
 function icsTime(time){return time.slice(0,8).replace(/:/g,'').padEnd(6,'0')}
+function eventCalendarRule(x){
+  var o=x.eventOptions||{};
+  if(o.repeat==='weekly'||o.repeat==='weekdays'){
+    var rule='FREQ=WEEKLY';
+    if(o.interval)rule+=';INTERVAL='+o.interval;
+    if(o.repeat==='weekdays')rule+=';'+calDayRule(o.weekdays)+';WKST=MO';
+    return rule
+  }
+  if(o.repeat==='ordinal')return 'FREQ=MONTHLY;BYDAY='+o.ordinal+CAL_DAY[o.weekday];
+  return o.repeat?'FREQ='+o.repeat.toUpperCase():''
+}
 function eventCalendarFile(item){
   var o=item.eventOptions||{},day=icsDate(item.date),timed=!!item.time;
   var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Praxis//Events//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
@@ -1017,14 +1488,14 @@ function eventCalendarFile(item){
     'SUMMARY:'+icsText(item.name)];
   if(timed){
     lines.push('DTSTART:'+day+'T'+icsTime(item.time));
-    if(o.end)lines.push('DTEND:'+day+'T'+icsTime(o.end))
+    if(o.end)lines.push('DTEND:'+icsDate(o.endDate||item.date)+'T'+icsTime(o.end))
   }else{
-    lines.push('DTSTART;VALUE=DATE:'+day,'DTEND;VALUE=DATE:'+icsDate(dk(addD(pd(item.date),1))))
+    lines.push('DTSTART;VALUE=DATE:'+day,'DTEND;VALUE=DATE:'+icsDate(dk(addD(pd(o.endDate||item.date),1))))
   }
   if(o.location)lines.push('LOCATION:'+icsText(o.location));
   if(item.body)lines.push('DESCRIPTION:'+icsText(item.body));
-  if(['daily','weekly','monthly','yearly'].includes(o.repeat)){
-    lines.push('RRULE:FREQ='+o.repeat.toUpperCase()+(o.until?';UNTIL='+icsDate(o.until)+(timed?'T235959':''):''))
+  if(o.repeat){
+    lines.push('RRULE:'+eventCalendarRule(item)+(o.until?';UNTIL='+icsDate(o.until)+(timed?'T235959':''):''))
   }
   lines.push('END:VEVENT','END:VCALENDAR');
   return lines.map(icsFold).join('\r\n')+'\r\n'
@@ -1148,10 +1619,24 @@ function calMedicineSchedule(x){
 }
 function calEventSchedule(x){
   if(!x||!validDay(x.date)||/^cancell?ed$/i.test(x.status||''))return [];
-  var o=x.eventOptions||{},rule=o.repeat?'FREQ='+o.repeat.toUpperCase():'';
-  var s=calSpec(x.id,x.name,x.date,x.time,rule,o.until,o.reminder||'');
-  s.end=o.end||'';s.location=o.location||'';s.body=x.body||'';
-  return [s]
+  var o=x.eventOptions||{},first=calFirst(x.date,o.until,function(d,key){return eventStartsOn(x,key)}),out=[];
+  function spec(id,event,date,rule,until){
+    var options=event.eventOptions||{},s=calSpec(id,event.name,date,event.time,rule,until,options.reminder||'');
+    s.end=options.end||'';s.location=options.location||'';s.body=event.body||'';
+    if(options.endDate)s.endDate=eventShift(date,eventDuration(event));
+    return s
+  }
+  if(first){
+    var s=spec(x.id,x,first,eventCalendarRule(x),o.until);
+    var exdates=Object.keys(o.exceptions||{}).filter(function(date){return eventStartsOn(x,date)}).sort();
+    if(exdates.length)s.exdates=exdates;
+    out.push(s)
+  }
+  Object.entries(o.exceptions||{}).forEach(function(e){
+    if(!e[1].cancelled)out.push(spec(x.id+'-occ-'+e[0],e[1],e[1].date,'',''))
+  });
+  if(out.length>12)throw Error('Calendar export supports up to 11 individually edited occurrences per repeating event. Keep the other changes in Praxis or split the series.');
+  return out
 }
 function calSpecs(k,x){
   if(!x)return [];
@@ -1161,10 +1646,11 @@ function calFile(spec){
   var day=icsDate(spec.date),timed=!!spec.time;
   var lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Praxis//Calendar//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
     'UID:praxis-'+spec.id+'@praxis.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z'),'SUMMARY:'+icsText(spec.name)];
-  if(timed){lines.push('DTSTART:'+day+'T'+icsTime(spec.time));if(spec.end)lines.push('DTEND:'+day+'T'+icsTime(spec.end))}
-  else lines.push('DTSTART;VALUE=DATE:'+day,'DTEND;VALUE=DATE:'+icsDate(dk(addD(pd(spec.date),1))));
+  if(timed){lines.push('DTSTART:'+day+'T'+icsTime(spec.time));if(spec.end)lines.push('DTEND:'+icsDate(spec.endDate||spec.date)+'T'+icsTime(spec.end))}
+  else lines.push('DTSTART;VALUE=DATE:'+day,'DTEND;VALUE=DATE:'+icsDate(dk(addD(pd(spec.endDate||spec.date),1))));
   if(timed&&/^(habit|medicine)-/.test(spec.id)){lines.push('DURATION:PT1M','TRANSP:TRANSPARENT')}
   if(spec.rule)lines.push('RRULE:'+spec.rule+(spec.until?';UNTIL='+icsDate(spec.until)+(timed?'T235959':''):''));
+  if(spec.exdates?.length)lines.push((timed?'EXDATE:':'EXDATE;VALUE=DATE:')+spec.exdates.map(function(d){return icsDate(d)+(timed?'T'+icsTime(spec.time):'')}).join(','));
   if(spec.location)lines.push('LOCATION:'+icsText(spec.location));
   if(spec.body)lines.push('DESCRIPTION:'+icsText(spec.body));
   if(spec.alarm)lines.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:'+CAL_TRIGGERS[spec.alarm],'DESCRIPTION:'+icsText(spec.name),'END:VALARM');
@@ -1177,6 +1663,7 @@ function validCalendarLinks(links){
   function spec(s){
     return validObject(s)&&typeof s.id==='string'&&/^[A-Za-z0-9_-]{1,170}$/.test(s.id)&&typeof s.name==='string'&&validDay(s.date)&&
       (s.time===''||calTime(s.time))&&(s.end===''||calTime(s.end))&&(s.until===''||validDay(s.until))&&calValidAlarm(s.alarm)&&
+      (s.endDate===undefined||(validDay(s.endDate)&&s.endDate>=s.date))&&(s.exdates===undefined||(Array.isArray(s.exdates)&&s.exdates.length<=500&&s.exdates.every(validDay)))&&
       typeof s.body==='string'&&typeof s.location==='string'&&typeof s.rule==='string'&&/^(?:|FREQ=(?:HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(?:;[A-Z]+=[A-Z0-9,-]+)*)$/.test(s.rule)
   }
   return links.every(function(l){
@@ -1325,20 +1812,22 @@ function calMedFields(x){
 
 
 function listEditor(k){
+  if(k==='To-do')return todoEditor();
   if(k==='Medicine')return medEditor();
   var editing=editListId?HS.lists[k].find(function(x){return x.id===editListId}):null;
   var x=editing||{},title=k==='Events'&&x.eventOptions?.repeat?'Edit event series':listEditorTitle(k),nameLabel=k==='Notes'?'Title':'Name';
+  if(k==='Events'&&eventEditOrigin&&editing){x=eventOccurrence(editing,eventEditOrigin);title='Edit occurrence'}
   return listSectionStart(k,'list-editor')+
     '<header class="wt"><h1 tabindex="-1" id="list-editor-title">'+title+'</h1><p>'+esc(sectionTitle(k))+'</p></header>'+
     '<form id="list-editor-form" aria-labelledby="list-editor-title"><div class="wc">'+
     '<label for="gn">'+nameLabel+'</label><input id="gn" maxlength="80" required placeholder="'+nameLabel+'" value="'+esc(x.name||'')+'">'+
     (k==='Events'?eventEditorFields(x,editing,x.body):isDT(k)?'<label for="gdte">Date</label><input id="gdte" type="date" value="'+esc(editing?x.date||'':dk(sel))+'">':'')+
     (k==='To-do'?'<label for="gt">Time</label><input id="gt" type="time" value="'+esc(x.time||'')+'">':'')+
-    (k==='Groceries'?purchaseTypeFields(x,editing)+'<label for="gq">Quantity</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'">':'')+
+    (k==='Groceries'?purchaseTypeFields(x,editing)+'<label for="gq">Quantity</label><input id="gq" placeholder="e.g. 2 packs" value="'+esc(x.quantity||'')+'"><label for="purchase-store">Store / Shop</label><input id="purchase-store" maxlength="120" value="'+esc(x.purchaseStore||'')+'"><label for="gb">Notes</label><textarea id="gb" rows="3" maxlength="1000" placeholder="Brand, size or instructions">'+esc(x.body||'')+'</textarea>':'')+
     (k==='Notes'||k==='To-do'?'<label for="gb">Details</label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
     '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div>'+
-    (k==='Events'&&!demoMode&&x.status!=='cancelled'?'<button type="submit" class="add calendar-add" data-calendar-add>'+(editing&&(calFind(k,x.id)||!x.calendarKnown)?'Save &amp; Update Calendar':'Save &amp; Add to Calendar')+'</button><p class="event-hint calendar-copy-hint">When editing, remove the old entry in Apple Calendar, then add its replacement.</p>':'')+'</form></div>'
+    (k==='Events'&&!demoMode&&x.status!=='cancelled'?'<button type="submit" class="add calendar-add" data-calendar-add>'+(editing&&(calFind(k,x.id)||!x.calendarKnown)?'Save &amp; Update Calendar':'Save &amp; Add to Calendar')+'</button><p class="event-hint calendar-copy-hint">When editing, remove the old entry in Apple Calendar, then add its replacement. For a repeating event this replaces the Calendar series and any individually changed dates; Praxis cannot verify Apple Calendar changes.</p>':'')+'</form></div>'
 }
 function focusListScreen(id){
   var target=document.getElementById(id);
@@ -1353,10 +1842,51 @@ document.addEventListener('submit',function(e){
   e.preventDefault();
   if(listEditorOpen)gact('ga',view,!!e.submitter?.hasAttribute('data-calendar-add'))
 });
+function eventSave(addToCalendar){
+  if(!listEditorOpen||view!=='Events')return;
+  var L=HS.lists.Events,old=editListId?L.find(function(x){return x.id===editListId}):null;
+  function field(id){return document.getElementById(id)}
+  function val(id){return field(id).value}
+  function fail(message,id){listEditorError(message);if(id)field(id).focus()}
+  var n=val('gn').trim(),date=val('gdte'),allDay=field('event-all-day').checked,time=allDay?'':val('gt'),end=allDay?'':val('event-end'),endDate=val('event-end-date'),repeat=eventEditOrigin?'':val('event-repeat'),until=repeat?val('event-until'):'';
+  if(!n)return fail('Enter a name.','gn');
+  if(!validDay(date))return fail('Choose a date for this event.','gdte');
+  if(!allDay&&!time)return fail('Choose a start time or switch on All day.','gt');
+  if(endDate&&(!validDay(endDate)||endDate<date||eventDayGap(date,endDate)>3660))return fail('Choose an end date on or after the start date (up to 10 years).','event-end-date');
+  if(time&&endDate>date&&!end)return fail('Choose an end time for a multi-day event.','event-end');
+  if(end&&new Date((endDate||date)+'T'+end)<=new Date(date+'T'+time))return fail('Choose an end time after the start time, or choose a later end date.','event-end');
+  if(until&&(!validDay(until)||until<date))return fail('Choose a repeat end date on or after the event date.','event-until');
+  var o={location:val('event-location').trim(),repeat:repeat,until:until,end:end};
+  if(endDate&&endDate!==date)o.endDate=endDate;
+  var reminder=val('event-reminder');if(reminder)o.reminder=reminder;
+  var category=val('event-category');if(category)o.category=category;
+  if(['weekly','weekdays'].includes(repeat)){
+    var interval=Number(val('event-interval'));if(!Number.isInteger(interval)||interval<1||interval>99)return fail('Choose a weekly interval from 1 to 99.','event-interval');
+    if(interval!==1)o.interval=interval;
+  }
+  if(repeat==='weekdays'){o.weekdays=Array.from(document.querySelectorAll('[data-event-weekday]:checked')).map(function(c){return +c.value});if(!o.weekdays.length)return fail('Choose at least one weekday.')}
+  if(repeat==='ordinal'){o.ordinal=+val('event-ordinal');o.weekday=+val('event-ordinal-day')}
+  var changed={name:n,date:date,time:time,body:val('gb').trim(),eventOptions:o};
+  var item=Object.assign({},old||{id:uid(),done:false},changed);
+  if(eventEditOrigin&&old){
+    item=JSON.parse(JSON.stringify(old));item.eventOptions.exceptions=Object.assign({},item.eventOptions.exceptions,{[eventEditOrigin]:changed});
+  }else if(old?.eventOptions?.exceptions&&repeat)o.exceptions=old.eventOptions.exceptions;
+  else if(old?.eventOptions?.exceptions&&!repeat&&!confirm('Changing to a non-repeating event removes individual recurrence changes. Continue?'))return;
+  if(!validEventOptions(item))return fail('Check the event dates, recurrence and individual occurrence changes.');
+  if(repeat&&!calFirst(date,until,function(d,key){return eventStartsOn(item,key)}))return fail('No matching date in this recurrence. Change the repeat or repeat end date.');
+  var job;
+  try{job=calStage('Events',old,item,!!addToCalendar||!!reminder)}catch(e){return fail(e.message)}
+  HS.lists.Events=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
+  if(!hsave())return fail(storageIssue);
+  editListId=null;eventEditOrigin=null;listEditorOpen=false;eventCalendarMessage='';renderAtTop();focusSectionAdd();if(job)calAdvance(job)
+}
 function gact(a,i,addToCalendar){
  var p=(i||'').split('|'),k=p[0]||view;
  if(LK.indexOf(k)<0)return;
+ if(k==='Events'&&['gnew','ge','gx'].includes(a))eventEditOrigin=null;
+ if(k==='Events'&&a==='ga'){eventSave(addToCalendar);return}
  var L=HS.lists[k],calJob=null;
+ if(k==='Groceries'&&a==='gt'){purchaseToggle(p[1]);return}
  if(a==='mday'||a==='mback'||a==='mkind'||a==='mgoto'){
   if(view!=='Medicine'||!listEditorOpen||!medDraft)return;
   syncMedDraft();
@@ -1370,6 +1900,7 @@ function gact(a,i,addToCalendar){
  }
  if(a==='gt'){
   var record=L.find(function(x){return x.id===p[1]});
+  if(k==='To-do'){todoToggle(record,p[2]||'');return}
   if(k==='Medicine'&&record&&record.medPlans){medToggle(record,p[2]);return}
   if(record)record.done=!record.done
  }
@@ -1383,6 +1914,7 @@ function gact(a,i,addToCalendar){
  }
  else if(a==='ga'){
   if(!listEditorOpen||view!==k)return;
+  if(k==='To-do'){todoSave();return}
   if(k==='Medicine'){medSubmit();return}
   var input=document.getElementById('gn'),n=input.value.trim();
   if(!n){listEditorError('Enter a '+(k==='Notes'?'title':'name')+'.');input.focus();return}
@@ -1410,7 +1942,9 @@ function gact(a,i,addToCalendar){
   }
   if(q&&k==='Groceries'){
      item.quantity=q.value.trim();
-     item.purchaseType=purchaseType({purchaseType:document.getElementById('purchase-type').value})
+     item.purchaseType=purchaseType({purchaseType:document.getElementById('purchase-type').value});
+     item.purchaseStore=document.getElementById('purchase-store').value.trim();
+     if(!item.done&&purchaseDuplicate(item.name,item.id)&&!confirm('This item is already on your shopping list. Add another entry anyway?')){listEditorError('Item already on your shopping list.');return}
    }
   if(k==='Events'){try{calJob=calStage(k,old,item,!!addToCalendar||!!item.eventOptions.reminder)}catch(e){listEditorError(e.message);return}}
    HS.lists[k]=old?L.map(function(x){return x.id===old.id?item:x}):L.concat(item);
@@ -1988,8 +2522,12 @@ function reviewStats(start,end){
       habitDays++;loggedDays.add(day);
     });
   });
-  var tasks=HS.lists['To-do'].filter(function(t){return t.date&&t.date>=first&&t.date<=last});
-  return {habitDays:habitDays,days:loggedDays.size,tasks:tasks.length,done:tasks.filter(function(t){return t.done}).length};
+  var tasks=0,done=0;
+  HS.lists['To-do'].forEach(function(t){
+    if(!t.taskRepeat){if(t.date&&t.date>=first&&t.date<=last){tasks++;if(t.done)done++}return}
+    for(var day=first;day<=last;day=dk(addD(pd(day),1))){if(todoIsOccurrence(t,day)){tasks++;if(todoLogged(t,day))done++}}
+  });
+  return {habitDays:habitDays,days:loggedDays.size,tasks:tasks,done:done};
 }
 function reviewField(id,label,val){
   return '<label for="rv-'+id+'">'+label+'</label><textarea id="rv-'+id+'" rows="2" maxlength="1200">'+esc(val||'')+'</textarea>';
@@ -2046,6 +2584,103 @@ function reviewAct(a){
   message.textContent=reviewMessage;
   if(task){var button=document.querySelector('[data-a="rv-task"]');button.disabled=true;button.textContent='Added to To-do'}
 }
+/* Guided tour: local preference only, independent of personal record storage. */
+var praxisTourKey='praxis_tour_seen_v1',praxisTourIndex=-1,praxisTourReturn='home',praxisTourLayer=null,praxisTourSessionSeen=false;
+var PRAXIS_TOUR=[
+ {title:'Welcome to Praxis',text:'Your life, in every tense. Use Home to see what matters on any day, switch dates and check your daily progress.',target:'.home-brand',tone:'#638dc7'},
+ {title:'Habits',text:'Build routines on your own schedule. Track each check-off, see today’s progress, and plan your next habit day.',target:'.grid > .card:nth-child(1)',tone:'var(--home-habits-accent,#6297df)'},
+ {title:'To-do',text:'Keep tasks and deadlines in one place. Organize priorities, recurring commitments, and the steps needed to finish them.',target:'.grid > .card:nth-child(2)',tone:'var(--home-todo-accent,#9272dc)'},
+ {title:'Events',text:'Plan appointments, occasions and repeating events. See what’s coming, and add reminders to Apple Calendar when you choose.',target:'.grid > .card:nth-child(3)',tone:'var(--home-events-accent,#dea17e)'},
+ {title:'Medicine',text:'Track your prescribed schedules, log doses and revisit your history. Medicine starts hidden on Home for privacy. Tap Show when you need it.',target:'.grid > .card:nth-child(4)',tone:'var(--home-medicine-accent,#df6792)'},
+ {title:'Groceries & other purchases',text:'Organize shopping by purchase type, add quantities and details, and quickly reuse items you buy regularly.',target:'.groceries-card',tone:'var(--home-groceries-accent,#54ad8c)'},
+ {title:'Notes',text:'Keep ideas, reminders, reference information and the things you want to remember in one place.',target:'.notes-card',tone:'var(--home-notes-accent,#cfb35a)'},
+ {title:'Becoming',text:'Tap the progress bubble for your weekly reflection. Review what worked, what got in the way, and what you want to improve.',target:'.becoming-entry',tone:'#7fa6bb'},
+ {title:'Privacy & backups',text:'Your records stay on this device. Use the eye to hide personal details, Demo to show sample data, and Settings to export a backup or revisit this tour.',target:'.rt',tone:'#7393bc'}
+];
+function praxisTourSettings(){
+ return '<div class="wc tour-settings"><h3>Getting started</h3><p class="hp">Explore the sections and features of Praxis again.</p><button type="button" class="settings-action" data-praxis-tour="start">App tour</button></div>'
+}
+function praxisTourPosition(scroll){
+  if(!praxisTourLayer||praxisTourIndex<0)return;
+  var step=PRAXIS_TOUR[praxisTourIndex],target=document.querySelector('#app '+step.target),spot=praxisTourLayer.querySelector('.tour-spotlight'),card=praxisTourLayer.querySelector('.tour-card');
+  if(scroll&&target&&typeof target.scrollIntoView==='function'){
+    var rect=target.getBoundingClientRect();
+    if(rect.top<80||rect.bottom>innerHeight-50)target.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'})
+  }
+  var width=window.innerWidth,height=window.innerHeight,r=target?.getBoundingClientRect(),padding=6;
+  var visible=r&&r.width>0&&r.height>0&&r.bottom>0&&r.top<height;
+  if(visible){
+    var x=Math.max(4,r.left-padding),y=Math.max(4,r.top-padding),right=Math.min(width-4,r.right+padding),bottom=Math.min(height-4,r.bottom+padding);
+    Object.assign(spot.style,{left:x+'px',top:y+'px',width:Math.max(0,right-x)+'px',height:Math.max(0,bottom-y)+'px',borderColor:step.tone,display:'block'});
+    praxisTourLayer.classList.remove('tour-no-target')
+  }else{spot.style.display='none';praxisTourLayer.classList.add('tour-no-target')}
+  var h=card.getBoundingClientRect().height,top=Math.max(24,(height-h)/2),safeTop=32,safeBottom=28;
+  if(visible&&h<height-safeTop-safeBottom){
+    var below=r.bottom+20,above=r.top-h-20;
+    if(below+h<=height-safeBottom)top=Math.max(safeTop,below);
+    else if(above>=safeTop)top=above;
+    else{
+      // On small screens where the card and spotlight cannot both fit
+      // separately, minimize overlap rather than covering the target centrally.
+      var bottomTop=height-h-safeBottom;
+      var overlap=function(t){return Math.max(0,Math.min(t+h,r.bottom)-Math.max(t,r.top))};
+      top=overlap(safeTop)<overlap(bottomTop)?safeTop:bottomTop
+    }
+  }
+  card.style.top=Math.min(Math.max(safeTop,top),Math.max(safeTop,height-h-safeBottom))+'px'
+}
+function praxisTourDraw(){
+  var step=PRAXIS_TOUR[praxisTourIndex],last=praxisTourIndex===PRAXIS_TOUR.length-1,first=praxisTourIndex===0;
+  praxisTourLayer.style.setProperty('--tour-accent',step.tone);
+  praxisTourLayer.innerHTML='<div class="tour-spotlight" aria-hidden="true"></div><div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="praxis-tour-title" aria-describedby="praxis-tour-description"><p class="tour-kicker">PRAXIS · '+(praxisTourIndex+1)+' OF '+PRAXIS_TOUR.length+'</p><h2 id="praxis-tour-title" tabindex="-1">'+esc(step.title)+'</h2><p id="praxis-tour-description">'+esc(step.text)+'</p><div class="tour-dots" aria-label="Step '+(praxisTourIndex+1)+' of '+PRAXIS_TOUR.length+'">'+PRAXIS_TOUR.map(function(_,i){return '<span'+(i===praxisTourIndex?' class="active" aria-current="step"':'')+'></span>'}).join('')+'</div><div class="tour-actions">'+(first?'':'<button type="button" class="tour-back" data-praxis-tour="prev">‹ Back</button>')+'<button type="button" class="tour-next" data-praxis-tour="next">'+(last?'Get started':'Next')+'</button></div><button type="button" class="tour-skip" data-praxis-tour="skip">'+(last?'Close tour':'Skip tour')+'</button></div>';
+  praxisTourPosition(true);
+  window.requestAnimationFrame?.(function(){praxisTourPosition(false);praxisTourLayer?.querySelector('#praxis-tour-title')?.focus({preventScroll:true})})
+}
+function praxisTourStart(revisit){
+  if(praxisTourLayer||!document.body||typeof document.createElement!=='function'||typeof document.getElementById('app')?.setAttribute!=='function')return;
+  praxisTourReturn=revisit?'Settings':'home';
+  // Never reveal medication or personal data simply to demonstrate a feature.
+  medHidden=true;view='home';medScreen='today';medLogDraft=null;listEditorOpen=false;editListId=null;renderAtTop();
+  praxisTourLayer=document.createElement('div');praxisTourLayer.className='praxis-tour';
+  document.body.appendChild(praxisTourLayer);
+  var app=document.getElementById('app');if(app){app.inert=true;app.setAttribute('aria-hidden','true')}
+  praxisTourIndex=0;praxisTourDraw()
+}
+function praxisTourEnd(){
+  if(!praxisTourLayer)return;
+  praxisTourSessionSeen=true;
+  // Demo never writes any personal or preference data.
+  if(!demoMode)try{localStorage.setItem(praxisTourKey,'1')}catch(ignore){}
+  praxisTourLayer.remove();praxisTourLayer=null;praxisTourIndex=-1;
+  var app=document.getElementById('app');if(app){app.inert=false;app.removeAttribute('aria-hidden')}
+  view=praxisTourReturn;updateLiveDate();renderAtTop();
+  if(view==='Settings')document.querySelector('[data-praxis-tour="start"]')?.focus({preventScroll:true})
+}
+function maybePraxisTour(){
+  if(demoMode||praxisTourSessionSeen||!document.body||typeof document.createElement!=='function')return;
+  try{if(localStorage.getItem(praxisTourKey)==='1')return}catch(ignore){}
+  praxisTourStart(false)
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button[data-praxis-tour]');if(!b||!b.dataset.praxisTour)return;
+  e.preventDefault();
+  var a=b.dataset.praxisTour;
+  if(a==='start'&&view==='Settings')praxisTourStart(true);
+  else if(praxisTourLayer&&a==='skip')praxisTourEnd();
+  else if(praxisTourLayer&&a==='prev'&&praxisTourIndex>0){praxisTourIndex--;praxisTourDraw()}
+  else if(praxisTourLayer&&a==='next'){if(++praxisTourIndex>=PRAXIS_TOUR.length)praxisTourEnd();else praxisTourDraw()}
+});
+document.addEventListener('keydown',function(e){
+  if(!praxisTourLayer)return;
+  if(e.key==='Escape'){e.preventDefault();praxisTourEnd()}
+  if(e.key==='Tab'){
+    var buttons=Array.from(praxisTourLayer.querySelectorAll('button')),first=buttons[0],last=buttons[buttons.length-1],active=document.activeElement;
+    if(e.shiftKey&&(active===first||!buttons.includes(active))){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}
+  }
+});
+if(typeof window.addEventListener==='function')window.addEventListener('resize',function(){if(praxisTourLayer)praxisTourPosition(false)});
+
 /* --- wiring --- */
 document.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!t.dataset.a)return;var a=t.dataset.a,i=t.dataset.i;
   if(a!=='hdel'&&a!=='gd'&&dar)dar=null;
@@ -2064,6 +2699,7 @@ document.addEventListener('input',function(e){var x=e.target,id=x.id,h=dr;
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 if(demoMode){addSampleItems();sampleStatus=''}else render();
 window.__praxisStarted=true;
+maybePraxisTour();
 if(typeof window.setTimeout==='function'){
   (function scheduleEventClock(){
     window.setTimeout(function(){refreshEventClock();scheduleEventClock()},60000-Date.now()%60000+50)

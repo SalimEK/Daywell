@@ -18,7 +18,7 @@ with sync_playwright() as p:
         device = dict(p.devices['iPhone 15 Pro Max'], viewport={'width': width, 'height': 860})
         with browser.new_context(**device, timezone_id='Asia/Beirut') as ctx:
             page = ctx.new_page()
-            page.goto(url)
+            page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
             header = page.locator('.hd[data-go="To-do"]')
             card = page.locator('.card').filter(has=header)
             header.click()

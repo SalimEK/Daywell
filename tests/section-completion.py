@@ -34,7 +34,7 @@ with sync_playwright() as p:
     page.add_init_script(script='''(data => {
         if (!localStorage.getItem('daywell_v4')) localStorage.setItem('daywell_v4', JSON.stringify(data));
     })(''' + __import__('json').dumps(data) + ')')
-    page.goto(url, wait_until='load')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='load')
     page.get_by_role('heading', name='Praxis').wait_for()
 
     def go(section):
@@ -53,7 +53,7 @@ with sync_playwright() as p:
         for section, name in [('To-do','Today task'), ('Medicine','Dose'), ('Groceries','Apples'), ('Notes','Reading list')]:
             go(section)
             expect(group('completed')).to_contain_text('Nothing completed yet.')
-            item = row('open', name)
+            item = row('today' if section == 'To-do' else 'open', name)
             item.get_by_role('button', name='Toggle '+name).click()
             done = row('completed', name)
             expect(done).to_be_visible()
@@ -62,12 +62,15 @@ with sync_playwright() as p:
             done.get_by_role('button', name='Undo '+name).click()
             expect(item).to_be_visible()
             if section == 'To-do':
-                expect(row('open','Overdue task')).to_be_visible()
+                expect(row('overdue','Overdue task')).to_be_visible()
                 expect(row('upcoming','Future task')).to_be_visible()
             if section == 'Medicine':
-                expect(row('inactive','Inactive dose')).to_be_visible()
+                page.get_by_role('button',name='Medicines & History ›').click()
+                expect(page.locator('.med-record').filter(has_text='Inactive dose')).to_be_visible()
+                page.get_by_role('button',name='‹ Medicine').click()
             home()
 
+    page.clock.set_system_time('2026-12-19T09:59:45Z')
     go('Events')
     expect(row('completed','Earlier event').locator('.passed-mark svg')).to_be_visible()
     expect(row('open','Next event')).to_be_visible()

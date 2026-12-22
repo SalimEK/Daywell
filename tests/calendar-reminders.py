@@ -16,10 +16,10 @@ with sync_playwright() as p:
         ctx=b.new_context(**dict(p.devices['iPhone 15 Pro Max'],viewport={'width':width,'height':900}),accept_downloads=True)
         q=ctx.new_page();errors=[]
         q.on('pageerror',lambda e:errors.append(str(e)))
-        q.goto(url);q.wait_for_function('window.__praxisStarted')
+        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url);q.wait_for_function('window.__praxisStarted')
         q.evaluate('navigator.serviceWorker.ready.then(()=>true)')
         q.reload();q.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
-        observer=ctx.new_page();observer.goto(url);observer.wait_for_function('window.__praxisStarted && navigator.serviceWorker.controller')
+        observer=ctx.new_page();observer.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");observer.goto(url);observer.wait_for_function('window.__praxisStarted && navigator.serviceWorker.controller')
         def go(k):q.locator(f'.hd[data-go="{k}"]').click()
         def saved():return observer.evaluate("JSON.parse(localStorage.getItem('daywell_v4'))")
         def localfiles():
@@ -31,7 +31,7 @@ with sync_playwright() as p:
                 time.sleep(.15)
             raise AssertionError(f'Expected {n} local files, got {files}; state={saved()}')
         def return_to(k):
-            q.goto(url);q.wait_for_function('window.__praxisStarted && navigator.serviceWorker.controller');go(k)
+            q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url);q.wait_for_function('window.__praxisStarted && navigator.serviceWorker.controller');go(k)
         def no_overflow():assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
         # Habit: weekly Saturday, exact time, then edit the hour and remove old copy.
         go('Habits');q.locator('[data-a=new]').click();q.locator('#wn').fill('Weekly fixture')
@@ -87,14 +87,14 @@ with sync_playwright() as p:
         files=waitfiles(7)
         assert any('SUMMARY:Event fixture' in f['body'] and 'TRIGGER:-PT1H' in f['body'] for f in files)
         observer.wait_for_function("JSON.parse(localStorage.getItem('daywell_v4')).calendarLinks.some(l=>l.section==='Events'&&l.copies.length===1)")
-        return_to('Events');q.locator('[data-a=ge]').click()
+        return_to('Events');q.locator('[data-a=ge]').first.click()
         q.locator('#gt').fill('12:15');expect(q.get_by_role('button',name='Save & Update Calendar')).to_be_visible()
         q.get_by_role('button',name='Save & Update Calendar').click(no_wait_after=True);files=waitfiles(8)
         assert sum('SUMMARY:Event fixture' in f['body'] and 'T111500' in f['body'] for f in files)==2
         return_to('Events');expect(q.get_by_role('button',name='Add updated reminder')).to_be_visible()
         q.get_by_role('button',name='Add updated reminder').click(no_wait_after=True);files=waitfiles(9)
         assert any('SUMMARY:Event fixture' in f['body'] and 'T121500' in f['body'] for f in files)
-        return_to('Events');q.locator('[data-a=gd]').click();q.locator('[data-a=gd]').click(no_wait_after=True)
+        return_to('Events');q.locator('[data-a=gd]').first.click();q.locator('[data-a=gd]').first.click(no_wait_after=True)
         waitfiles(10)
         observer.wait_for_function("JSON.parse(localStorage.getItem('daywell_v4')).calendarLinks.some(l=>l.section==='Events'&&l.opened)")
         return_to('Events');assert not saved()['lists']['Events'] and q.locator('.calendar-reminder-panel').count()==0

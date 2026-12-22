@@ -27,7 +27,7 @@ with sync_playwright() as p:
         c=b.new_context(**screen); q=c.new_page()
         q.clock.install(time='2026-12-20T08:00:00Z')
         q.add_init_script("if(!localStorage.getItem('daywell_v4'))localStorage.setItem('daywell_v4',"+json.dumps(json.dumps(data))+")")
-        q.goto(url,wait_until='load')
+        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url,wait_until='load')
         habit_row=q.get_by_role('button',name='Toggle '+multi,exact=True)
         expect(habit_row.locator('em')).to_have_text('Morning +2')
         expect(q.get_by_role('button',name='Toggle Exact habit',exact=True).locator('em')).to_have_text('8:30 AM')

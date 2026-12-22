@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     browser=pw.webkit.launch()
     c=browser.new_context(**pw.devices['iPhone 15 Pro Max'])
     page=c.new_page()
-    page.goto(url,wait_until='load')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='load')
     page.get_by_role('heading',name='Praxis',exact=True).wait_for()
     # All test records are synthetic and live only in this isolated browser.
     assert page.evaluate("()=>HS.habits.length===0&&Object.values(HS.lists).every(l=>l.length===0)")

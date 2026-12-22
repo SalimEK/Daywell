@@ -22,7 +22,7 @@ with sync_playwright() as p:
     browser=p.webkit.launch()
     for width,height,top,bottom in ((430,932,87,34),(375,812,75,34),(320,568,52,20)):
         page=browser.new_page(**{**p.devices['iPhone 15 Pro Max'],'viewport':{'width':width,'height':height}},service_workers='block')
-        page.goto(url,wait_until='domcontentloaded')
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='domcontentloaded')
         page.get_by_role('heading',name='Praxis').wait_for()
         page.add_style_tag(content=f':root{{--praxis-top-clearance:{top}px;--praxis-bottom-clearance:{bottom}px;padding-top:{top}px;padding-bottom:{bottom}px}}')
         page.locator('[data-go="Habits"]').first.click()

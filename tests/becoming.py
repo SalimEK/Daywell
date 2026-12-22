@@ -21,7 +21,7 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('dialog', lambda d: d.accept())
-    page.goto(url, wait_until='load')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='load')
     old = page.evaluate("""() => {
       today=sel=new Date(2026,11,19);
       const s=freshStore();

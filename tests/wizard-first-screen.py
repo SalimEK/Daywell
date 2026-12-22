@@ -24,7 +24,7 @@ with sync_playwright() as p:
     for width, height, top, bottom, all_options in ((430,932,87,34,True),(390,844,75,34,False),(375,760,75,34,False),(320,568,52,20,False)):
         device = {**p.devices['iPhone 15 Pro Max'], 'viewport': {'width':width,'height':height}}
         page = browser.new_page(**device, service_workers='block')
-        page.goto(url, wait_until='domcontentloaded')
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='domcontentloaded')
         page.get_by_role('heading', name='Praxis').wait_for()
         page.add_style_tag(content=f':root{{--praxis-top-clearance:{top}px;--praxis-bottom-clearance:{bottom}px;padding-top:{top}px;padding-bottom:{bottom}px}}')
         page.evaluate("""() => {

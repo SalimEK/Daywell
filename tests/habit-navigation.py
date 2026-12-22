@@ -23,7 +23,7 @@ with sync_playwright() as p:
     browser=p.webkit.launch()
     device={**p.devices['iPhone 15 Pro Max'],'viewport':{'width':430,'height':525}}
     page=browser.new_page(**device,service_workers='block')
-    page.goto(url,wait_until='domcontentloaded')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='domcontentloaded')
     page.get_by_role('heading',name='Praxis').wait_for()
     page.evaluate("""() => {
       const date=dk(today);

@@ -18,7 +18,7 @@ with sync_playwright() as p:
     page = browser.new_context(**device).new_page()
 
     def go(section):
-        page.goto(url, wait_until='domcontentloaded')
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='domcontentloaded')
         page.locator(f'[data-go="{section}"]').first.click()
 
     def ring(selector, expected, match_edge=False):

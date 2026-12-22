@@ -22,7 +22,7 @@ with sync_playwright() as play:
     for width in (320,375,430):
         context = browser.new_context(**{**play.devices['iPhone 15 Pro Max'],'viewport':{'width':width,'height':932}})
         page = context.new_page()
-        page.goto(url, wait_until='domcontentloaded')
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='domcontentloaded')
         page.get_by_role('heading',name='Praxis',exact=True).wait_for()
         page.wait_for_function("document.querySelector('.home-brand-mark')?.naturalWidth > 0")
         page.add_style_tag(content=':root{padding-top:87px;padding-bottom:34px}')

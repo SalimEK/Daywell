@@ -10,7 +10,7 @@ with sync_playwright() as p:
  b=p.webkit.launch()
  c=b.new_context(**{**p.devices['iPhone 15 Pro Max'],'viewport':{'width':430,'height':932},'device_scale_factor':2})
  page=c.new_page()
- page.goto(url,wait_until='load')
+ page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='load')
  page.get_by_role('heading',name='Praxis',exact=True).wait_for()
  page.get_by_role('button',name='Settings',exact=True).click()
  page.get_by_role('button',name='Add sample items').click()

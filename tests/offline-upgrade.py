@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as play:
     browser = play.webkit.launch()
     context = browser.new_context(**play.devices['iPhone 15 Pro Max'])
     page = context.new_page()
-    page.goto(url, wait_until='domcontentloaded')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='domcontentloaded')
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
     page.reload(wait_until='domcontentloaded')
     page.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as play:
     assert page.locator('meta[name=qa-release]').get_attribute('content') == 'a'
     page.close()
     page = context.new_page()
-    page.goto(url, wait_until='domcontentloaded')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='domcontentloaded')
     page.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
     assert page.locator('meta[name=qa-release]').get_attribute('content') == 'b'
     assert page.evaluate("localStorage.getItem('praxis-qa-upgrade-sentinel')") == 'present'
