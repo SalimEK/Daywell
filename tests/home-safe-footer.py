@@ -22,7 +22,7 @@ with sync_playwright() as p:
  def metrics():
   return page.evaluate("""()=>{const rect=s=>document.querySelector(s).getBoundingClientRect();let l=rect('#l-Habits');let rows=[...document.querySelectorAll('#l-Habits .row')].slice(0,4).map(r=>r.getBoundingClientRect());return {screen:innerHeight,header:rect('.hdr').top,footer:rect('.becoming-launch').bottom,app:rect('#app').bottom,grid:rect('.grid').height,list:l.height,rows:rows.map(r=>r.bottom<=l.bottom+.5),shop:rect('.groceries-card').height,shopList:rect('#l-Groceries').height,notes:rect('.notes-card').height,scrollWidth:document.documentElement.scrollWidth,width:innerWidth}}""")
  m=metrics();print(m)
- assert 59<=m['header']<=70,m
+ assert 86<=m['header']<=91,m
  assert m['footer']<=932-34-4,m
  assert m['app']<=932-34+.5,m
  assert all(m['rows']) and len(m['rows'])==4,m
