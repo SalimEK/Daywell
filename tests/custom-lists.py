@@ -17,7 +17,7 @@ with sync_playwright() as p:
             expect(page.locator('.lookup-manager')).to_have_count(0)
             page.get_by_role('button',name='Edit custom lists').click()
             expect(page.get_by_role('heading',name='Custom lists')).to_be_visible()
-            for title,entry in [('Habits','Habit type'),('To-do','Task type'),('Events','Event type'),('Groceries/Other Purchases','Shop type')]:
+            for title,entry in [('Habits','Habit type'),('To-do','Task type'),('Events','Event type'),('Shopping','Shop type')]:
                 manager=page.locator('.lookup-manager').filter(has=page.locator('summary').filter(has_text=title))
                 manager.locator('summary').click()
                 manager.locator('input').fill(entry)
@@ -36,7 +36,7 @@ with sync_playwright() as p:
               HS.lists.Groceries.push({id:'shop-fixture',name:'Shop record',purchaseType:'Shop type',done:true,purchasedAt:new Date().toISOString()});
               if(!hsave())throw new Error(storageIssue);
             })()""")
-            for title,entry,renamed in [('Habits','Habit type','Habit fixed'),('To-do','Task type','Task fixed'),('Events','Event type','Event fixed'),('Groceries/Other Purchases','Shop type','Shop fixed')]:
+            for title,entry,renamed in [('Habits','Habit type','Habit fixed'),('To-do','Task type','Task fixed'),('Events','Event type','Event fixed'),('Shopping','Shop type','Shop fixed')]:
                 manager=page.locator('.lookup-manager').filter(has=page.locator('summary').filter(has_text=title))
                 if manager.get_attribute('open') is None:manager.locator('summary').click()
                 page.once('dialog',lambda dialog:dialog.accept(renamed))

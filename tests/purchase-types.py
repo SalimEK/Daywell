@@ -8,7 +8,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 url=os.getenv('PRAXIS_VERIFY_URL') or f'http://127.0.0.1:{server.server_port}/'
 legacy={'id':'legacy','name':'Old purchase','quantity':'2','done':False}
 fixture=dict(v=1,cats=[],habits=[],log={},lists={'To-do':[],'Events':[],'Medicine':[],'Notes':[],'Groceries':[legacy]})
-title='Groceries/Other Purchases'
+title='Shopping'
 types=['Supermarket','Pharmacy','Pet Stores','Household & Hardware','Personal Care & Beauty','Clothing & Accessories','Electronics','Books & Stationery','Other']
 with sync_playwright() as p:
     browser=p.webkit.launch()

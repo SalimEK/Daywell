@@ -18,7 +18,7 @@ with sync_playwright() as p:
         assert q.locator('#app').evaluate('e=>e.inert && e.getAttribute("aria-hidden")==="true"')
         assert q.evaluate('!localStorage.getItem("praxis_tour_seen_v1")')
         old=q.evaluate("localStorage.getItem('daywell_v4')")
-        for i,title in enumerate(['Welcome to Praxis','Habits','To-do','Events','Medicine','Groceries & other purchases','Notes','Becoming','Privacy & backups']):
+        for i,title in enumerate(['Welcome to Praxis','Habits','To-do','Events','Medicine','Shopping','Notes','Becoming','Privacy & backups']):
             expect(dialog.get_by_role('heading',name=title,exact=True)).to_be_visible()
             box=dialog.bounding_box();assert box['x']>=0 and box['x']+box['width']<=width+1 and box['y']>=0 and box['y']+box['height']<=790+1
             assert q.evaluate("document.documentElement.scrollWidth<=innerWidth")

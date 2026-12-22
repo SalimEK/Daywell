@@ -15,7 +15,7 @@ with sync_playwright() as p:
         page.wait_for_function('window.__praxisStarted')
         page.get_by_role('button',name='Settings',exact=True).click()
         page.get_by_role('button',name='Edit custom lists').click()
-        manager=page.locator('.lookup-manager').filter(has=page.locator('summary').filter(has_text='Groceries/Other Purchases'))
+        manager=page.locator('.lookup-manager').filter(has=page.locator('summary').filter(has_text='Shopping'))
         manager.locator('summary').click()
         manager.locator('.lookup-add input').fill('Garden')
         manager.get_by_role('button',name='Add',exact=True).click()

@@ -1,6 +1,6 @@
 # Praxis
 
-Praxis is a personal local-first life-management PWA. It has a dated dashboard, a five-schedule habit wizard and basic To-do, Events, Medicine, Groceries and Notes sections. See the [source map and feature status](docs/PROJECT-STATUS.md).
+Praxis is a personal local-first life-management PWA. It has a dated dashboard, a five-schedule habit wizard and basic To-do, Events, Medicine, Shopping and Notes sections. See the [source map and feature status](docs/PROJECT-STATUS.md).
 
 Open the [live app](https://salimek.github.io/Daywell/) in Safari and use Share → Add to Home Screen. App updates arrive over HTTPS. Close and reopen the installed app; do not reinstall or clear website data to fix layout issues.
 

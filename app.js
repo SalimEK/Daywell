@@ -7,7 +7,7 @@ var SEC={
  Notes:{c:'#ECE6FD',a:'#8B67F0',d:'#5B3FC4',h:'rgba(139,103,240,.2)',i:'<rect x="5" y="4" width="12" height="16" rx="2"/><path d="M9 9h4M9 13h3M15 18l5-5"/>'}
 };
 var PURCHASE_TYPES=['Supermarket','Pharmacy','Pet Stores','Household & Hardware','Personal Care & Beauty','Clothing & Accessories','Electronics','Books & Stationery','Other'];
-function sectionTitle(k){return k==='Groceries'?'Groceries/Other Purchases':k}
+function sectionTitle(k){return k==='Groceries'?'Shopping':k}
 function purchaseTypes(){return PURCHASE_TYPES.slice(0,-1).concat(HS?.purchaseCustomTypes||[],['Other'])}
 function purchaseType(x){return purchaseTypes().includes(x.purchaseType)?x.purchaseType:'Other'}
 function purchaseTypeFields(x,editing){
@@ -107,7 +107,7 @@ function count(k,isT){
   return L.filter(function(x){return k==='Events'?x[2]==='completed':x[1]}).length+'/'+L.length}
 function card(k,isT){
   var s=SEC[k],body;
-  var ft='<div class="ft"><span></span><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div>';
+  var ft='<div class="ft"><span></span><button class="ar" data-sc="'+k+'" aria-label="Scroll '+esc(sectionTitle(k))+' list">⌄</button></div>';
   if(privacyHidden)body='<div class="list"><div class="empty">Hidden</div></div>'+(k==='Medicine'?'<div class="ft" aria-hidden="true"></div>':ft);
   else if(k==='Medicine'){
     if(medHidden)body='<div class="show"><button data-med="show">Show</button></div>';
@@ -119,7 +119,7 @@ function wide(k,isT){
   if(privacyHidden)inner='<div class="home-tail '+(k==='Groceries'?'chips':'nl')+'"><div class="empty">Hidden</div></div>';
   else if(k==='Groceries'){var items=HS.lists[k].filter(function(x){return !x.done});n=items.length;inner='<div class="chips home-tail" id="l-Groceries">'+items.map(function(x){return '<button class="chip" data-a="gt" data-i="Groceries|'+esc(x.id)+'">'+esc(x.name)+'</button>'}).join('')+'</div>'}
   else inner='<div class="nl home-tail" id="l-Notes">'+D[k].map(function(x){return '<div class="row"><span>'+esc(x)+'</span></div>'}).join('')+'</div>';
-  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd"'+(privacyHidden?' disabled':' data-go="'+k+'"')+'>'+svg(k)+'<h2>'+esc(sectionTitle(k))+'</h2>'+(privacyHidden?'':'<b>'+n+'</b>')+'</button>'+inner+'<div class="ft wide-ft"><button class="ar" data-sc="'+k+'" aria-label="Scroll '+k+' list">⌄</button></div></section>'
+  return '<section class="card wide-card '+(k==='Groceries'?'groceries-card':'notes-card')+'" style="--c:'+s.a+';--cd:'+s.d+';--soft:'+s.c+';--sh:'+s.h+'"><button class="hd"'+(privacyHidden?' disabled':' data-go="'+k+'"')+'>'+svg(k)+'<h2>'+esc(sectionTitle(k))+'</h2>'+(privacyHidden?'':'<b>'+n+'</b>')+'</button>'+inner+'<div class="ft wide-ft"><button class="ar" data-sc="'+k+'" aria-label="Scroll '+esc(sectionTitle(k))+' list">⌄</button></div></section>'
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest?.('button[data-time-clear]');if(!b)return;
@@ -589,7 +589,7 @@ function render(){
   fitWideScreen();
   if(view==='home')refreshHomeOverflow();
   else document.querySelectorAll('.list, .home-tail').forEach(upd);
-  document.title=view==='home'?'Praxis':'Praxis · '+(listEditorOpen?listEditorTitle(view):view)}
+  document.title=view==='home'?'Praxis':'Praxis · '+(listEditorOpen?listEditorTitle(view):sectionTitle(view))}
 function renderAtTop(){
   var currentView=view,currentStep=wst,active=document.activeElement;
   if(active&&typeof active.blur==='function')active.blur();
@@ -2815,7 +2815,7 @@ var PRAXIS_TOUR=[
  {title:'To-do',text:'Keep tasks and deadlines in one place. Organize priorities, recurring commitments, and the steps needed to finish them.',target:'.grid > .card:nth-child(2)',tone:'var(--home-todo-accent,#9272dc)'},
  {title:'Events',text:'Plan appointments, occasions and repeating events. See what’s coming, and add reminders to Apple Calendar when you choose.',target:'.grid > .card:nth-child(3)',tone:'var(--home-events-accent,#dea17e)'},
  {title:'Medicine',text:'Track your prescribed schedules, log doses and revisit your history. Medicine starts hidden on Home for privacy. Tap Show when you need it.',target:'.grid > .card:nth-child(4)',tone:'var(--home-medicine-accent,#df6792)'},
- {title:'Groceries & other purchases',text:'Organize shopping by purchase type, add quantities and details, and quickly reuse items you buy regularly.',target:'.groceries-card',tone:'var(--home-groceries-accent,#54ad8c)'},
+ {title:'Shopping',text:'Organize shopping by purchase type, add quantities and details, and quickly reuse items you buy regularly.',target:'.groceries-card',tone:'var(--home-groceries-accent,#54ad8c)'},
  {title:'Notes',text:'Keep ideas, reminders, reference information and the things you want to remember in one place.',target:'.notes-card',tone:'var(--home-notes-accent,#cfb35a)'},
  {title:'Becoming',text:'Tap the progress bubble for your weekly reflection. Review what worked, what got in the way, and what you want to improve.',target:'.becoming-entry',tone:'#7fa6bb'},
  {title:'Privacy & backups',text:'Your records stay on this device. Use the eye to hide personal details, Demo to show sample data, and Settings to export a backup or revisit this tour.',target:'.rt',tone:'#7393bc'}
