@@ -12,7 +12,7 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':w,'height':h})
   button=page.locator('.becoming-launch')
   assert button.is_visible() and button.is_enabled()
-  assert page.evaluate('''()=>{const b=document.querySelector('.becoming-launch'),d=document.querySelector('.dp'),g=document.querySelector('.grid');return b.getBoundingClientRect().top>=d.getBoundingClientRect().bottom&&g.getBoundingClientRect().top>=b.getBoundingClientRect().bottom&&document.documentElement.scrollWidth<=innerWidth&&g.children.length===4}''')
+  assert page.evaluate('''()=>{const b=document.querySelector('.becoming-launch'),n=document.querySelector('.notes-card'),g=document.querySelector('.grid'),a=b.querySelector('.becoming-launch-arrow').getBoundingClientRect(),v=b.querySelector('.becoming-chevron').getBoundingClientRect();return b.getBoundingClientRect().top>=n.getBoundingClientRect().bottom&&document.documentElement.scrollWidth<=innerWidth&&g.children.length===4&&Math.abs(a.x+a.width/2-v.x-v.width/2)<0.5&&Math.abs(a.y+a.height/2-v.y-v.height/2)<0.5}''')
   button.evaluate('(e)=>e.click()');assert page.get_by_role('heading',name='My Growth').is_visible()
   page.get_by_role('button',name='Home',exact=True).evaluate('(e)=>e.click()')
   assert page.locator('.grid .card').count()==4

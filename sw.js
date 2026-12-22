@@ -2,7 +2,7 @@
 
 // A complete, coherent release stays active until all old Praxis windows close.
 // Match these versioned asset URLs to index.html.
-const RELEASE = '88';
+const RELEASE = '89';
 const scope = new URL(self.registration.scope);
 const asset = path => new URL(path, scope).href;
 // Keep the original cache prefix so this release can retire the previous cache.
@@ -10,8 +10,8 @@ const PREFIX = 'daywell-shell:' + scope.href + ':';
 const CACHE = PREFIX + RELEASE;
 const HOME = asset('./');
 const INDEX = asset('./index.html');
-const CSS = asset('./styles.css?v=79');
-const APP = asset('./app.js?v=68');
+const CSS = asset('./styles.css?v=80');
+const APP = asset('./app.js?v=69');
 const ASSETS = new Set([CSS, APP, asset('./manifest.webmanifest'), asset('./assets/praxis-wordmark.ttf'),
   asset('./assets/praxis-circle-mark.svg'), asset('./assets/praxis-circle-icon-180.png'), asset('./assets/praxis-circle-icon-192.png'), asset('./assets/praxis-circle-icon-512.png')]);
 
@@ -22,7 +22,7 @@ self.addEventListener('install', event => {
       await cache.addAll([HOME, INDEX, ...ASSETS].map(url => new Request(url, { cache: 'reload' })));
       for (const url of [HOME, INDEX]) {
         const html = await (await cache.match(url)).text();
-        if (!html.includes('./styles.css?v=79') || !html.includes('./app.js?v=68')) {
+        if (!html.includes('./styles.css?v=80') || !html.includes('./app.js?v=69')) {
           throw new Error('Praxis release has not finished propagating.');
         }
       }

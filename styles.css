@@ -1391,3 +1391,45 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app.fit > .dp{margin-bottom:9px}
 #app.fit > .dp::after{display:none}
 @media(max-width:360px){#app.fit .becoming-launch{margin-bottom:8px;padding:7px 10px;gap:8px}}
+
+/* Becoming footer: same Praxis brand family. */
+#app.fit .becoming-launch{
+  gap:9px;min-height:57px;margin:0 0 10px;padding:6px 12px;
+  background:linear-gradient(135deg,#dbe9fa 0%,#edf4fd 46%,#c8dbf2 100%);
+  border:1px solid #b5cbe5;border-top:1px solid #f4f9ff;
+  box-shadow:0 4px 12px rgba(52,83,124,.14),inset 0 1px 1px rgba(255,255,255,.9);
+  color:#19324d;
+}
+#app.fit .becoming-launch-icon{
+  width:42px;height:42px;flex:0 0 42px;border-radius:9px;border:1px solid #b0c7e0;
+  background:linear-gradient(145deg,#5d80a8,#243e5e);color:#dce9f8;position:relative;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 1px 2px rgba(31,54,83,.18);
+}
+#app.fit .becoming-launch-icon::before{content:"";position:absolute;inset:3px;border:1.45px solid #b0c7e0;border-radius:50%;pointer-events:none}
+#app.fit .becoming-launch-icon svg{width:25px;height:25px;filter:drop-shadow(0 1px 0 #162e4d)}
+#app.fit .becoming-launch-text{gap:0}
+#app.fit .becoming-launch-text strong{
+  font:590 24px/1.1 "Praxis Wordmark",Georgia,serif;
+  letter-spacing:.18px;color:#19324d;
+  background:linear-gradient(180deg,#fff 12%,#f8fbff 44%,#a7b6c8 94%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:.5px #6b819e;
+  filter:drop-shadow(.25px 1px 0 #526783) drop-shadow(.3px 1.5px 1px rgba(49,75,110,.26));
+}
+#app.fit .becoming-launch-text small{color:#354f6c;font-size:11px;font-weight:600}
+#app.fit .becoming-launch-arrow{color:#405e80;font-size:27px}
+#app.fit .becoming-launch:focus-visible{outline:2px solid #6387ad}
+@media(max-width:360px){#app.fit .becoming-launch-text strong{font-size:21px}}
+
+#app.fit .becoming-launch{position:relative;background:none;border:0;box-shadow:none;margin:0 auto;padding:7px 0 4px;justify-content:center;gap:7px;max-width:100%;width:100%;isolation:isolate}#app.fit .becoming-launch-icon{border-radius:50%;width:39px;height:39px;flex-basis:39px}#app.fit .becoming-launch-text{flex:none;text-align:left}#app.fit .becoming-launch-text strong{font-size:23px}#app.fit .becoming-launch-text small{font-size:10.5px}#app.fit .becoming-launch-arrow{font-size:25px;margin-left:2px}#app.fit .becoming-launch::before,#app.fit .becoming-launch::after{content:'';height:1px;flex:1;position:relative;background:linear-gradient(90deg,transparent,#9db4d0);margin-right:4px}#app.fit .becoming-launch::after{background:linear-gradient(90deg,#9db4d0,transparent);margin-left:4px;margin-right:0}
+
+#app.fit .becoming-launch-text{min-width:0;flex:0 1 auto}
+#app.fit .becoming-launch-arrow{width:37px;height:37px;border-radius:50%;display:grid;place-items:center;flex:0 0 37px;font:600 31px/1 sans-serif;color:#38597b;background:linear-gradient(155deg,#fff,#edf4ff 45%,#c1d3ea);border:1px solid #a7bdd9;box-shadow:0 3px 6px rgba(49,75,110,.20),inset 0 1px 1px #fff;transform:none;margin-left:4px}
+#app.fit .becoming-launch:hover .becoming-launch-arrow{background:linear-gradient(155deg,#fff,#d2e4fb 45%,#b3cbe9)}
+#app.fit .becoming-launch::before,#app.fit .becoming-launch::after{min-width:8px}
+@media(max-width:360px){#app.fit .becoming-launch{gap:5px}#app.fit .becoming-launch-text strong{font-size:20px}#app.fit .becoming-launch-icon{width:34px;height:34px;flex:0 0 34px}#app.fit .becoming-launch-arrow{width:32px;height:32px;flex:0 0 32px;font-size:27px}}
+
+#app.fit .becoming-launch-arrow svg{display:block;width:21px;height:21px;flex:none;margin:0;transform:none}
+#app.fit .becoming-launch{min-height:57px}
+#app.fit.wide-view .becoming-launch{margin:12px auto 0;max-width:520px}
+@media(max-width:360px){#app.fit .becoming-launch-arrow svg{width:19px;height:19px}}
