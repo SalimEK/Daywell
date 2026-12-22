@@ -51,7 +51,8 @@ with sync_playwright() as play:
         restore = page.locator('.settings-restore')
         page.get_by_text('Storage Protection Status: Off', exact=True).wait_for()
         assert page.locator('[data-a=persist]').count()==0
-        assert page.get_by_role('heading',name='Custom lists').is_visible()
+        assert page.get_by_role('button',name='Edit custom lists').is_visible()
+        assert page.locator('.lookup-manager').count()==0
         for item in [export,verify,restore]:
             assert item.is_visible()
             box = item.bounding_box()

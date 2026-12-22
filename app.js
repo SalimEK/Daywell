@@ -155,6 +155,7 @@ function listSectionProgress(k,records,now){
   return sectionProgress(label,visible.filter(function(r){return r.done}).length,visible.length);
 }
 function placeholder(k){
+ if(k==='Custom lists')return lookupPage();
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
  if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
    '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div>'+praxisTourSettings()+'</div>';
@@ -321,7 +322,8 @@ function addSampleItems(){
   render();
 }
 /* User-maintained dropdown lists. Presets are protected; record history stays intact. */
-var lookupFeedback={},lookupOpen='';
+var lookupFeedback={},lookupOpen='',lookupMerge=null;
+function lookupKinds(){return ['Habits','To-do','Events','Groceries']}
 function lookupConfig(kind){
   if(kind==='Habits')return {presets:['Health','Fitness','Home','Personal','Pets','Work'],values:HS.cats,refs:HS.habits.map(function(h){return [h,'cat']}),key:'cats',label:'categories',max:80};
   if(kind==='To-do')return {presets:todoDefaultCategories(),values:HS.taskCategories||[],refs:HS.lists['To-do'].map(function(x){return [x,'taskCategory']}),key:'taskCategories',label:'categories',max:80};
@@ -360,6 +362,7 @@ function lookupWrite(kind,action,old,value){
   if(action!=='remove'&&(!value||value.length>cfg.max||/[\x00-\x1f\x7f]/.test(value)||(kind==='Events'&&lookupKey(value)==='uncategorised')))return 'Enter a valid name, up to '+cfg.max+' characters.';
   var duplicate=action==='remove'?null:existing.find(function(c){return lookupKey(c)===lookupKey(value)&&(action==='add'||lookupKey(c)!==key)});
   if(action==='add'&&duplicate)return 'That choice already exists. Choose it from the list.';
+  if(action==='merge'){if(!duplicate)return 'Choose another existing choice to merge into.';action='rename'}
   if(action==='rename'&&duplicate)value=duplicate;
   if(!['add','rename','remove'].includes(action))return 'Unknown change.';
   // Only write the actual list, preserving unrelated legacy choices and all records.
@@ -383,30 +386,51 @@ function lookupWrite(kind,action,old,value){
   return ''
 }
 function lookupManager(kind){
-  var cfg=lookupConfig(kind),custom=lookupCustom(kind),title='Manage '+cfg.label;
-  if(!cfg)return '';
-  var attr=' data-lookup-kind="'+esc(kind)+'"';
-  return '<details class="lookup-manager"'+(lookupOpen===view+'|'+kind?' open':'')+'><summary>'+esc(view==='Settings'?sectionTitle(kind)+' · '+cfg.label:title)+'</summary>'+
+  var cfg=lookupConfig(kind);if(!cfg)return '';
+  var custom=lookupCustom(kind),attr=' data-lookup-kind="'+esc(kind)+'"';
+  function button(action,c,label,aria){
+    return '<button type="button" data-lookup-action="'+action+'"'+attr+' data-choice="'+esc(c)+'" aria-label="'+esc(aria||label+' '+c)+'">'+label+'</button>'
+  }
+  return '<details class="lookup-manager"'+(lookupOpen===kind?' open':'')+'><summary>'+esc(sectionTitle(kind)+' · '+cfg.label)+' <span class="lookup-count">'+custom.length+' custom</span></summary>'+
     '<p class="hp">Built-in choices (fixed): '+cfg.presets.map(esc).join(' · ')+'</p>'+
     '<div class="lookup-add"><input aria-label="New '+(kind==='Groceries'?'type':'category')+'" placeholder="New '+(kind==='Groceries'?'type':'category')+'" maxlength="'+cfg.max+'"><button type="button" data-lookup-action="add"'+attr+'>Add</button></div>'+
-    (custom.length?custom.map(function(c){return '<div class="lookup-row"><span>'+esc(c)+'</span><button type="button" data-lookup-action="rename"'+attr+' data-choice="'+esc(c)+'" aria-label="Rename '+esc(c)+'">Rename</button><button type="button" data-lookup-action="remove"'+attr+' data-choice="'+esc(c)+'" aria-label="Delete '+esc(c)+'">Delete</button></div>'}).join(''):'<p class="hp">No custom choices yet.</p>')+
+    (custom.length?custom.map(function(c){
+      var panel=lookupMerge&&lookupMerge.kind===kind&&lookupMerge.choice===c?
+        '<div class="lookup-merge"><label>Merge into<select aria-label="Merge '+esc(c)+' into"><option value="">Choose existing entry</option>'+lookupChoices(kind).filter(function(x){return lookupKey(x)!==lookupKey(c)}).map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join('')+'</select></label><div class="lookup-actions">'+button('merge-cancel',c,'Cancel','Cancel merge')+button('merge-confirm',c,'Merge entries','Confirm merge '+c)+'</div></div>':'';
+      return '<div class="lookup-row"><span>'+esc(c)+'</span><div class="lookup-actions">'+button('rename',c,'Rename')+button('merge',c,'Merge')+button('remove',c,'Delete')+'</div>'+panel+'</div>'
+    }).join(''):'<p class="hp">No custom choices yet.</p>')+
     '<p class="hp" role="status">'+esc(lookupFeedback[kind]||'')+'</p></details>'
 }
 function lookupSettings(){
-  return '<div class="wc lookup-settings"><h3>Custom lists</h3><p class="hp">Rename or delete your own choices. Built-in choices cannot be changed. Deleting clears the field, not the record.</p>'+['Habits','To-do','Events','Groceries'].map(lookupManager).join('')+'</div>'
+  return '<div class="wc lookup-settings"><button class="settings-action" type="button" data-go="Custom lists">Edit custom lists ›</button></div>'
+}
+function lookupPage(){
+  if(privacyHidden)return '<div class="sv settings-page">'+sectionHeader('Custom lists','Reveal on Home to manage personal choices.')+'<button class="bk" data-go="Settings">‹ Settings</button></div>';
+  return '<div class="sv settings-page lookup-page">'+sectionHeader('Custom lists','Manage dropdown choices throughout Praxis.')+
+    '<button class="bk lookup-back" type="button" data-go="Settings">‹ Settings</button><div class="wc lookup-settings"><p class="hp">Built-in choices are protected. Rename, merge or delete your own choices without deleting any records.</p>'+lookupKinds().map(lookupManager).join('')+'</div></div>'
 }
 document.addEventListener?.('click',function(e){
-  var b=e.target.closest?.('[data-lookup-action]');if(!b||privacyHidden||listEditorOpen||!['Settings','Habits','To-do','Events','Groceries'].includes(view))return;
+  var b=e.target.closest?.('[data-lookup-action]');if(!b||privacyHidden||listEditorOpen||view!=='Custom lists')return;
   var kind=b.dataset.lookupKind,action=b.dataset.lookupAction,old=b.dataset.choice||'',cfg=lookupConfig(kind),value='';
-  if(!cfg||!(view==='Settings'||view===kind))return;
-  if(action==='add')value=b.closest('.lookup-manager').querySelector('input').value;
+  if(!cfg)return;
+  lookupOpen=kind;
+  if(action==='merge'){
+    if(!lookupCustom(kind).includes(old))return;
+    lookupFeedback[kind]='';lookupMerge={kind:kind,choice:old};render();return
+  }else if(action==='merge-cancel'){lookupMerge=null;render();return}
+  else if(action==='merge-confirm'){
+    var field=b.closest('.lookup-merge').querySelector('select');value=field.value;
+    if(!value||lookupKey(value)===lookupKey(old)||!lookupCanonical(kind,value)){lookupFeedback[kind]='Choose another existing entry.';render();return}
+    if(!confirm('Merge "'+old+'" into "'+value+'"? All linked fields will change to the selected entry. No records will be deleted.'))return;
+    action='merge'
+  }else if(action==='add')value=b.closest('.lookup-manager').querySelector('.lookup-add input').value;
   else if(action==='rename'){value=prompt('Rename '+old,old);if(value===null)return;var merge=lookupCanonical(kind,value);if(merge&&lookupKey(merge)!==lookupKey(old)&&!confirm('Merge '+old+' into '+merge+'? All linked values will change to '+merge+'.'))return}
   else if(action==='remove'){
     var used=cfg.refs.filter(function(r){return lookupKey(r[0][r[1]])===lookupKey(old)}).length;
     if(!confirm('Delete "'+old+'"? '+(used?'This clears the value in '+used+' linked '+(used===1?'entry':'entries')+'. ':'')+'No records will be deleted.'))return;
-  }
-  lookupFeedback[kind]=lookupWrite(kind,action,old,value)||({add:'Choice added.',rename:'Choice renamed.',remove:'Choice deleted.'})[action];
-  lookupOpen=view+'|'+kind;render()
+  }else return;
+  lookupFeedback[kind]=lookupWrite(kind,action,old,value)||({add:'Choice added.',rename:'Choice renamed.',remove:'Choice deleted.',merge:'Choices merged.'})[action];
+  lookupMerge=null;render()
 });
 function validEventCategories(xs){
   if(xs===undefined)return true;
@@ -452,7 +476,7 @@ function fitWideScreen(){
     if(undoWideLayout){undoWideLayout();undoWideLayout=null}
     return;
   }
-  if(undoWideLayout)return;
+  if(undoWideLayout||view==='Custom lists')return;
   var saved=[],made=[],focus=document.activeElement;
   function node(tag,cls,label){
     var el=document.createElement(tag);if(cls)el.className=cls;if(label)el.textContent=label;made.push(el);return el;
@@ -565,7 +589,7 @@ document.addEventListener('click',function(e){
   if(d.demoExit!==undefined&&demoMode){switchDemo(false);return}
   if(d.privacyEye!==undefined&&view==='home'&&!demoMode){togglePrivacy();return}
   if(privacyHidden&&d.go&&d.go!=='Home'&&d.go!=='Settings')return;
-  if(d.go){if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
+  if(d.go){if(view==='Custom lists'||d.go==='Custom lists'){lookupMerge=null;lookupOpen=''}if(view==='Becoming'&&!leaveReview())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){today=mid(new Date());sel=today;render()}
@@ -830,7 +854,7 @@ function hv(){
   var fp=hfo?'<div class="fp"><select id="fc" aria-label="Category">'+opt([['','All categories']].concat(lookupChoices('Habits').map(function(c){return [c,esc(c)]})),hf.c)+'</select><select id="ft" aria-label="Schedule type">'+opt([['','All schedules'],['daily','Every day'],['weekdays','Specific weekdays'],['weekly','Times per week'],['monthly','Monthly'],['interval','Custom interval']],hf.t)+'</select><select id="fs" aria-label="Status">'+opt([['active','Active'],['paused','Paused'],['archived','Archived']],hf.s)+'</select></div>':'';
   var progressLabel=same(sel,today)?'Today':sel.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   return sectionHeader('Habits','Build consistency, one day at a time.',sectionProgress(progressLabel,dn,dl.length))+dpanel()+
-  '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+lookupManager('Habits')+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+calPanel('Habits')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
+  '<div class="sr"><input id="hsq" type="search" placeholder="Search habits" aria-label="Search habits" value="'+esc(hq)+'"><button data-a="filt">Filter</button></div>'+fp+(hbad?'<p class="ms">Stored data could not be read. Changes will not be saved.</p>':'')+calPanel('Habits')+'<div id="hl">'+hlist()+'</div><button class="add" data-a="new">+ Add Habit</button>'}
 /* --- actions --- */
 function fh(i){return HS.habits.filter(function(h){return h.id===i})[0]}
 function homeHabitChecked(h,state){return state.sk||(h.type==='weekly'?state.l.length>0:state.done)}
@@ -1185,7 +1209,7 @@ function todoView(){
     '<div class="sr todo-filters"><input type="search" id="todo-search" aria-label="Search tasks" placeholder="Search tasks" value="'+esc(todoSearch)+'">'+
     todoSelect('todo-filter',[['','All categories'],['none','No category']].concat(choices),todoFilter,'Filter category')+
     todoSelect('todo-priority-filter',[['','All priorities'],['none','No priority']].concat(todoPriorityChoices().slice(1)),todoPriorityFilter,'Filter priority')+
-    '</div>'+lookupManager('To-do')+'<div class="list-groups" id="todo-groups">'+todoGroupHTML(g)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="To-do">+ Add task</button></div>'
+    '</div><div class="list-groups" id="todo-groups">'+todoGroupHTML(g)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="To-do">+ Add task</button></div>'
 }
 function todoSelect(id,choices,value,label){return '<select id="'+id+'"'+(label?' aria-label="'+esc(label)+'"':'')+'>'+choices.map(function(c){return '<option value="'+esc(c[0])+'"'+(c[0]===value?' selected':'')+'>'+esc(c[1])+'</option>'}).join('')+'</select>'}
 function todoEditor(){
@@ -1367,9 +1391,7 @@ function groceriesView(){
     '<div id="purchase-suggestions">'+purchaseSuggestionHtml('')+'</div>'+
     '<details><summary>Add several items</summary><form id="purchase-batch-form"><label for="purchase-batch">One item per line</label><textarea id="purchase-batch" rows="3" required placeholder="Milk&#10;Bread"></textarea><button class="purchase-button" type="submit">Add items</button></form></details>'+
     '<div class="purchase-inline purchase-filters"><input id="purchase-search" type="search" aria-label="Search purchases" placeholder="Search purchases" value="'+esc(purchaseQuery)+'"><select id="purchase-filter" aria-label="Filter purchase type">'+purchaseTypeOptions(purchaseFilter,true)+'</select></div>'+
-    '<details><summary>Manage types</summary><p class="hp">Built-in types cannot be changed. Deleting a custom type clears the value, not the purchase.</p><form id="purchase-type-form" class="purchase-inline"><input id="purchase-type-name" aria-label="New type" placeholder="New type" maxlength="60" required><button class="purchase-button" type="submit">Add</button></form>'+
-    (HS.purchaseCustomTypes||[]).map(function(t){return '<div class="purchase-custom"><span>'+esc(t)+'</span><button type="button" class="purchase-button" data-purchase-action="rename" data-type="'+esc(t)+'">Rename</button><button type="button" class="purchase-button" data-purchase-action="remove" data-type="'+esc(t)+'">Delete</button></div>'}).join('')+
-    '</details><p id="purchase-message" class="purchase-message" role="status">'+esc(purchaseMessage)+'</p></div>'+
+    '<p id="purchase-message" class="purchase-message" role="status">'+esc(purchaseMessage)+'</p></div>'+
     '<div id="purchase-groups" class="list-groups">'+purchaseGroupHtml()+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Groceries">+ Add item</button></div>'
 }
 function purchaseToggle(id){
@@ -1407,12 +1429,8 @@ document.addEventListener('change',function(e){
   }
 });
 document.addEventListener('submit',function(e){
-  if(view!=='Groceries'||listEditorOpen||!['purchase-quick-form','purchase-batch-form','purchase-type-form'].includes(e.target.id))return;
+  if(view!=='Groceries'||listEditorOpen||!['purchase-quick-form','purchase-batch-form'].includes(e.target.id))return;
   e.preventDefault();
-  if(e.target.id==='purchase-type-form'){
-    var name=document.getElementById('purchase-type-name').value;
-    purchaseFlash(lookupWrite('Groceries','add','',name)||'Type added.');return
-  }
   var field=document.getElementById(e.target.id==='purchase-quick-form'?'purchase-quick':'purchase-batch');
   purchaseAddNames(e.target.id==='purchase-quick-form'?[field.value]:field.value.split(/\r?\n/))
 });
@@ -1425,12 +1443,7 @@ document.addEventListener('click',function(e){
     if(purchaseDuplicate(x.name)){purchaseFlash(x.name+' is already on your shopping list.');return}
     HS.lists.Groceries.push(purchaseCopy(x.name,x));purchaseFlash(hsave()?x.name+' added.':storageIssue);return
   }
-  var old=button.dataset.type,name='';
-  if(action==='rename'){name=prompt('Rename purchase type',old);if(name===null)return;var merge=lookupCanonical('Groceries',name);if(merge&&lookupKey(merge)!==lookupKey(old)&&!confirm('Merge '+old+' into '+merge+'? All linked values will change to '+merge+'.'))return}
-  else if(action==='remove'){
-    if(!confirm('Delete "'+old+'"? Linked purchase values will be cleared and shown under Other. No purchases will be deleted.'))return;
-  }else return;
-  purchaseFlash(lookupWrite('Groceries',action,old,name)||'Types updated.')
+
 });
 var eventSearch='',eventCategory='',eventEditOrigin=null;
 function eventGroupRow(x,state){
@@ -1460,7 +1473,7 @@ function eventGroupView(){
   return listSectionStart('Events')+sectionHeader(sectionTitle('Events'),'Events for this day',listSectionProgress('Events',eventRecords(ds),now))+dpanel()+
     (eventCalendarMessage?'<p class="ms" role="status">'+esc(eventCalendarMessage)+'</p>':'')+calPanel('Events')+
     '<div class="event-filters"><input type="search" id="event-search" aria-label="Search events" placeholder="Search events" value="'+esc(eventSearch)+'"><select aria-label="Filter event category" id="event-category-filter">'+eventCategoryOptions(eventCategory,true)+'</select></div>'+
-    lookupManager('Events')+'<div class="list-groups" id="event-groups">'+eventGroups(ds,now)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Events">+ Add event</button></div>'
+    '<div class="list-groups" id="event-groups">'+eventGroups(ds,now)+'</div><button class="add list-open" type="button" data-a="gnew" data-i="Events">+ Add event</button></div>'
 }
 function eventUpdateGroups(){var element=document.getElementById('event-groups');if(element)element.innerHTML=eventGroups(dk(sel),new Date())}
 document.addEventListener('input',function(e){if(e.target.id==='event-search'){eventSearch=e.target.value;eventUpdateGroups()}});

@@ -22,7 +22,8 @@ x.lists.Groceries=[{id:'purchase',name:'Purchase',purchaseType:'Tyop',done:true,
 assert(c.hsave());
 const snapshot=copy(c.HS);
 assert(c.lookupCustom('To-do').includes('Old name'));
-assert.equal(c.lookupWrite('To-do','rename','Old name','Home'),'');
+assert(c.lookupWrite('To-do','merge','Old name','Missing target'));
+assert.equal(c.lookupWrite('To-do','merge','Old name','Home'),'');
 assert.equal(c.HS.lists['To-do'][1].taskCategory,'Home');
 for(const k of kinds)assert.equal(c.lookupWrite(k,'rename','Tyop','Fixed'),'');
 c=open();assert(!c.hbad);

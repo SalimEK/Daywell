@@ -1232,3 +1232,17 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app .lookup-row { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--ln); }
 #app .lookup-row span { min-width:0; flex:1; overflow-wrap:anywhere; font-size:14px; }
 #app .lookup-settings .lookup-manager { margin:8px 0 0; }
+
+/* Dedicated Settings page for any registered editable list. */
+#app .lookup-settings > .settings-action { margin:0; }
+#app .lookup-page { max-width:720px; margin-inline:auto; }
+#app .lookup-back { margin:0 0 12px; }
+#app .lookup-manager summary { line-height:1.45; }
+#app .lookup-count { font-size:12px; font-weight:400; color:var(--mut); margin-left:5px; white-space:nowrap; }
+#app .lookup-row { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; }
+#app .lookup-row > span { font-weight:600; }
+#app .lookup-actions { display:flex; flex-wrap:wrap; gap:7px; }
+#app .lookup-actions button { flex:1; min-width:0; }
+#app .lookup-merge { padding:10px; border:1px solid var(--ln); border-radius:10px; background:var(--soft,#e9eff8); }
+#app .lookup-merge label { display:block; font-size:13px; font-weight:600; }
+#app .lookup-merge select { display:block; box-sizing:border-box; width:100%; min-width:0; margin:7px 0 10px; padding:9px; background:#fff; border:1px solid var(--ln); border-radius:9px; color:var(--tx); font:inherit; }
