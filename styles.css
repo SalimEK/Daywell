@@ -1144,3 +1144,12 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 #app > .med-history-page .wc select,#app > .med-log-page .wc select,#app > .med-log-page .wc input{display:block;min-height:44px;background:#fff;box-shadow:none;border-left-color:var(--section-edge)}
 #app > .med-log-page .wc textarea{background:#fff;min-height:80px;box-shadow:none;border-left-color:var(--section-edge)}
 #app > .med-log-page :is(input[type="date"],input[type="time"]){appearance:none}
+
+/* Dose log follows the existing wizard controls, including native iOS time alignment. */
+#app > .med-log-page .wc input[type=time]{text-align:left;-webkit-appearance:none;appearance:none}
+#app > .med-log-page .wc input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-width:0}
+#app > .med-log-page .list-editor-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;margin-top:10px}
+#app > .med-log-page .list-editor-actions button{min-height:44px;margin:0;padding:8px 14px}
+#app > .med-log-page .list-editor-actions .bk{border:1px solid var(--ln);background:#f8faff;color:#223951;box-shadow:none}
+
+.med-next-day{font-size:25px;font-weight:650;min-width:32px;min-height:36px;color:var(--section-dark)}

@@ -41,4 +41,9 @@ let bad=arr(c.HS);bad.lists.Medicine[0].medLogs[day]['1'].status='skipped';asser
 x.status='archived';x.medInactive=[{start:day,end:''}];assert(c.hsave());
 assert.equal(c.medHistoryRows(7,'daily').length,2);assert.equal(c.medEntries(day).filter(r=>r.id==='daily').length,0);
 assert(c.medReportLines(true).some(r=>r.text.includes('scheduled')));assert(c.medReportLines(false).some(r=>r.text.includes('Take as prescribed')));
+let sixPlan={...hours,every:6,anchor:'20:00',start:'2026-12-22',effective:'2026-12-22',end:'2026-12-24'};
+const sixMed={id:'six',name:'Six-hour',medPlans:[sixPlan]};
+assert.deepEqual(arr(c.medSlotsForDate(sixPlan,'2026-12-22').map(s=>s.time)),['20:00']);
+assert.deepEqual(arr(c.medSlotsForDate(sixPlan,'2026-12-23').map(s=>s.time)),['02:00','08:00','14:00','20:00']);
+assert.equal(c.medNextDay(sixMed,'2026-12-22').day,'2026-12-23');assert.equal(c.medNextDay(sixMed,'2026-12-23').day,'2026-12-24');assert.equal(c.medNextDay(sixMed,'2026-12-24'),null);
 console.log('PASS: precise fixed intervals, multiple amounts, legacy log time, taken/skipped/missed, actual time, PRN, backup, archive and report.')
