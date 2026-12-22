@@ -49,16 +49,18 @@ with sync_playwright() as p:
         q.locator('[data-a=save]').click(no_wait_after=True);files=waitfiles(2)
         assert all(original_uid in f['body'] and 'T080000' in f['body'] for f in files)
         observer.wait_for_function("JSON.parse(localStorage.getItem('daywell_v4')).calendarLinks[0].opened")
-        return_to('Habits');expect(q.get_by_role('button',name='Removed / not present')).to_be_visible();no_overflow()
-        q.get_by_role('button',name='Removed / not present').click()
-        q.get_by_role('button',name='Open Calendar to add').click(no_wait_after=True)
+        return_to('Habits');expect(q.get_by_role('button',name='Add updated reminder')).to_be_visible();no_overflow()
+        q.get_by_role('button',name='Add updated reminder').click(no_wait_after=True)
         files=waitfiles(3)
         assert any(original_uid in f['body'] and 'T093000' in f['body'] for f in files)
         observer.wait_for_function("JSON.parse(localStorage.getItem('daywell_v4')).calendarLinks[0].copies[0]?.time==='09:30'")
         return_to('Habits');q.locator('[data-a=exp]').first.click();q.locator('[data-a=hdel]').click();q.locator('[data-a=hdel]').click(no_wait_after=True)
         waitfiles(4);observer.wait_for_function("JSON.parse(localStorage.getItem('daywell_v4')).calendarLinks[0].opened")
-        return_to('Habits');q.get_by_role('button',name='Removed / not present').click()
-        assert not saved()['habits'] and not saved()['calendarLinks']
+        return_to('Habits');assert q.locator('.calendar-reminder-panel').count()==0
+        assert not saved()['habits'] and saved()['calendarLinks'][0]['opened']
+        q.locator('[data-go=Home]').click();q.locator('[data-go=Settings]').click()
+        q.get_by_text('Calendar cleanup',exact=True).click();q.get_by_role('button',name='Already removed').click()
+        assert not saved()['calendarLinks']
         q.locator('[data-go=Home]').click()
         # Medicine: two doses, one labelled time and one exact time; no private name in ICS.
         go('Medicine');q.locator('[data-a=gnew]').click();q.locator('#gn').fill('PRIVATE fixture')
@@ -72,7 +74,7 @@ with sync_playwright() as p:
         private=[f['body'] for f in files if 'UID:praxis-medicine-' in f['body']]
         assert len(private)==1 and 'T081000' in private[0] and 'TRIGGER:-PT10M' in private[0] and 'PRIVATE' not in private[0]
         observer.wait_for_function("JSON.parse(localStorage.getItem('daywell_v4')).calendarLinks[0].pending.length===1")
-        return_to('Medicine');q.get_by_role('button',name='Open Calendar to add').click(no_wait_after=True);files=waitfiles(6)
+        return_to('Medicine');q.get_by_role('button',name='Add next reminder').click(no_wait_after=True);files=waitfiles(6)
         assert any('UID:praxis-medicine-' in f['body'] and 'T201500' in f['body'] and 'PRIVATE' not in f['body'] for f in files)
         observer.wait_for_function("JSON.parse(localStorage.getItem('daywell_v4')).calendarLinks[0].copies.length===2")
         return_to('Medicine');no_overflow();assert len(saved()['lists']['Medicine'])==1
@@ -89,11 +91,14 @@ with sync_playwright() as p:
         q.locator('#gt').fill('12:15');expect(q.get_by_role('button',name='Save & Update Calendar')).to_be_visible()
         q.get_by_role('button',name='Save & Update Calendar').click(no_wait_after=True);files=waitfiles(8)
         assert sum('SUMMARY:Event fixture' in f['body'] and 'T111500' in f['body'] for f in files)==2
-        return_to('Events');expect(q.get_by_role('button',name='Removed / not present')).to_be_visible()
-        q.get_by_role('button',name='Removed / not present').click()
-        q.get_by_role('button',name='Open Calendar to add').click(no_wait_after=True);files=waitfiles(9)
+        return_to('Events');expect(q.get_by_role('button',name='Add updated reminder')).to_be_visible()
+        q.get_by_role('button',name='Add updated reminder').click(no_wait_after=True);files=waitfiles(9)
         assert any('SUMMARY:Event fixture' in f['body'] and 'T121500' in f['body'] for f in files)
-        return_to('Events');q.locator('[data-go=Home]').click()
+        return_to('Events');q.locator('[data-a=gd]').click();q.locator('[data-a=gd]').click(no_wait_after=True)
+        waitfiles(10)
+        observer.wait_for_function("JSON.parse(localStorage.getItem('daywell_v4')).calendarLinks.some(l=>l.section==='Events'&&l.opened)")
+        return_to('Events');assert not saved()['lists']['Events'] and q.locator('.calendar-reminder-panel').count()==0
+        q.locator('[data-go=Home]').click()
         go('To-do');q.locator('[data-a=gnew]').click();assert q.locator('[data-calendar-add]').count()==0
         assert not any('praxis-calendar-' in path for path in hits),hits
         assert not errors,errors

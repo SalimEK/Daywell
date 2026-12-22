@@ -45,9 +45,9 @@ assert(c.calStage('Habits',c.HS.habits[0],h,true));l=c.calFind('Habits',h.id);as
 assert.equal(l.target[0].id,l.copies[0].id);
 c.HS.habits=[h];assert(c.hsave());
 c.view='Habits';c.calAction('removed',h.id);assert(l.removing,'cannot acknowledge an unopened removal');
-l.opened=true;c.calAction('removed',h.id);assert(!l.removing);assert.equal(l.pending.length,1);
+let nextJobs=[];c.calAdvance=job=>nextJobs.push(job);l.opened=true;assert(c.calPanel('Habits').includes('Add updated reminder'));c.calAction('removed',h.id);assert(!l.removing);assert.equal(l.pending.length,1);assert.equal(nextJobs.length,1);assert.equal(nextJobs[0].id,h.id);
 l.copies.push(l.pending.shift());assert(c.hsave());assert.equal(c.calStage('Habits',h,h,true),null);
-c.calStage('Habits',h,null,false);assert(l.removing);assert.equal(l.pending.length,0);l.opened=true;c.HS.habits=[];c.calAction('removed',h.id);assert(!c.calFind('Habits',h.id));
+c.calStage('Habits',h,null,false);assert(l.removing);assert.equal(l.pending.length,0);l.opened=true;c.HS.habits=[];assert(c.calQuiet(l));assert.equal(c.calPanel('Habits'),'');assert(c.calCleanupSettings().includes('Calendar cleanup'));c.view='Settings';c.calAction('clear-cleanup',h.id,'Habits');assert(!c.calFind('Habits',h.id));
 const legacy={...ev,eventOptions:{...ev.eventOptions,reminder:''}};
 assert(c.calStage('Events',legacy,{...legacy,time:'11:00',eventOptions:{...legacy.eventOptions,end:'12:00'}},true));
 assert(c.calFind('Events',legacy.id).removing);assert.equal(c.calFind('Events',legacy.id).copies[0].id,legacy.id);

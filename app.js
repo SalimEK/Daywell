@@ -165,7 +165,7 @@ function placeholder(k){
  if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
    '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div></div>';
  return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+
-   (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div></div>')
+   (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div><div class="wc">'+sampleSettings()+'</div><div class="wc"><h3>Categories</h3><p class="hp">'+HS.cats.map(function(c){return esc(c)}).join(' · ')+'</p><button class="settings-action" data-a="catadd">Add category</button></div>'+calCleanupSettings()+'</div>')
 }
 function downloadFile(data,name){
   var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -1192,18 +1192,38 @@ function calStage(k,old,item,want){
   if(!l.copies.length&&!l.pending.length){HS.calendarLinks=HS.calendarLinks.filter(function(x){return x!==l});return null}
   return l.removing||l.pending.length?{section:k,id:id}:null
 }
+// A final removal needs no follow-up in the section. Retain the exact old
+// Calendar copy in Settings in case the user cancelled the Apple popup.
+function calQuiet(l){return l.removing&&l.opened&&l.copies.length===1&&!l.pending.length}
+function calCleanupSettings(){
+  if(demoMode||privacyHidden||hbad)return '';
+  var links=(HS.calendarLinks||[]).filter(calQuiet);
+  if(!links.length)return '';
+  return '<details class="wc calendar-reminder-panel"><summary>Calendar cleanup</summary><p class="hp">Only needed if you cancelled a removal in Apple Calendar. Remove the old entry there, or mark it cleared here if it is already gone.</p>'+links.map(function(l){
+    var attrs=' data-cal-section="'+esc(l.section)+'" data-cal-id="'+esc(l.id)+'"';
+    return '<div class="calendar-transfer"><b>'+esc(l.name)+'</b><p class="hp">'+esc(l.section)+(l.copies[0].time?' · '+esc(f12(l.copies[0].time)):'')+'</p><button type="button" class="bk" data-cal-action="retry-cleanup"'+attrs+'>Reopen Apple Calendar</button><button type="button" class="bk" data-cal-action="clear-cleanup"'+attrs+'>Already removed</button></div>'
+  }).join('')+'</details>'
+}
 function calPanel(k){
   if(demoMode||privacyHidden||hbad)return '';
-  var links=(HS.calendarLinks||[]).filter(function(l){return l.section===k&&(l.removing||l.pending.length)});
+  var links=(HS.calendarLinks||[]).filter(function(l){return l.section===k&&(l.removing||l.pending.length)&&!calQuiet(l)});
   var result=calendarStatus&&calendarStatusSection===k?'<p class="hp" role="status">'+esc(calendarStatus)+'</p>':'';
   if(!links.length)return result;
-  return result+'<div class="wc calendar-reminder-panel"><h3>Calendar reminders</h3>'+links.map(function(l){
-    var id=esc(l.id),s=l.removing?l.copies[0]:l.pending[0],remaining=l.removing?l.copies.length:l.pending.length;
-    return '<div class="calendar-transfer"><b>'+esc(l.name)+'</b><p class="hp">'+
-      (l.removing?'Remove the old Calendar '+(remaining===1?'copy':'copies')+' ('+remaining+' remaining). If Calendar offers Add instead of Remove, cancel: that copy is not present.':'Add '+remaining+' remaining Calendar '+(remaining===1?'copy':'copies')+'. '+(k==='Events'?'Select your usual calendar':'Select your Praxis Reminders calendar')+' and verify the alert before confirming.')+
-      (s&&s.time?' '+esc(f12(s.time))+'.':'')+'</p>'+
-      '<button type="button" class="bk" data-cal-action="open" data-cal-id="'+id+'">'+(l.removing?'Open Calendar to remove':'Open Calendar to add')+'</button>'+
-      (l.removing&&l.opened?'<button type="button" class="bk" data-cal-action="removed" data-cal-id="'+id+'">Removed / not present</button>':'')+'</div>'
+  return result+'<div class="wc calendar-reminder-panel">'+links.map(function(l){
+    var id=esc(l.id),s=l.removing?l.copies[0]:l.pending[0],remaining=l.removing?l.copies.length:l.pending.length,
+      time=s&&s.time?' · '+esc(f12(s.time)):'',replacing=l.target.length>0;
+    if(l.removing){
+      var heading=replacing?'Update Calendar reminder':'Remove Calendar reminder';
+      var hint='Remove the '+(remaining>1?'selected':'old')+' entry in Apple Calendar. If it offers Add instead, cancel.';
+      if(l.opened){
+        var next=remaining>1?'Remove next reminder':'Add updated reminder';
+        return '<div class="calendar-transfer"><h3>'+heading+'</h3><b>'+esc(l.name)+time+'</b><p class="hp">'+hint+' Then tap below.</p>'+
+          '<button type="button" class="bk calendar-primary" data-cal-action="removed" data-cal-id="'+id+'">'+next+'</button>'+
+          '<button type="button" class="ib calendar-retry" data-cal-action="open" data-cal-id="'+id+'">Reopen Apple Calendar</button></div>'
+      }
+      return '<div class="calendar-transfer"><h3>'+heading+'</h3><b>'+esc(l.name)+time+'</b><p class="hp">'+hint+'</p><button type="button" class="bk calendar-primary" data-cal-action="open" data-cal-id="'+id+'">Open Apple Calendar</button></div>'
+    }
+    return '<div class="calendar-transfer"><h3>Add Calendar reminder</h3><b>'+esc(l.name)+time+'</b><p class="hp">'+(remaining>1?remaining+' reminders left. ':'')+'Confirm Add and check the alert in Apple Calendar.</p><button type="button" class="bk calendar-primary" data-cal-action="open" data-cal-id="'+id+'">'+(l.copies.length?'Add next reminder':'Add to Calendar')+'</button></div>'
   }).join('')+'</div>'
 }
 function calItemControl(k,id){
@@ -1224,12 +1244,24 @@ async function calAdvance(job){
     if(l.removing)l.opened=true;
     else{l.copies.push(l.pending.shift());l.opened=false}
     if(!hsave())return false;
-    calendarStatusSection=job.section;calendarStatus=l.removing?'Confirm removal in Calendar, then return here.':'Confirm Add in Calendar and verify the alert. Praxis cannot check whether it was added.';
+    calendarStatusSection=job.section;calendarStatus='';
     render();return true
   })}finally{calendarBusy=false}
 }
-function calAction(action,id){
-  if(demoMode||privacyHidden||hbad||calendarBusy||!calSection(view)||listEditorOpen)return;
+function calAction(action,id,section){
+  if(demoMode||privacyHidden||hbad||calendarBusy||listEditorOpen)return;
+  if(view==='Settings'&&calSection(section)){
+    var cleanup=calFind(section,id);if(!cleanup||!calQuiet(cleanup))return;
+    if(action==='clear-cleanup'){
+      HS.calendarLinks=HS.calendarLinks.filter(function(x){return x!==cleanup});
+      if(hsave())render();return
+    }
+    if(action==='retry-cleanup'){
+      view=section;renderAtTop();calAdvance({section:section,id:id});return
+    }
+    return
+  }
+  if(!calSection(view))return;
   var l=calFind(view,id);if(!l)return;
   if(action==='open'){calAdvance({section:view,id:id});return}
   if(action==='reopen'&&!l.removing&&!l.pending.length&&l.copies.length){
@@ -1242,11 +1274,11 @@ function calAction(action,id){
     l.copies.shift();l.opened=false;
     if(!l.copies.length)l.removing=false;
     if(!l.copies.length&&!l.pending.length)HS.calendarLinks=HS.calendarLinks.filter(function(x){return x!==l});
-    if(hsave()){calendarStatusSection=view;calendarStatus=l.removing?'Open the next old Calendar copy.':l.pending.length?'Old copies cleared. Add the updated reminder.':'Calendar removal recorded.';render()}
+    if(hsave()){calendarStatusSection=view;calendarStatus='';render();if(l.removing||l.pending.length)calAdvance({section:view,id:id})}
   }
 }
 document.addEventListener('click',function(e){
-  var b=e.target.closest('button[data-cal-action]');if(b?.dataset.calAction){e.preventDefault();calAction(b.dataset.calAction,b.dataset.calId)}
+  var b=e.target.closest('button[data-cal-action]');if(b?.dataset.calAction){e.preventDefault();calAction(b.dataset.calAction,b.dataset.calId,b.dataset.calSection)}
 });
 function calHabitFields(h){
   if(!h.reminder)return '';
@@ -1284,7 +1316,7 @@ function listEditor(k){
     (k==='Notes'||k==='To-do'?'<label for="gb">Details</label><textarea id="gb" rows="3">'+esc(x.body||'')+'</textarea>':'')+
     '</div><p id="list-editor-error" role="alert" class="ms" hidden></p><div class="list-editor-actions">'+
     '<button type="button" class="bk" data-a="gx">‹ Back</button><button type="submit" class="add" data-a="ga" data-i="'+esc(k)+'">'+(editing?'Save changes':'Save '+LIST_ITEM_KIND[k])+'</button></div>'+
-    (k==='Events'&&!demoMode&&x.status!=='cancelled'?'<button type="submit" class="add calendar-add" data-calendar-add>'+(editing&&(calFind(k,x.id)||!x.calendarKnown)?'Save &amp; Update Calendar':'Save &amp; Add to Calendar')+'</button><p class="event-hint calendar-copy-hint">Calendar copies are separate. Confirm old-copy removal before adding an updated one.</p>':'')+'</form></div>'
+    (k==='Events'&&!demoMode&&x.status!=='cancelled'?'<button type="submit" class="add calendar-add" data-calendar-add>'+(editing&&(calFind(k,x.id)||!x.calendarKnown)?'Save &amp; Update Calendar':'Save &amp; Add to Calendar')+'</button><p class="event-hint calendar-copy-hint">When editing, remove the old entry in Apple Calendar, then add its replacement.</p>':'')+'</form></div>'
 }
 function focusListScreen(id){
   var target=document.getElementById(id);

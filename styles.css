@@ -1108,3 +1108,9 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .calendar-reminder-panel .calendar-transfer .bk{display:block;width:100%;min-height:36px;margin:6px 0 0;white-space:normal}
 .calendar-reminder-panel .hp{margin:6px 0;line-height:1.4}
 .calendar-reopen{flex:0 0 26px;font-size:18px;color:var(--cd)}
+
+/* One clear action at each Calendar handoff; retry is deliberately secondary. */
+.calendar-reminder-panel .calendar-transfer h3{margin:0 0 6px}
+.calendar-reminder-panel .calendar-transfer .calendar-primary{background:var(--c,#5684bd);color:#12213d;font-weight:700}
+.calendar-reminder-panel .calendar-retry{display:block;margin:9px auto 0;min-height:32px;font-size:13px}
+.calendar-reminder-panel summary{cursor:pointer;font-weight:700}
