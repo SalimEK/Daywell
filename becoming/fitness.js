@@ -3,22 +3,27 @@
   'use strict';
   var MOD='fitness';
   var TYPES={strength:'Strength training',cardio:'Cardio',mobility:'Mobility',recovery:'Rest & recovery',sport:'Sport / other activity'};
+  // Original catalog; names remain stable so earlier exercise history is preserved.
   var LIBRARY=[
-    ['Chest','Bench press','Incline dumbbell press','Push-up','Cable fly'],
-    ['Back','Pull-up','Lat pulldown','Barbell row','Seated cable row'],
-    ['Shoulders','Overhead press','Lateral raise','Face pull'],
-    ['Arms','Biceps curl','Hammer curl','Triceps pushdown','Triceps extension'],
-    ['Legs','Squat','Leg press','Romanian deadlift','Lunge','Leg curl','Calf raise'],
-    ['Core','Plank','Crunch','Dead bug','Pallof press'],
-    ['Cardio','Walking','Running','Cycling','Swimming','Rowing','Elliptical'],
-    ['Mobility','Stretching','Yoga','Dynamic warm-up']
+    ['Chest','Bench press|Barbell','Incline dumbbell press|Dumbbells','Push-up|Bodyweight','Cable fly|Cable','Incline bench press|Barbell','Dumbbell bench press|Dumbbells','Pec deck|Machine','Chest press|Machine','Chest dip|Bodyweight'],
+    ['Back','Pull-up|Bodyweight','Lat pulldown|Cable','Barbell row|Barbell','Seated cable row|Cable','Chin-up|Bodyweight','One-arm dumbbell row|Dumbbells','Chest-supported row|Dumbbells','T-bar row|Barbell','Straight-arm pulldown|Cable','Reverse fly|Dumbbells'],
+    ['Shoulders','Overhead press|Barbell','Lateral raise|Dumbbells','Face pull|Cable','Dumbbell shoulder press|Dumbbells','Arnold press|Dumbbells','Cable lateral raise|Cable','Reverse pec deck|Machine','Front raise|Dumbbells'],
+    ['Arms','Biceps curl|Dumbbells','Hammer curl|Dumbbells','Triceps pushdown|Cable','Triceps extension|Dumbbells','EZ-bar curl|Barbell','Preacher curl|Barbell','Cable curl|Cable','Overhead cable extension|Cable','Close-grip bench press|Barbell','Bench dip|Bodyweight'],
+    ['Legs','Squat|Barbell','Leg press|Machine','Romanian deadlift|Barbell','Lunge|Bodyweight','Leg curl|Machine','Calf raise|Bodyweight','Deadlift|Barbell','Goblet squat|Dumbbells','Bulgarian split squat|Dumbbells','Leg extension|Machine','Hip thrust|Barbell','Glute bridge|Bodyweight','Seated calf raise|Machine','Step-up|Bodyweight','Hack squat|Machine','Farmer carry|Dumbbells'],
+    ['Core','Plank|Bodyweight','Crunch|Bodyweight','Dead bug|Bodyweight','Pallof press|Cable','Side plank|Bodyweight','Bird dog|Bodyweight','Hanging knee raise|Bodyweight','Cable crunch|Cable','Ab wheel rollout|Other'],
+    ['Cardio','Walking|Bodyweight','Running|Bodyweight','Cycling|Other','Swimming|Bodyweight','Rowing|Machine','Elliptical|Machine','Jump rope|Other','Stair climber|Machine'],
+    ['Mobility','Stretching|Bodyweight','Yoga|Bodyweight','Dynamic warm-up|Bodyweight','Thoracic rotation|Bodyweight','Hip flexor stretch|Bodyweight','Band pull-apart|Resistance band']
   ];
   var TEMPLATES={
     push:['Push',['Bench press','Incline dumbbell press','Overhead press','Lateral raise','Triceps pushdown']],
     pull:['Pull',['Lat pulldown','Barbell row','Face pull','Biceps curl']],
-    legs:['Legs',['Squat','Romanian deadlift','Leg press','Leg curl','Calf raise']]
+    legs:['Legs',['Squat','Romanian deadlift','Leg press','Leg curl','Calf raise']],
+    upper:['Upper body',['Bench press','Seated cable row','Dumbbell shoulder press','Lat pulldown','Biceps curl','Triceps pushdown']],
+    lower:['Lower body',['Squat','Romanian deadlift','Leg curl','Leg extension','Calf raise']],
+    full:['Full body',['Goblet squat','Dumbbell bench press','One-arm dumbbell row','Romanian deadlift','Dumbbell shoulder press','Plank']],
+    home:['Home · no equipment',['Push-up','Lunge','Glute bridge','Bird dog','Crunch']]
   };
-  var DEFAULT_ROW={exercise:'',sets:3,reps:10,weight:''};
+  var DEFAULT_ROW={exercise:'',sets:3,reps:10,repsMax:'',restSeconds:90,weight:''};
   function esc(B,x){return B.escape(String(x==null?'':x))}
   function id(B,x){return ' data-fid="'+esc(B,x)+'"'}
   function btn(B,label,a,attrs){return B.button(label,a,attrs||'')}
@@ -44,7 +49,7 @@
   function activeSessions(rs){return rs.filter(function(s){return s.activity!=='recovery'})}
   function totalMinutes(rs){return rs.reduce(function(sum,x){return sum+(Number(x.minutes)||0)},0)}
   function volume(s){return (s.sets||[]).reduce(function(sum,x){return sum+(Number(x.reps)||0)*(Number(x.weight)||0)},0)}
-  function libraryEntries(B){var out=[];LIBRARY.forEach(function(g){g.slice(1).forEach(function(name){out.push({title:name,group:g[0]})})});return out.concat(records(B,'exercise'))}
+  function libraryEntries(B){var out=[];LIBRARY.forEach(function(g){g.slice(1).forEach(function(name){var parts=name.split('|');out.push({title:parts[0],group:g[0],equipment:parts[1]})})});return out.concat(records(B,'exercise'))}
   function go(B,page){stopTimerUI();B.state.page=page;B.state.draft=null;B.refresh()}
   function nav(B,page){
     return '<div class="b-actions">'+btn(B,'Overview','fit-home',(page==='home'?' aria-current="page"':''))+btn(B,'Plans','fit-plans',(page==='plans'?' aria-current="page"':''))+btn(B,'Exercise library','fit-library',(page==='library'?' aria-current="page"':''))+btn(B,'History','fit-history',(page==='history'?' aria-current="page"':''))+'</div>'
@@ -60,18 +65,18 @@
     for(var i=3;i>=0;i--){var finish=localDate(end,-i*7),begin=localDate(finish,-6),list=activeSessions(rs.filter(function(s){return s.date>=begin&&s.date<=finish}));weeks.push({begin:begin,finish:finish,minutes:totalMinutes(list),count:list.length})}
     var mx=Math.max(1,...weeks.map(function(w){return w.minutes}));
     return card(B,'Activity · last 4 weeks','<p class="b-muted">Seven-day periods ending today, based on your logged active sessions.</p>'+weeks.map(function(w){
-      return '<div class="b-row"><span>'+esc(B,niceDate(w.begin).replace(/ \d{4}$/,''))+' – '+esc(B,niceDate(w.finish).replace(/ \d{4}$/,''))+'</span><strong>'+fmt(w.minutes)+' min · '+w.count+'</strong></div><progress value="'+w.minutes+'" max="'+mx+'" aria-label="'+esc(B,fmt(w.minutes)+' minutes')+'" style="width:100%;accent-color:var(--b-accent,#4c9480)"></progress>'
+      return '<div class="b-row"><span>'+esc(B,niceDate(w.begin).replace(/ \d{4}$/,''))+' – '+esc(B,niceDate(w.finish).replace(/ \d{4}$/,''))+'</span><strong>'+fmt(w.minutes)+' min · '+w.count+'</strong></div><progress value="'+w.minutes+'" max="'+mx+'" aria-label="'+esc(B,fmt(w.minutes)+' minutes')+'" style="width:100%;accent-color:var(--bc)"></progress>'
     }).join(''))
   }
   function plans(B){
     var ps=records(B,'plan');
     return card(B,'Workout plans','<p class="b-muted">Save routines and start a workout without re-entering every exercise.</p><div class="b-actions">'+primary(B,'New plan','fit-new-plan')+'</div>'+
       (ps.length?ps.map(function(p){return '<div class="b-card"><strong>'+esc(B,p.title)+'</strong><p class="b-muted">'+(p.rows||[]).length+' exercises · '+(p.rows||[]).reduce(function(n,r){return n+r.sets},0)+' sets planned</p><p>'+esc(B,(p.rows||[]).map(function(r){return r.exercise}).join(' · '))+'</p><div class="b-actions">'+primaryWithId(B,'Start','fit-start-plan',p.id)+btn(B,'Edit','fit-edit-plan',id(B,p.id))+btn(B,'Delete','fit-remove',id(B,p.id))+'</div></div>'}).join(''):'<p>No saved plans yet.</p>'))+
-      card(B,'Start with a template','<p>Choose a Push, Pull or Legs routine. Adjust the exercises, sets and loads to suit you before saving.</p><div class="b-actions">'+Object.entries(TEMPLATES).map(function(kv){return btn(B,kv[1][0],'fit-template',id(B,kv[0]))}).join('')+'</div>')+nav(B,'plans')
+      card(B,'Start with a template','<p>Choose a Push, Pull, Legs, Upper/Lower, Full body or Home routine. Adjust the exercises, sets and loads to suit you before saving.</p><div class="b-actions">'+Object.entries(TEMPLATES).map(function(kv){return btn(B,kv[1][0],'fit-template',id(B,kv[0]))}).join('')+'</div>')+nav(B,'plans')
   }
   function primaryWithId(B,label,a,rid){return '<button type="button" class="b-btn b-primary" data-baction="'+esc(B,a)+'"'+id(B,rid)+'>'+esc(B,label)+'</button>'}
   function startPlan(B,p){
-    var sets=[];(p.rows||[]).forEach(function(r){for(var j=0;j<r.sets&&sets.length<200;j++)sets.push({exercise:r.exercise,reps:r.reps,weight:r.weight??''})});
+    var sets=[];(p.rows||[]).forEach(function(r){for(var j=0;j<r.sets&&sets.length<200;j++)sets.push({exercise:r.exercise,reps:r.reps,weight:r.weight??'',planned:true,done:false,targetReps:r.reps,targetMax:r.repsMax||r.reps,restSeconds:r.restSeconds||90})});
     B.state.page='session';B.state.draft={kind:'session',activity:'strength',title:p.title,date:B.today(),minutes:'',distance:'',notes:'',sets:sets,planId:p.id,startedAt:Date.now()};B.refresh()
   }
   function newPlan(B,t){
@@ -84,29 +89,40 @@
   function formBack(B){return '<div class="b-actions">'+btn(B,'‹ Back','fit-cancel')+'</div>'}
   function planEditor(B,d){
     return formBack(B)+card(B,d.id?'Edit workout plan':'New workout plan',txt(B,'Plan name','title',d.title)+num(B,'Typical duration (min)','defaultMinutes',d.defaultMinutes,1,1440,1)+textarea(B,'Plan notes','notes',d.notes)+
-      '<h3>Exercises</h3><p class="b-muted">Planned sets, repetitions and weight (kg). Leave weight blank for bodyweight, or when not decided.</p>'+
-      d.rows.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Exercise '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+'<div class="b-grid">'+num(B,'Sets','sets-'+i,r.sets,1,50,1)+num(B,'Reps / set','reps-'+i,r.reps,1,1000,1)+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div>'}).join('')+
+      '<h3>Exercises</h3><p class="b-muted">Choose sets, a repetition target or range, rest interval, and weight (kg). Leave weight blank for bodyweight or when not decided.</p>'+
+      d.rows.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Exercise '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+'<div class="b-grid"><div>'+num(B,'Sets','sets-'+i,r.sets,1,50,1)+'</div><div>'+num(B,'Reps / set','reps-'+i,r.reps,1,1000,1)+'</div><div>'+num(B,'Max reps (range)','repsMax-'+i,r.repsMax??'',1,1000,1)+'</div><div>'+num(B,'Rest (seconds)','rest-'+i,r.restSeconds??90,10,900,1)+'</div><div>'+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div></div>'}).join('')+
       '<div class="b-actions">'+btn(B,'+ Add exercise','fit-add-row')+'</div>'+picker(B)+'<div class="b-actions">'+primary(B,'Save plan','fit-save-plan')+'</div>')
   }
   function sessionEditor(B,d){
-    var strength=d.activity==='strength',recovery=d.activity==='recovery';
+    var strength=d.activity==='strength',recovery=d.activity==='recovery',planned=d.sets.filter(function(r){return r.planned});
     return formBack(B)+card(B,d.id?'Edit activity':'Log activity',txt(B,'Activity name','title',d.title)+select(B,'Activity type','type',TYPES,d.activity)+
       field(B,'Date','date','date',d.date,'max="'+B.today()+'"')+num(B,'Duration (minutes)','minutes',d.minutes,0,1440,1)+
       (d.startedAt&&!d.id?btn(B,'Use elapsed time','fit-elapsed'):'')+
       (d.activity==='cardio'?num(B,'Distance (km)','distance',d.distance,0,2000,0.01):'')+
       (recovery?'<p class="b-muted">Record intentional rest. Duration can be zero.</p>':'')+textarea(B,'Notes','notes',d.notes))+
-      (strength?card(B,'Workout sets','<p class="b-muted">Specify each completed set, including actual repetitions and weight. Leave weight blank for bodyweight.</p>'+
-        d.sets.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Set '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+previousSet(B,r.exercise,d.id)+'<div class="b-grid">'+num(B,'Reps','reps-'+i,r.reps,1,1000,1)+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div>'}).join('')+
-        '<div class="b-actions">'+btn(B,'+ Add set','fit-add-row')+'</div>'+picker(B)+timer(B)):'')+
+      (strength?card(B,'Workout sets','<p class="b-muted">Enter actual repetitions and weight. In a planned workout tap Log set after each set you actually finish; unlogged planned sets are not saved. Leave weight blank for bodyweight.</p>'+(planned.length?'<p class="b-muted">'+planned.filter(function(r){return r.done}).length+' / '+planned.length+' planned sets logged</p>':'')+timer(B)+
+        d.sets.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Set '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+(r.planned?'<small class="b-muted">Target: '+r.targetReps+(r.targetMax>r.targetReps?'–'+r.targetMax:'')+' reps · '+r.restSeconds+' s rest</small>':'')+previousSet(B,r.exercise,d.id)+'<div class="b-grid"><div>'+num(B,'Reps','reps-'+i,r.reps,1,1000,1)+'</div><div>'+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div>'+(r.planned?btn(B,r.done?'✓ Logged · undo':'Log set & rest','fit-log-set',id(B,i)+' aria-pressed="'+!!r.done+'"'):'')+'</div>'}).join('')+
+        '<div class="b-actions">'+btn(B,'+ Add set','fit-add-row')+'</div>'+picker(B)):'')+
       card(B,'Finish','<div class="b-actions">'+primary(B,'Save activity','fit-save-session')+'</div><p class="b-muted">Saving creates one session in your history.</p>')
   }
+  function filters(B){return B.state.libraryFilter||{search:'',group:'',equipment:''}}
+  function libraryResults(B){
+    var f=filters(B),q=f.search.toLowerCase();
+    return libraryEntries(B).filter(function(e){return (!q||[e.title,e.group,e.equipment].join(' ').toLowerCase().includes(q))&&(!f.group||e.group===f.group)&&(!f.equipment||e.equipment===f.equipment)})
+  }
+  function filterFields(B){
+    var f=filters(B),list=libraryEntries(B),groups=Object.assign(Object.create(null),{'':'All muscle groups'}),equipment=Object.assign(Object.create(null),{'':'All equipment'});
+    list.forEach(function(e){if(e.group)groups[e.group]=e.group;if(e.equipment)equipment[e.equipment]=e.equipment});
+    return txt(B,'Search exercises','filter-search',f.search,100)+'<div class="b-grid"><div>'+select(B,'Muscle group','filter-group',groups,f.group)+'</div><div>'+select(B,'Equipment','filter-equipment',equipment,f.equipment)+'</div></div><div class="b-actions">'+btn(B,'Apply filters','fit-filter')+btn(B,'Clear','fit-clear-filter')+'</div>'
+  }
   function picker(B){
-    return '<details><summary>Choose from exercise library</summary>'+libraryEntries(B).map(function(e){return btn(B,e.title,'fit-pick',id(B,e.title))}).join(' ')+'</details>'
+    var list=libraryResults(B);
+    return '<details'+(B.state.pickerOpen?' open':'')+'><summary>Choose from exercise library</summary>'+filterFields(B)+'<p class="b-muted">'+list.length+' matching exercises</p>'+list.map(function(e){return btn(B,e.title,'fit-pick',id(B,e.title))}).join(' ')+'</details>'
   }
   function library(B){
-    var built=LIBRARY.map(function(g){return '<details><summary>'+esc(B,g[0])+'</summary><p>'+esc(B,g.slice(1).join(' · '))+'</p></details>'}).join('');
-    return card(B,'My exercises','<p class="b-muted">Create your own exercise records. They can be chosen when building a plan or recording a workout.</p>'+primary(B,'Add custom exercise','fit-new-exercise')+
-      records(B,'exercise').map(function(e){return '<div class="b-card"><strong>'+esc(B,e.title)+'</strong><p class="b-muted">'+esc(B,e.group||'Custom')+' · '+esc(B,e.equipment||'Any equipment')+'</p>'+(e.notes?'<p>'+esc(B,e.notes)+'</p>':'')+'<div class="b-actions">'+btn(B,'Edit','fit-edit-exercise',id(B,e.id))+btn(B,'Delete','fit-remove',id(B,e.id))+'</div></div>'}).join(''))+card(B,'Built-in exercises',built)+nav(B,'library')
+    var list=libraryResults(B),custom=records(B,'exercise'),f=filters(B),grouped=new Map();list.forEach(function(e){var g=e.group||'Custom';if(!grouped.has(g))grouped.set(g,[]);grouped.get(g).push(e)});
+    return nav(B,'library')+card(B,'Exercise library',filterFields(B)+primary(B,'Add custom exercise','fit-new-exercise')+'<p class="b-muted">'+list.length+' matching exercises · '+custom.length+' custom</p>'+
+      (list.length?Array.from(grouped).map(function(g){return '<details'+(f.group||f.search||f.equipment?' open':'')+'><summary>'+esc(B,g[0])+' · '+g[1].length+'</summary>'+g[1].map(function(e){return '<div class="b-row"><div><strong>'+esc(B,e.title)+'</strong><p class="b-muted">'+esc(B,e.equipment||'Any equipment')+'</p>'+(e.notes?'<p>'+esc(B,e.notes)+'</p>':'')+'</div><div class="b-actions">'+btn(B,'Progress','fit-exercise-progress',id(B,e.title))+(e.id?btn(B,'Edit','fit-edit-exercise',id(B,e.id))+btn(B,'Delete','fit-remove',id(B,e.id)):'')+'</div></div>'}).join('')+'</details>'}).join(''):'<p>No matching exercises.</p>'))
   }
   function previousSet(B,name,excludeId){
     var key=String(name||'').trim().toLocaleLowerCase();if(!key)return '';
@@ -117,6 +133,17 @@
     return '<p class="b-muted">Last logged '+esc(B,niceDate(history.date))+': '+esc(B,summary)+'</p>'
   }
   function exerciseEditor(B,d){return formBack(B)+card(B,d.id?'Edit custom exercise':'Add custom exercise',txt(B,'Exercise name','title',d.title,100)+txt(B,'Movement or muscle group','group',d.group,80)+txt(B,'Equipment','equipment',d.equipment,80)+textarea(B,'Notes','notes',d.notes)+primary(B,'Save exercise','fit-save-exercise'))}
+  function estimated1RM(sets){
+    var vals=sets.filter(function(r){return typeof r.weight==='number'&&r.weight>0&&r.reps>=1&&r.reps<=10}).map(function(r){return r.reps===1?r.weight:r.weight*(1+r.reps/30)});
+    return vals.length?Math.max(...vals):null
+  }
+  function exerciseProgress(B){
+    var name=B.state.exerciseName||'',key=name.trim().toLocaleLowerCase();
+    var list=sessions(B).filter(function(s){return s.activity==='strength'}).map(function(s){var sets=(s.sets||[]).filter(function(r){return r.exercise.trim().toLocaleLowerCase()===key});return {date:s.date,sets:sets,volume:volume({sets:sets}),estimate:estimated1RM(sets)}}).filter(function(s){return s.sets.length});
+    var max=Math.max(1,...list.map(function(s){return s.volume})),best=list.map(function(s){return s.estimate}).filter(function(n){return n!==null});
+    return btn(B,'‹ Back','fit-progress-back')+card(B,name,'<div class="b-grid">'+stat(B,'Sessions',list.length)+stat(B,'Best estimated 1RM',best.length?fmt(Math.max(...best))+' kg':'Not available')+'</div><p class="b-muted">Estimated one-rep maximum uses Epley on logged weighted sets of 2–10 reps (a single rep uses its logged weight). It is not a recommended training weight. Volume includes recorded external weight only.</p>')+
+      card(B,'Exercise history',list.length?list.map(function(s){return '<div class="b-card"><strong>'+esc(B,niceDate(s.date))+'</strong><p>'+esc(B,s.sets.map(function(r){return r.reps+' reps'+(r.weight!==''?' @ '+fmt(r.weight)+' kg':'')}).join(' · '))+'</p><p class="b-muted">'+fmt(s.volume)+' kg × reps'+(s.estimate!==null?' · Est. 1RM '+fmt(s.estimate)+' kg':'')+'</p><progress value="'+s.volume+'" max="'+max+'" aria-label="Logged weight times repetitions" style="width:100%;accent-color:var(--b-accent)"></progress></div>'}).join(''):'<p>No logged sets yet for this exercise.</p>')+nav(B,'history')
+  }
   function personalRecords(B){
     var best=new Map();
     sessions(B).filter(function(s){return s.activity==='strength'}).forEach(function(s){(s.sets||[]).forEach(function(r){
@@ -126,7 +153,7 @@
       best.set(k,entry)
     })});
     var list=Array.from(best.values()).sort(function(a,b){return a.name.localeCompare(b.name)});
-    return card(B,'Personal bests',list.length?'<p class="b-muted">Best single-set weight and repetitions are separate measures; they may come from different sessions.</p>'+list.map(function(r){return '<div class="b-row"><div><strong>'+esc(B,r.name)+'</strong><p class="b-muted">Most reps: '+r.reps+' · '+esc(B,niceDate(r.repsDay))+'</p>'+(r.weight!==null?'<small>Heaviest: '+fmt(r.weight)+' kg · '+esc(B,niceDate(r.weightDay))+'</small>':'')+'</div></div>'}).join(''):'<p class="b-muted">Log your first strength session to see personal bests.</p>')
+    return card(B,'Personal bests',list.length?'<p class="b-muted">Best single-set weight and repetitions are separate measures; they may come from different sessions.</p>'+list.map(function(r){return '<div class="b-row"><div><strong>'+esc(B,r.name)+'</strong><p class="b-muted">Most reps: '+r.reps+' · '+esc(B,niceDate(r.repsDay))+'</p>'+(r.weight!==null?'<small>Heaviest: '+fmt(r.weight)+' kg · '+esc(B,niceDate(r.weightDay))+'</small>':'')+'</div>'+btn(B,'Progress','fit-exercise-progress',id(B,r.name))+'</div>'}).join(''):'<p class="b-muted">Log your first strength session to see personal bests.</p>')
   }
   function history(B){
     var list=sessions(B);
@@ -162,7 +189,7 @@
     d.title=val(B,'title');d.notes=val(B,'notes');
     if(d.kind==='plan'){
       d.defaultMinutes=val(B,'defaultMinutes');
-      d.rows.forEach(function(r,i){r.exercise=val(B,'name-'+i);r.sets=val(B,'sets-'+i);r.reps=val(B,'reps-'+i);r.weight=val(B,'weight-'+i)})
+      d.rows.forEach(function(r,i){r.exercise=val(B,'name-'+i);r.sets=val(B,'sets-'+i);r.reps=val(B,'reps-'+i);r.repsMax=val(B,'repsMax-'+i);r.restSeconds=val(B,'rest-'+i);r.weight=val(B,'weight-'+i)})
     }else if(d.kind==='session'){
       d.date=val(B,'date');d.minutes=val(B,'minutes');
       if(d.activity==='cardio')d.distance=val(B,'distance');
@@ -179,7 +206,7 @@
     for(var i=0;i<rows.length;i++){
       var r=rows[i],weight=r.weight===''?'':valnum(r.weight,0,2000,false),reps=valnum(r.reps,1,1000,true),n=plan?valnum(r.sets,1,50,true):1;
       if(!r.exercise||r.exercise.length>100||weight===null||reps===null||n===null){B.notice('Check exercise '+(i+1)+': name, positive whole reps'+(plan?' and sets':'')+', and a valid weight or blank.');return null}
-      var item={exercise:r.exercise,reps:reps,weight:weight};if(plan)item.sets=n;out.push(item)
+      var item={exercise:r.exercise,reps:reps,weight:weight};if(plan){item.sets=n;var maxReps=r.repsMax===''||r.repsMax==null?'':valnum(r.repsMax,reps,1000,true),rest=valnum(String(r.restSeconds??90),10,900,true);if(maxReps===null||rest===null){B.notice('Check the repetition range and rest interval for exercise '+(i+1)+'.');return null}item.repsMax=maxReps;item.restSeconds=rest}out.push(item)
     }
     if(plan&&out.reduce(function(n,r){return n+r.sets},0)>200){B.notice('Limit a plan to 200 total sets.');return null}
     return out
@@ -196,7 +223,9 @@
       var mins=valnum(d.minutes,d.activity==='recovery'?0:1,1440,true);
       if(mins===null&&d.startedAt&&!d.minutes)mins=Math.min(1440,Math.max(1,Math.round((Date.now()-d.startedAt)/60000)));
       if(mins===null){B.notice('Enter a valid duration in minutes.');return}
-      var sets=d.activity==='strength'?normalizeRows(B,d.sets,false):[];
+      var actual=d.sets.filter(function(r){return !r.planned||r.done});
+      if(d.activity==='strength'&&actual.length<d.sets.length&&!confirm('Save only completed sets? Unlogged planned sets will not be saved.'))return;
+      var sets=d.activity==='strength'?normalizeRows(B,actual,false):[];
       if(!sets)return;
       var distance=d.activity==='cardio'&&d.distance!==''?valnum(d.distance,0,2000,false):'';
       if(distance===null){B.notice('Enter a valid distance or leave it blank.');return}
@@ -204,7 +233,7 @@
       save(B,'history',session)
     }else if(d.kind==='exercise'){
       if(d.title.length>100){B.notice('Exercise name must be 100 characters or fewer.');return}
-      if(libraryEntries(B).some(function(r){return r.id!==d.id&&r.title.trim().toLowerCase()===d.title.toLowerCase()})||LIBRARY.some(function(g){return g.slice(1).some(function(n){return n.toLowerCase()===d.title.toLowerCase()})})){B.notice('That exercise name already exists.');return}
+      if(libraryEntries(B).some(function(r){return (!r.id||r.id!==d.id)&&r.title.trim().toLowerCase()===d.title.toLowerCase()})){B.notice('That exercise name already exists.');return}
       save(B,'library',{id:d.id,kind:'exercise',title:d.title,date:d.date,group:d.group,equipment:d.equipment,notes:d.notes})
     }
   }
@@ -217,11 +246,15 @@
     if(p==='plans')return plans(B);
     if(p==='library')return library(B);
     if(p==='history')return history(B);
+    if(p==='progress')return exerciseProgress(B);
     return home(B)
   }
   function action(B,a,button){
     var rid=button&&button.dataset.fid,d=B.state.draft,r=rid!==undefined?find(B,rid):null;
     if(['fit-home','fit-plans','fit-library','fit-history'].includes(a))return go(B,a.slice(4));
+    if(a==='fit-exercise-progress'){B.state.exerciseName=rid;B.state.progressFrom=B.state.page==='library'?'library':'history';return go(B,'progress')}
+    if(a==='fit-progress-back')return go(B,B.state.progressFrom||'history');
+    if(a==='fit-filter'||a==='fit-clear-filter'){if(d){capture(B);B.state.pickerOpen=true}B.state.libraryFilter=a==='fit-clear-filter'?{search:'',group:'',equipment:''}:{search:val(B,'filter-search'),group:val(B,'filter-group'),equipment:val(B,'filter-equipment')};B.refresh();return}
     if(a==='fit-new-workout')return newSession(B,'strength');
     if(a==='fit-new-activity')return newSession(B,'cardio');
     if(a==='fit-new-rest')return newSession(B,'recovery');
@@ -237,13 +270,14 @@
       return go(B,d.kind==='plan'?'plans':d.kind==='exercise'?'library':'history')
     }
     if(['fit-save-plan','fit-save-session','fit-save-exercise'].includes(a))return saveDraft(B);
+    if(a==='fit-log-set'&&d.kind==='session') {capture(B);var set=d.sets[Number(rid)];if(!set||!set.planned)return;if(set.done){set.done=false;B.refresh();return}if(!normalizeRows(B,[set],false))return;set.done=true;var sec=set.restSeconds||90;d.rest={seconds:sec,remaining:sec,deadline:Date.now()+sec*1000};B.refresh();return}
     if(['fit-add-row','fit-remove-row','fit-pick'].includes(a)){
       capture(B);var list=d.kind==='plan'?d.rows:d.sets;if(!list)return;
       if(a==='fit-remove-row'){var i=Number(rid);if(Number.isInteger(i)&&i>=0&&i<list.length)list.splice(i,1)}
       else{
         if(list.length>=200){B.notice('Maximum 200 entries.');return}
         var next=d.kind==='plan'?copy(DEFAULT_ROW):a==='fit-add-row'&&list.length?copy(list[list.length-1]):{exercise:'',reps:'',weight:''};
-        if(a==='fit-pick')next.exercise=rid;
+        if(a==='fit-pick'){next.exercise=rid;B.state.pickerOpen=false}if(a==='fit-add-row'&&next.planned)next.done=false;
         if(a==='fit-pick'&&list.length===1&&!list[0].exercise)list[0]=Object.assign({},list[0],{exercise:rid});else list.push(next)
       }
       B.refresh();return
@@ -275,7 +309,7 @@
       if(!['session','recovery'].includes(r.kind)||!Object.prototype.hasOwnProperty.call(TYPES,r.activity)||((r.kind==='recovery')!==(r.activity==='recovery'))||!n(r.minutes,r.kind==='recovery'?0:1,1440,true)||!(r.distance===''||n(r.distance,0,2000,false)))return false;
       if(r.activity==='strength'?!rows.length:rows.length!==0)return false
     }
-    return rows.every(function(x){return x&&str(x.exercise,100)&&x.exercise.trim()&&n(x.reps,1,1000,true)&&(x.weight===''||n(x.weight,0,2000,false))&&(!isPlan||n(x.sets,1,50,true))})&&(!isPlan||rows.reduce(function(sum,r){return sum+r.sets},0)<=200)
+    return rows.every(function(x){return x&&str(x.exercise,100)&&x.exercise.trim()&&n(x.reps,1,1000,true)&&(x.weight===''||n(x.weight,0,2000,false))&&(!isPlan||(n(x.sets,1,50,true)&&(x.repsMax===undefined||x.repsMax===''||n(x.repsMax,x.reps,1000,true))&&(x.restSeconds===undefined||n(x.restSeconds,10,900,true))))})&&(!isPlan||rows.reduce(function(sum,r){return sum+r.sets},0)<=200)
   }
   BECOMING_MODULES[MOD]={title:'Exercise & Fitness',icon:'🏋',description:'Plan workouts, record activity, recover and track your progress.',render:render,action:action,validateRecord:validateRecord};
 })();

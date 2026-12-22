@@ -51,10 +51,42 @@
       'Sense your body as a whole and gently return to your surroundings.'
     ]}
   ];
+  // These lessons and cues are original Praxis content. The course is open in
+  // any order; progress is derived from actual logged practice, not page visits.
+  const course = [
+    {id:'foundation-1',title:'Begin with attention',minutes:5,summary:'Notice where attention is now, rather than trying to make the mind blank.',lesson:'Attention is not the same as the absence of thought. Practising means noticing when you have drifted and choosing to return. The return is the exercise, not an interruption.',prompts:['Find a comfortable position. Let breathing happen naturally.','Notice one place where the breath is easiest to feel.','When you realise attention has moved, acknowledge that moment of recognition.','Return gently, without counting mistakes.']},
+    {id:'foundation-2',title:'The senses',minutes:7,summary:'Explore sight, sound and bodily contact directly.',lesson:'An experience can be noticed before you decide whether you like it. Separating a sensation from the commentary about it creates a little space for choice.',prompts:['Notice the support of the chair or floor.','Listen to the sounds that are already here.','Notice the difference between a sound and your interpretation of it.','Let attention take in the whole immediate environment.']},
+    {id:'foundation-3',title:'Meeting distraction',minutes:7,summary:'Notice distraction and return without self-criticism.',lesson:'The mind plans, remembers and rehearses. This is ordinary. Instead of arguing with the distraction, identify it as thinking and return to the experience you chose to attend to.',prompts:['Choose the breath or a nearby sound.','Notice when an image, memory or plan takes over.','Silently acknowledge thinking, without evaluating it.','Begin again as many times as needed.']},
+    {id:'foundation-4',title:'Thoughts as events',minutes:8,summary:'Observe thoughts without pursuing every story.',lesson:'A thought is an event you can notice. It may be useful or mistaken, but its arrival does not require immediate agreement or action.',prompts:['Rest your attention on bodily sensation.','When a thought arrives, notice its words or imagery.','See whether it changes when you do not follow it.','Return to a simple sensation of the present.']},
+    {id:'foundation-5',title:'Allowing emotions',minutes:8,summary:'Make space for pleasant and unpleasant feelings.',lesson:'An emotion may contain bodily sensations, thoughts and an urge to act. Noticing these separately can help you see what is happening without suppressing or indulging it.',prompts:['Notice the emotional tone of this moment.','Locate any accompanying bodily sensation, if comfortable.','Allow it to be present without requiring it to change.','If this feels too intense, open your eyes and attend to your surroundings.']},
+    {id:'foundation-6',title:'Open awareness',minutes:10,summary:'Let the field of experience be wider than one object.',lesson:'Focused attention is useful, but it need not be the only mode of meditation. You can also notice sights, sounds, sensations and thoughts as they emerge, without searching for a special state.',prompts:['Begin with a few ordinary breaths.','Allow sounds and sensations into attention together.','Notice thoughts appearing within this broader field.','Rest without needing to select or hold one experience.']},
+    {id:'foundation-7',title:'Change and impermanence',minutes:10,summary:'Explore the changing quality of ordinary experiences.',lesson:'Everyday sensations are dynamic. Deliberately observing change can challenge the impression that a mood, discomfort or thought is permanent.',prompts:['Select a mild ordinary sensation.','Notice how its location or intensity changes.','Observe a sound appearing and fading.','Return to the whole changing field of experience.']},
+    {id:'foundation-8',title:'Equanimity',minutes:10,summary:'Practise responding calmly to what is here.',lesson:'Equanimity is not indifference. It is the practice of keeping perspective when circumstances change, while still taking appropriate action.',prompts:['Notice one pleasant sensation and one neutral sensation.','Notice the impulse to keep one and ignore the other.','Let both be present as comfortably as possible.','Ask what a measured response would look like today.']},
+    {id:'foundation-9',title:'Goodwill',minutes:10,summary:'Bring deliberate kindness into attention.',lesson:'Attention can be used to cultivate care, not just concentration. Begin with a simple wish for wellbeing, without demanding a particular emotional response.',prompts:['Think of someone who has shown you kindness.','Wish them ease and safety in your own words.','Extend that wish to yourself and someone unfamiliar.','Choose a small kind action to carry into your day.']},
+    {id:'foundation-10',title:'Carry practice into life',minutes:10,summary:'Connect the quiet session to ordinary activity.',lesson:'Meditation can continue in how you listen, walk, eat or respond to difficulty. A brief moment of clear attention can be valuable even when there is no formal session.',prompts:['Notice the breath, sounds and bodily sensations together.','Imagine a familiar situation where you become distracted.','Rehearse pausing before your usual response.','Choose one ordinary activity as a cue to practise today.']}
+  ].map(p=>({...p,group:'Meditation'}));
+  const moments=[
+    {id:'moment-transition',title:'Between activities',minutes:1,summary:'Take a short reset before starting something new.',prompts:['Put down the previous task for a moment.','Feel one ordinary breath.','Choose what deserves your attention next.']},
+    {id:'moment-listening',title:'Listen fully',minutes:1,summary:'Prepare to listen without planning your reply.',prompts:['Notice your tendency to prepare a response.','Let the other person finish in your imagination.','Intend to listen and understand before answering.']},
+    {id:'moment-waiting',title:'While waiting',minutes:1,summary:'Turn an ordinary pause into practice.',prompts:['Notice your urge to fill the pause.','Feel your feet or the support beneath you.','Let the pause be enough until it is time to move.']},
+    {id:'moment-walking',title:'Mindful walk',minutes:3,summary:'Attend to ordinary movement and your surroundings.',prompts:['Walk somewhere safe with your eyes open.','Notice contact with the ground and the rhythm of steps.','Notice surroundings without losing awareness of safety.','When distracted, return to the experience of walking.']},
+    {id:'moment-response',title:'Before responding',minutes:2,summary:'Create room between an urge and your next action.',prompts:['Notice the urge to react.','Take a comfortable breath without holding it.','Ask which action would reflect your values.','Respond only when you are ready.']},
+    {id:'moment-appreciation',title:'Notice something good',minutes:2,summary:'Give a small ordinary pleasure your full attention.',prompts:['Notice one thing you appreciate right now.','Attend to its details instead of describing it in your head.','Allow appreciation without trying to prolong the moment.']}
+  ].map(p=>({...p,group:'Meditation'}));
+  const theory=[
+    {id:'attention',title:'Training attention',text:'Attention moves naturally. Concentration is not a contest against thinking; it is the ability to recognise where attention has gone and return intentionally. Try approaching each return as a successful repetition.',question:'What happens when distraction is treated as a cue to practise rather than a failure?',practice:'foundation-1'},
+    {id:'thought',title:'Thought and experience',text:'Thinking can be useful, but it can also become repetitive. Notice the actual experience of a thought: words, images, perhaps a physical response. You can examine it before deciding whether it deserves your agreement.',question:'Can you notice a thought without immediately following its story?',practice:'foundation-4'},
+    {id:'control',title:'Stoic judgement and action',text:'The Stoic distinction between what depends on us and what does not is a practical tool for directing effort. You may not control an outcome, yet you can examine your judgement and choose your response. This takes practice, not denial of emotion.',question:'Where are you spending energy on an outcome that cannot be controlled directly?',practice:'control'},
+    {id:'change',title:'Impermanence and perspective',text:'Experiences change even when they seem stable. Mindful observation makes this easier to notice. The point is not to detach from everything you value but to avoid assuming that what you feel now will always remain.',question:'Which experience today felt permanent but later changed?',practice:'foundation-7'},
+    {id:'equanimity',title:'Equanimity and engagement',text:'A balanced response is compatible with caring deeply. It means pausing long enough to distinguish what happened, how you interpret it, and which action is appropriate.',question:'How could you stay engaged with a difficult situation without being driven by the first impulse?',practice:'foundation-8'},
+    {id:'kindness',title:'Compassion in practice',text:'Compassion can be expressed through an ordinary choice, such as listening carefully or refraining from unnecessary criticism. It does not require pretending that every difficult behaviour is acceptable.',question:'What is one small act of care that you can choose today?',practice:'foundation-9'}
+  ];
+  practices.push(...course,...moments);
+  const screens=['practice','course','explore','theory','moments','history','log','lesson'];
   const getPractice=id=>practices.find(p=>p.id===id)||practices[0];
   function initial(B){
     const s=B.state;
-    if(!['practice','history','log'].includes(s.screen))s.screen='practice';
+    if(!screens.includes(s.screen))s.screen='practice';
     if(!s.config)s.config={practice:'quiet',minutes:10,bell:true,interval:0,notes:''};
     return s;
   }
@@ -77,13 +109,13 @@
     const max=Math.max(1,...byDay.map(d=>d.minutes));
     return B.card('Your practice',
       '<div class="b-grid"><div><strong>'+fmtMinutes(s.minutes)+'</strong><p class="b-muted">Last 7 days · '+s.sessions+' sessions · '+s.days+' active days</p></div><div><strong>'+fmtMinutes(m.minutes)+'</strong><p class="b-muted">Last 30 days · '+m.sessions+' sessions · '+m.days+' active days</p></div></div>'+
-      '<div aria-label="Minutes practised each of the past seven days" style="display:grid;gap:7px;margin-top:12px">'+byDay.map(d=>'<div style="display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px"><span>'+B.escape(d.label)+'</span><div style="height:9px;border-radius:8px;background:#edf1f5;overflow:hidden"><div style="width:'+Math.min(100,d.minutes/max*100)+'%;height:100%;background:#619a91;border-radius:8px"></div></div><span style="text-align:right">'+B.escape(fmtMinutes(d.minutes))+'</span></div>').join('')+'</div>')
+      '<div aria-label="Minutes practised each of the past seven days" style="display:grid;gap:7px;margin-top:12px">'+byDay.map(d=>'<div style="display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px"><span>'+B.escape(d.label)+'</span><div style="height:9px;border-radius:8px;background:#edf1f5;overflow:hidden"><div style="width:'+Math.min(100,d.minutes/max*100)+'%;height:100%;background:#994664;border-radius:8px"></div></div><span style="text-align:right">'+B.escape(fmtMinutes(d.minutes))+'</span></div>').join('')+'</div>')
   }
   function practiceOptions(B,selected){
     return practices.map(p=>'<option value="'+p.id+'"'+(p.id===selected?' selected':'')+'>'+B.escape(p.title)+' · '+B.escape(p.group)+'</option>').join('')
   }
   function tabs(B,s){
-    return '<div class="b-actions" role="group" aria-label="Meditation pages">'+[['practice','Practice'],['history','History'],['log','Log a session']].map(([v,label])=>B.button(label,'med-tab-'+v,' aria-pressed="'+(s.screen===v)+'"')).join('')+'</div>'
+    return '<div class="b-actions" role="group" aria-label="Meditation pages">'+[['practice','Today'],['course','Foundations'],['explore','Practices'],['theory','Understand'],['moments','Everyday life'],['history','History'],['log','Log a session']].map(([v,label])=>B.button(label,'med-tab-'+v,' aria-pressed="'+(s.screen===v)+'"')).join('')+'</div>'
   }
   let ticker=null,audioContext=null,activeTimer=null;
   function stopTicker(){if(ticker!==null){clearInterval(ticker);ticker=null}activeTimer=null}
@@ -175,9 +207,9 @@
     return B.card(p.title,
       '<div data-bmed-timer style="text-align:center">'+
         '<p data-bmed-status class="b-muted">'+(t.running?'In progress':t.complete?'Session complete':'Paused')+'</p>'+
-        '<div data-bmed-time role="timer" style="font-size:clamp(42px,13vw,70px);line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums;color:#376b62">'+timeText(left)+'</div>'+
-        '<div style="height:7px;border-radius:7px;background:#e5eeed;overflow:hidden;margin:16px 0"><div data-bmed-progress style="height:100%;width:'+e/(t.duration*60)*100+'%;background:#519a8e"></div></div>'+
-        (p.id==='breath'&&!t.complete?'<div aria-hidden="true" data-bmed-orb style="height:66px;width:66px;border-radius:50%;margin:16px auto;background:#b7ddd4;transition:transform .2s linear;transform:scale('+g.scale+')"></div>':'')+
+        '<div data-bmed-time role="timer" style="font-size:clamp(42px,13vw,70px);line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums;color:#78334e">'+timeText(left)+'</div>'+
+        '<div style="height:7px;border-radius:7px;background:#f1e5eb;overflow:hidden;margin:16px 0"><div data-bmed-progress style="height:100%;width:'+e/(t.duration*60)*100+'%;background:#a14e70"></div></div>'+
+        (p.id==='breath'&&!t.complete?'<div aria-hidden="true" data-bmed-orb style="height:66px;width:66px;border-radius:50%;margin:16px auto;background:#d9a9ba;transition:transform .2s linear;transform:scale('+g.scale+')"></div>':'')+
         '<p data-bmed-guide style="font-weight:550;font-size:clamp(16px,4vw,20px);line-height:1.45">'+B.escape(t.complete?'Take a moment before returning to your day.':g.text)+'</p>'+
         '<p class="b-muted">'+B.escape(g.sub)+'</p>'+
       '</div>'+
@@ -190,7 +222,7 @@
   function library(B){
     return B.card('Practices for mind and character',
       '<p class="b-muted">Choose a practice. Each uses gentle text prompts during your timer; no streaming audio or internet needed.</p>'+
-      practices.slice(1).map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e2e9ed"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+B.escape(p.group)+' · '+p.minutes+' min</p><p style="font-size:14px">'+B.escape(p.summary)+'</p>'+B.button('Use practice','med-use-'+p.id)+'</div></div>').join(''))
+      practices.filter(p=>!course.includes(p)&&!moments.includes(p)).map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #eadde4"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+B.escape(p.group)+' · '+p.minutes+' min</p><p style="font-size:14px">'+B.escape(p.summary)+'</p>'+B.button('Use practice','med-use-'+p.id)+'</div></div>').join(''))
   }
   function logScreen(B,s){
     const old=s.logDraft||{};
@@ -208,29 +240,66 @@
     const limit=s.historyLimit||20;
     return chart(B)+B.card('Session history',
       '<p class="b-muted">'+list.length+' '+(list.length===1?'session':'sessions')+' · All dates</p>'+
-      list.slice(0,limit).map(r=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e2e9ed"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>'+B.escape(r.title||'Meditation')+'</strong><p class="b-muted">'+B.escape(r.date)+' · '+B.escape(fmtMinutes(Number(r.minutes)))+' · '+B.escape(r.kind||'Meditation')+'</p>'+(r.notes?'<p style="white-space:pre-wrap">'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+B.button('Edit','med-edit',' data-record="'+B.escape(r.id)+'"')+B.button('Delete','med-delete',' data-record="'+B.escape(r.id)+'"')+'</div></div></div>').join('')+
+      list.slice(0,limit).map(r=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #eadde4"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>'+B.escape(r.title||'Meditation')+'</strong><p class="b-muted">'+B.escape(r.date)+' · '+B.escape(fmtMinutes(Number(r.minutes)))+' · '+B.escape(r.kind||'Meditation')+'</p>'+(r.notes?'<p style="white-space:pre-wrap">'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+B.button('Edit','med-edit',' data-record="'+B.escape(r.id)+'"')+B.button('Delete','med-delete',' data-record="'+B.escape(r.id)+'"')+'</div></div></div>').join('')+
       (list.length>limit?B.button('Show more sessions','med-more'):''))
+  }
+  function completedCourse(B){return new Set(rows(B).filter(r=>course.some(p=>p.id===r.practice)).map(r=>r.practice))}
+  function dailyCard(B){
+    const day=B.today(),practical=[getPractice('quiet'),getPractice('awareness'),getPractice('body'),getPractice('kindness'),getPractice('control'),getPractice('morning'),getPractice('breath'),getPractice('foundation-6')];
+    const ordinal=Math.floor(Date.parse(day+'T12:00:00Z')/86400000);
+    const p=practical[ordinal%practical.length];
+    const done=completedCourse(B),next=course.find(x=>!done.has(x.id));
+    return B.card('Today’s practice','<p class="b-muted">'+B.escape(day)+'</p><strong>'+B.escape(p.title)+' · '+p.minutes+' min</strong><p>'+B.escape(p.summary)+'</p><div class="b-actions">'+B.button('Start daily practice','med-use-'+p.id,' class="b-primary"')+'</div>')+
+      B.card('Foundations','<p>'+done.size+' of '+course.length+' practices logged</p><div style="height:7px;border-radius:7px;background:#efe4e8;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+100*done.size/course.length+'%;background:#9b4565"></div></div>'+(next?'<p class="b-muted">Next: '+B.escape(next.title)+'</p>':'<p class="b-muted">All foundations explored. Revisit any lesson at your own pace.</p>')+B.button(next?'Continue foundations':'Revisit foundations',next?'med-lesson-'+next.id:'med-tab-course'));
+  }
+  function curriculum(B){
+    const done=completedCourse(B);
+    return B.card('Foundations of mindful attention','<p>Ten original lessons with guided practice. Follow the sequence or revisit any lesson. A lesson is marked practised only after you save its session.</p><p class="b-muted">'+done.size+' / '+course.length+' practised</p>'+course.map((p,i)=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+String(i+1)+'. '+B.escape(p.title)+'</strong><p class="b-muted">'+p.minutes+' min · '+(done.has(p.id)?'Practised':'Not yet practised')+'</p><p>'+B.escape(p.summary)+'</p>'+B.button(done.has(p.id)?'Revisit lesson':'Open lesson','med-lesson-'+p.id)+'</div></div>').join(''));
+  }
+  function lessons(B,s){
+    const p=course.find(x=>x.id===s.lesson),t=theory.find(x=>x.id===s.lesson);
+    if(p)return B.card(p.title,'<p class="b-muted">Foundations · '+p.minutes+' min practice</p><p>'+B.escape(p.lesson)+'</p><div class="b-actions">'+B.button('‹ Back','med-tab-course')+B.button('Practise this lesson','med-use-'+p.id,' class="b-primary"')+'</div>');
+    if(t)return B.card(t.title,'<p>'+B.escape(t.text)+'</p><p><strong>Reflect</strong></p><p>'+B.escape(t.question)+'</p><div class="b-actions">'+B.button('‹ Back','med-tab-theory')+B.button('Try the related practice','med-use-'+t.practice,' class="b-primary"')+'</div>');
+    return curriculum(B);
+  }
+  function theoryPage(B){
+    return B.card('Understanding meditation','<p>Explore the ideas behind attention, awareness and character. Each short reading includes a question and a related practice.</p>'+theory.map(t=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+B.escape(t.title)+'</strong><p class="b-muted">Reading · reflection · practice</p>'+B.button('Read & reflect','med-lesson-'+t.id)+'</div></div>').join(''));
+  }
+  function momentsPage(B){
+    return B.card('Everyday mindfulness','<p>Short original practices for ordinary moments. Choose one when you have a minute or two; there is no obligation to log it.</p>'+moments.map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+p.minutes+' min</p><p>'+B.escape(p.summary)+'</p>'+B.button('Practise now','med-use-'+p.id)+'</div></div>').join(''));
   }
   function render(B){
     const s=initial(B);
-    if(s.timer?.running)startTicker(B,s.timer);
+    if(s.screen==='practice'&&s.timer?.running)startTicker(B,s.timer);
     const nav=tabs(B,s);
     if(s.screen==='history')return nav+history(B,s);
     if(s.screen==='log')return nav+logScreen(B,s);
-    return nav+(s.timer?timerCard(B,s):chart(B)+timerConfig(B,s)+library(B));
+    if(s.screen==='course')return nav+curriculum(B);
+    if(s.screen==='theory')return nav+theoryPage(B);
+    if(s.screen==='moments')return nav+momentsPage(B);
+    if(s.screen==='lesson')return nav+lessons(B,s);
+    if(s.screen==='explore')return nav+library(B);
+    return nav+(s.timer?timerCard(B,s):dailyCard(B)+timerConfig(B,s));
   }
   function action(B,a,button){
     const s=initial(B);
     if(a.startsWith('med-tab-')){
       if(s.screen==='practice'&&s.timer?.running)pause(s.timer);
-      const tab=a.slice(8);if(!['practice','history','log'].includes(tab))return;
+      const tab=a.slice(8);if(!screens.includes(tab)||tab==='lesson')return;
       if(tab==='log')s.logDraft=null;s.screen=tab;B.refresh();return
     }
     if(a.startsWith('med-preset-')){
       s.config=capture(B);s.config.minutes=+a.slice(11);B.refresh();return
     }
+    if(a.startsWith('med-lesson-')){
+      if(s.timer?.running)pause(s.timer);
+      s.lesson=a.slice(11);s.screen='lesson';B.refresh();return
+    }
     if(a.startsWith('med-use-')){
-      const p=getPractice(a.slice(8));s.config=capture(B);s.config.practice=p.id;s.config.minutes=p.minutes;B.refresh();
+      const p=getPractice(a.slice(8));
+      if(s.timer){s.screen='practice';B.refresh();B.notice('Finish or cancel the existing session before starting another.');return}
+      if(s.screen==='practice')s.config=capture(B);
+      s.config.practice=p.id;s.config.minutes=p.minutes;s.screen='practice';B.refresh();
       document.getElementById('bmed-practice')?.scrollIntoView({behavior:'smooth',block:'center'});return
     }
     if(a==='med-start'){

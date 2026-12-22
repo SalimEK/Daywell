@@ -108,14 +108,11 @@ function bDashboard(){
   var cfg=bData(),active=cfg.journeys.filter(j=>!j.archived),check=bRecords('wellbeing').some(r=>r.kind==='checkin'&&r.date===bNow());
   var todayCount=B_KEYS.reduce((n,k)=>n+bSessions(k).filter(r=>r.date===bNow()).length,0);
   var prompts='<div class="b-intro"><span class="b-eyebrow">LIVE DELIBERATELY</span><h2>Become who you choose to be.</h2><p>Small actions. Meaningful progress.</p></div>';
-  var todayContent='<p>'+todayCount+' growth '+(todayCount===1?'activity':'activities')+' logged today.</p><div class="b-actions">'+(!cfg.disabled.includes('wellbeing')?bButton(check?'Review daily check-in':'Daily check-in','open-wellbeing'):'')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div>';
   var brief={meditation:'Calm & awareness',fitness:'Strength & movement',nutrition:'Food & hydration',wellbeing:'Sleep, energy & health',development:'Learning & wisdom',relationships:'Connection & purpose',cognition:'Reasoning, memory & focus'};
   var tiles=B_KEYS.filter(k=>!cfg.disabled.includes(k)&&BECOMING_MODULES[k]).map(k=>{var m=BECOMING_MODULES[k],n=bSessions(k).filter(x=>x.date>=bRange(7)&&x.date<=bNow()).length;return '<button type="button" class="b-tile b-tone-'+k+'" data-baction="open-'+k+'"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(m.title)+'</strong><span>'+brief[k]+'</span><small>'+n+' '+(n===1?'activity':'activities')+' · 7 days</small></button>'}).join('')+'<button type="button" class="b-tile b-tone-goals" data-baction="journeys"><span class="b-icon">'+bIcon('goals')+'</span><strong>Goals & Journeys</strong><span>Direction & progress</span><small>'+active.length+' active</small></button>';
-  return prompts+bCard('Today',todayContent)+'<h2 class="b-section-title">My Growth</h2><div class="b-grid">'+tiles+'</div>'+
-    bCard('My Journeys',active.slice(0,3).map(j=>bJourneyCard(j,true)).join('')+(active.length?'':'<p class="b-muted">Choose a direction, then connect the actions that move you towards it.</p>')+bButton('View goals & journeys','journeys'))+
-    bCard('Insights','<p class="b-muted">See how your practices and wellbeing evolve over time.</p>'+bButton('View trends','insights'))+
-    bCard('Reflection','<p class="b-muted">Look back. Choose what comes next.</p>'+bButton('Weekly reflection','reflection'))+
-    bButton('Personalise Becoming','personalise');
+  return prompts+'<section class="b-card b-today"><div class="b-today-title"><h2>Today</h2><span>'+todayCount+' '+(todayCount===1?'activity':'activities')+' logged</span></div><div class="b-actions">'+(!cfg.disabled.includes('wellbeing')?bButton(check?'Review daily check-in':'Daily check-in','open-wellbeing'):'')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div></section>'+
+    '<h2 class="b-section-title">My Growth</h2><div class="b-grid b-growth-grid">'+tiles+'</div>'+
+    '<nav class="b-dashboard-tools" aria-label="Becoming tools">'+bButton('Insights','insights')+bButton('Reflection','reflection')+bButton('Personalise','personalise')+'</nav>';
 }
 function bJourneyForm(j){
   var duration=j?Math.round((pd(j.end)-pd(j.start))/86400000)+1:30;
@@ -169,7 +166,7 @@ function becomingScreen(){
   if(bPage==='reflection')return reviewScreen();
   var m=BECOMING_MODULES[bPage],title=m?m.title:'Becoming',subtitle=m?m.description:'Your life, intentionally lived.';
   var inner=m?m.render(bAPI(bPage)):bPage==='dashboard'?bDashboard():bPage==='personalise'?bPersonalise():bPage==='insights'?bInsights():bJourneyView();
-  return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:'')+'">'+sectionHeader(title,subtitle||'')+
+  return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:bPage==='dashboard'?' b-dashboard':'')+'">'+sectionHeader(title,subtitle||'')+
     (bPage==='dashboard'?'':'<button class="bk b-back" type="button" data-baction="b-back">‹ Back</button>')+
     '<div class="b-content">'+inner+'</div><p class="b-status" role="status">'+esc(bMessage)+'</p><p class="b-footer">Private on this device · included in your Praxis backup</p></div>';
 }

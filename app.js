@@ -109,14 +109,11 @@ function bDashboard(){
   var cfg=bData(),active=cfg.journeys.filter(j=>!j.archived),check=bRecords('wellbeing').some(r=>r.kind==='checkin'&&r.date===bNow());
   var todayCount=B_KEYS.reduce((n,k)=>n+bSessions(k).filter(r=>r.date===bNow()).length,0);
   var prompts='<div class="b-intro"><span class="b-eyebrow">LIVE DELIBERATELY</span><h2>Become who you choose to be.</h2><p>Small actions. Meaningful progress.</p></div>';
-  var todayContent='<p>'+todayCount+' growth '+(todayCount===1?'activity':'activities')+' logged today.</p><div class="b-actions">'+(!cfg.disabled.includes('wellbeing')?bButton(check?'Review daily check-in':'Daily check-in','open-wellbeing'):'')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div>';
   var brief={meditation:'Calm & awareness',fitness:'Strength & movement',nutrition:'Food & hydration',wellbeing:'Sleep, energy & health',development:'Learning & wisdom',relationships:'Connection & purpose',cognition:'Reasoning, memory & focus'};
   var tiles=B_KEYS.filter(k=>!cfg.disabled.includes(k)&&BECOMING_MODULES[k]).map(k=>{var m=BECOMING_MODULES[k],n=bSessions(k).filter(x=>x.date>=bRange(7)&&x.date<=bNow()).length;return '<button type="button" class="b-tile b-tone-'+k+'" data-baction="open-'+k+'"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(m.title)+'</strong><span>'+brief[k]+'</span><small>'+n+' '+(n===1?'activity':'activities')+' · 7 days</small></button>'}).join('')+'<button type="button" class="b-tile b-tone-goals" data-baction="journeys"><span class="b-icon">'+bIcon('goals')+'</span><strong>Goals & Journeys</strong><span>Direction & progress</span><small>'+active.length+' active</small></button>';
-  return prompts+bCard('Today',todayContent)+'<h2 class="b-section-title">My Growth</h2><div class="b-grid">'+tiles+'</div>'+
-    bCard('My Journeys',active.slice(0,3).map(j=>bJourneyCard(j,true)).join('')+(active.length?'':'<p class="b-muted">Choose a direction, then connect the actions that move you towards it.</p>')+bButton('View goals & journeys','journeys'))+
-    bCard('Insights','<p class="b-muted">See how your practices and wellbeing evolve over time.</p>'+bButton('View trends','insights'))+
-    bCard('Reflection','<p class="b-muted">Look back. Choose what comes next.</p>'+bButton('Weekly reflection','reflection'))+
-    bButton('Personalise Becoming','personalise');
+  return prompts+'<section class="b-card b-today"><div class="b-today-title"><h2>Today</h2><span>'+todayCount+' '+(todayCount===1?'activity':'activities')+' logged</span></div><div class="b-actions">'+(!cfg.disabled.includes('wellbeing')?bButton(check?'Review daily check-in':'Daily check-in','open-wellbeing'):'')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div></section>'+
+    '<h2 class="b-section-title">My Growth</h2><div class="b-grid b-growth-grid">'+tiles+'</div>'+
+    '<nav class="b-dashboard-tools" aria-label="Becoming tools">'+bButton('Insights','insights')+bButton('Reflection','reflection')+bButton('Personalise','personalise')+'</nav>';
 }
 function bJourneyForm(j){
   var duration=j?Math.round((pd(j.end)-pd(j.start))/86400000)+1:30;
@@ -170,7 +167,7 @@ function becomingScreen(){
   if(bPage==='reflection')return reviewScreen();
   var m=BECOMING_MODULES[bPage],title=m?m.title:'Becoming',subtitle=m?m.description:'Your life, intentionally lived.';
   var inner=m?m.render(bAPI(bPage)):bPage==='dashboard'?bDashboard():bPage==='personalise'?bPersonalise():bPage==='insights'?bInsights():bJourneyView();
-  return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:'')+'">'+sectionHeader(title,subtitle||'')+
+  return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:bPage==='dashboard'?' b-dashboard':'')+'">'+sectionHeader(title,subtitle||'')+
     (bPage==='dashboard'?'':'<button class="bk b-back" type="button" data-baction="b-back">‹ Back</button>')+
     '<div class="b-content">'+inner+'</div><p class="b-status" role="status">'+esc(bMessage)+'</p><p class="b-footer">Private on this device · included in your Praxis backup</p></div>';
 }
@@ -294,10 +291,42 @@ function bDemoData(day){
       'Sense your body as a whole and gently return to your surroundings.'
     ]}
   ];
+  // These lessons and cues are original Praxis content. The course is open in
+  // any order; progress is derived from actual logged practice, not page visits.
+  const course = [
+    {id:'foundation-1',title:'Begin with attention',minutes:5,summary:'Notice where attention is now, rather than trying to make the mind blank.',lesson:'Attention is not the same as the absence of thought. Practising means noticing when you have drifted and choosing to return. The return is the exercise, not an interruption.',prompts:['Find a comfortable position. Let breathing happen naturally.','Notice one place where the breath is easiest to feel.','When you realise attention has moved, acknowledge that moment of recognition.','Return gently, without counting mistakes.']},
+    {id:'foundation-2',title:'The senses',minutes:7,summary:'Explore sight, sound and bodily contact directly.',lesson:'An experience can be noticed before you decide whether you like it. Separating a sensation from the commentary about it creates a little space for choice.',prompts:['Notice the support of the chair or floor.','Listen to the sounds that are already here.','Notice the difference between a sound and your interpretation of it.','Let attention take in the whole immediate environment.']},
+    {id:'foundation-3',title:'Meeting distraction',minutes:7,summary:'Notice distraction and return without self-criticism.',lesson:'The mind plans, remembers and rehearses. This is ordinary. Instead of arguing with the distraction, identify it as thinking and return to the experience you chose to attend to.',prompts:['Choose the breath or a nearby sound.','Notice when an image, memory or plan takes over.','Silently acknowledge thinking, without evaluating it.','Begin again as many times as needed.']},
+    {id:'foundation-4',title:'Thoughts as events',minutes:8,summary:'Observe thoughts without pursuing every story.',lesson:'A thought is an event you can notice. It may be useful or mistaken, but its arrival does not require immediate agreement or action.',prompts:['Rest your attention on bodily sensation.','When a thought arrives, notice its words or imagery.','See whether it changes when you do not follow it.','Return to a simple sensation of the present.']},
+    {id:'foundation-5',title:'Allowing emotions',minutes:8,summary:'Make space for pleasant and unpleasant feelings.',lesson:'An emotion may contain bodily sensations, thoughts and an urge to act. Noticing these separately can help you see what is happening without suppressing or indulging it.',prompts:['Notice the emotional tone of this moment.','Locate any accompanying bodily sensation, if comfortable.','Allow it to be present without requiring it to change.','If this feels too intense, open your eyes and attend to your surroundings.']},
+    {id:'foundation-6',title:'Open awareness',minutes:10,summary:'Let the field of experience be wider than one object.',lesson:'Focused attention is useful, but it need not be the only mode of meditation. You can also notice sights, sounds, sensations and thoughts as they emerge, without searching for a special state.',prompts:['Begin with a few ordinary breaths.','Allow sounds and sensations into attention together.','Notice thoughts appearing within this broader field.','Rest without needing to select or hold one experience.']},
+    {id:'foundation-7',title:'Change and impermanence',minutes:10,summary:'Explore the changing quality of ordinary experiences.',lesson:'Everyday sensations are dynamic. Deliberately observing change can challenge the impression that a mood, discomfort or thought is permanent.',prompts:['Select a mild ordinary sensation.','Notice how its location or intensity changes.','Observe a sound appearing and fading.','Return to the whole changing field of experience.']},
+    {id:'foundation-8',title:'Equanimity',minutes:10,summary:'Practise responding calmly to what is here.',lesson:'Equanimity is not indifference. It is the practice of keeping perspective when circumstances change, while still taking appropriate action.',prompts:['Notice one pleasant sensation and one neutral sensation.','Notice the impulse to keep one and ignore the other.','Let both be present as comfortably as possible.','Ask what a measured response would look like today.']},
+    {id:'foundation-9',title:'Goodwill',minutes:10,summary:'Bring deliberate kindness into attention.',lesson:'Attention can be used to cultivate care, not just concentration. Begin with a simple wish for wellbeing, without demanding a particular emotional response.',prompts:['Think of someone who has shown you kindness.','Wish them ease and safety in your own words.','Extend that wish to yourself and someone unfamiliar.','Choose a small kind action to carry into your day.']},
+    {id:'foundation-10',title:'Carry practice into life',minutes:10,summary:'Connect the quiet session to ordinary activity.',lesson:'Meditation can continue in how you listen, walk, eat or respond to difficulty. A brief moment of clear attention can be valuable even when there is no formal session.',prompts:['Notice the breath, sounds and bodily sensations together.','Imagine a familiar situation where you become distracted.','Rehearse pausing before your usual response.','Choose one ordinary activity as a cue to practise today.']}
+  ].map(p=>({...p,group:'Meditation'}));
+  const moments=[
+    {id:'moment-transition',title:'Between activities',minutes:1,summary:'Take a short reset before starting something new.',prompts:['Put down the previous task for a moment.','Feel one ordinary breath.','Choose what deserves your attention next.']},
+    {id:'moment-listening',title:'Listen fully',minutes:1,summary:'Prepare to listen without planning your reply.',prompts:['Notice your tendency to prepare a response.','Let the other person finish in your imagination.','Intend to listen and understand before answering.']},
+    {id:'moment-waiting',title:'While waiting',minutes:1,summary:'Turn an ordinary pause into practice.',prompts:['Notice your urge to fill the pause.','Feel your feet or the support beneath you.','Let the pause be enough until it is time to move.']},
+    {id:'moment-walking',title:'Mindful walk',minutes:3,summary:'Attend to ordinary movement and your surroundings.',prompts:['Walk somewhere safe with your eyes open.','Notice contact with the ground and the rhythm of steps.','Notice surroundings without losing awareness of safety.','When distracted, return to the experience of walking.']},
+    {id:'moment-response',title:'Before responding',minutes:2,summary:'Create room between an urge and your next action.',prompts:['Notice the urge to react.','Take a comfortable breath without holding it.','Ask which action would reflect your values.','Respond only when you are ready.']},
+    {id:'moment-appreciation',title:'Notice something good',minutes:2,summary:'Give a small ordinary pleasure your full attention.',prompts:['Notice one thing you appreciate right now.','Attend to its details instead of describing it in your head.','Allow appreciation without trying to prolong the moment.']}
+  ].map(p=>({...p,group:'Meditation'}));
+  const theory=[
+    {id:'attention',title:'Training attention',text:'Attention moves naturally. Concentration is not a contest against thinking; it is the ability to recognise where attention has gone and return intentionally. Try approaching each return as a successful repetition.',question:'What happens when distraction is treated as a cue to practise rather than a failure?',practice:'foundation-1'},
+    {id:'thought',title:'Thought and experience',text:'Thinking can be useful, but it can also become repetitive. Notice the actual experience of a thought: words, images, perhaps a physical response. You can examine it before deciding whether it deserves your agreement.',question:'Can you notice a thought without immediately following its story?',practice:'foundation-4'},
+    {id:'control',title:'Stoic judgement and action',text:'The Stoic distinction between what depends on us and what does not is a practical tool for directing effort. You may not control an outcome, yet you can examine your judgement and choose your response. This takes practice, not denial of emotion.',question:'Where are you spending energy on an outcome that cannot be controlled directly?',practice:'control'},
+    {id:'change',title:'Impermanence and perspective',text:'Experiences change even when they seem stable. Mindful observation makes this easier to notice. The point is not to detach from everything you value but to avoid assuming that what you feel now will always remain.',question:'Which experience today felt permanent but later changed?',practice:'foundation-7'},
+    {id:'equanimity',title:'Equanimity and engagement',text:'A balanced response is compatible with caring deeply. It means pausing long enough to distinguish what happened, how you interpret it, and which action is appropriate.',question:'How could you stay engaged with a difficult situation without being driven by the first impulse?',practice:'foundation-8'},
+    {id:'kindness',title:'Compassion in practice',text:'Compassion can be expressed through an ordinary choice, such as listening carefully or refraining from unnecessary criticism. It does not require pretending that every difficult behaviour is acceptable.',question:'What is one small act of care that you can choose today?',practice:'foundation-9'}
+  ];
+  practices.push(...course,...moments);
+  const screens=['practice','course','explore','theory','moments','history','log','lesson'];
   const getPractice=id=>practices.find(p=>p.id===id)||practices[0];
   function initial(B){
     const s=B.state;
-    if(!['practice','history','log'].includes(s.screen))s.screen='practice';
+    if(!screens.includes(s.screen))s.screen='practice';
     if(!s.config)s.config={practice:'quiet',minutes:10,bell:true,interval:0,notes:''};
     return s;
   }
@@ -320,13 +349,13 @@ function bDemoData(day){
     const max=Math.max(1,...byDay.map(d=>d.minutes));
     return B.card('Your practice',
       '<div class="b-grid"><div><strong>'+fmtMinutes(s.minutes)+'</strong><p class="b-muted">Last 7 days · '+s.sessions+' sessions · '+s.days+' active days</p></div><div><strong>'+fmtMinutes(m.minutes)+'</strong><p class="b-muted">Last 30 days · '+m.sessions+' sessions · '+m.days+' active days</p></div></div>'+
-      '<div aria-label="Minutes practised each of the past seven days" style="display:grid;gap:7px;margin-top:12px">'+byDay.map(d=>'<div style="display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px"><span>'+B.escape(d.label)+'</span><div style="height:9px;border-radius:8px;background:#edf1f5;overflow:hidden"><div style="width:'+Math.min(100,d.minutes/max*100)+'%;height:100%;background:#619a91;border-radius:8px"></div></div><span style="text-align:right">'+B.escape(fmtMinutes(d.minutes))+'</span></div>').join('')+'</div>')
+      '<div aria-label="Minutes practised each of the past seven days" style="display:grid;gap:7px;margin-top:12px">'+byDay.map(d=>'<div style="display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px"><span>'+B.escape(d.label)+'</span><div style="height:9px;border-radius:8px;background:#edf1f5;overflow:hidden"><div style="width:'+Math.min(100,d.minutes/max*100)+'%;height:100%;background:#994664;border-radius:8px"></div></div><span style="text-align:right">'+B.escape(fmtMinutes(d.minutes))+'</span></div>').join('')+'</div>')
   }
   function practiceOptions(B,selected){
     return practices.map(p=>'<option value="'+p.id+'"'+(p.id===selected?' selected':'')+'>'+B.escape(p.title)+' · '+B.escape(p.group)+'</option>').join('')
   }
   function tabs(B,s){
-    return '<div class="b-actions" role="group" aria-label="Meditation pages">'+[['practice','Practice'],['history','History'],['log','Log a session']].map(([v,label])=>B.button(label,'med-tab-'+v,' aria-pressed="'+(s.screen===v)+'"')).join('')+'</div>'
+    return '<div class="b-actions" role="group" aria-label="Meditation pages">'+[['practice','Today'],['course','Foundations'],['explore','Practices'],['theory','Understand'],['moments','Everyday life'],['history','History'],['log','Log a session']].map(([v,label])=>B.button(label,'med-tab-'+v,' aria-pressed="'+(s.screen===v)+'"')).join('')+'</div>'
   }
   let ticker=null,audioContext=null,activeTimer=null;
   function stopTicker(){if(ticker!==null){clearInterval(ticker);ticker=null}activeTimer=null}
@@ -418,9 +447,9 @@ function bDemoData(day){
     return B.card(p.title,
       '<div data-bmed-timer style="text-align:center">'+
         '<p data-bmed-status class="b-muted">'+(t.running?'In progress':t.complete?'Session complete':'Paused')+'</p>'+
-        '<div data-bmed-time role="timer" style="font-size:clamp(42px,13vw,70px);line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums;color:#376b62">'+timeText(left)+'</div>'+
-        '<div style="height:7px;border-radius:7px;background:#e5eeed;overflow:hidden;margin:16px 0"><div data-bmed-progress style="height:100%;width:'+e/(t.duration*60)*100+'%;background:#519a8e"></div></div>'+
-        (p.id==='breath'&&!t.complete?'<div aria-hidden="true" data-bmed-orb style="height:66px;width:66px;border-radius:50%;margin:16px auto;background:#b7ddd4;transition:transform .2s linear;transform:scale('+g.scale+')"></div>':'')+
+        '<div data-bmed-time role="timer" style="font-size:clamp(42px,13vw,70px);line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums;color:#78334e">'+timeText(left)+'</div>'+
+        '<div style="height:7px;border-radius:7px;background:#f1e5eb;overflow:hidden;margin:16px 0"><div data-bmed-progress style="height:100%;width:'+e/(t.duration*60)*100+'%;background:#a14e70"></div></div>'+
+        (p.id==='breath'&&!t.complete?'<div aria-hidden="true" data-bmed-orb style="height:66px;width:66px;border-radius:50%;margin:16px auto;background:#d9a9ba;transition:transform .2s linear;transform:scale('+g.scale+')"></div>':'')+
         '<p data-bmed-guide style="font-weight:550;font-size:clamp(16px,4vw,20px);line-height:1.45">'+B.escape(t.complete?'Take a moment before returning to your day.':g.text)+'</p>'+
         '<p class="b-muted">'+B.escape(g.sub)+'</p>'+
       '</div>'+
@@ -433,7 +462,7 @@ function bDemoData(day){
   function library(B){
     return B.card('Practices for mind and character',
       '<p class="b-muted">Choose a practice. Each uses gentle text prompts during your timer; no streaming audio or internet needed.</p>'+
-      practices.slice(1).map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e2e9ed"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+B.escape(p.group)+' · '+p.minutes+' min</p><p style="font-size:14px">'+B.escape(p.summary)+'</p>'+B.button('Use practice','med-use-'+p.id)+'</div></div>').join(''))
+      practices.filter(p=>!course.includes(p)&&!moments.includes(p)).map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #eadde4"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+B.escape(p.group)+' · '+p.minutes+' min</p><p style="font-size:14px">'+B.escape(p.summary)+'</p>'+B.button('Use practice','med-use-'+p.id)+'</div></div>').join(''))
   }
   function logScreen(B,s){
     const old=s.logDraft||{};
@@ -451,29 +480,66 @@ function bDemoData(day){
     const limit=s.historyLimit||20;
     return chart(B)+B.card('Session history',
       '<p class="b-muted">'+list.length+' '+(list.length===1?'session':'sessions')+' · All dates</p>'+
-      list.slice(0,limit).map(r=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e2e9ed"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>'+B.escape(r.title||'Meditation')+'</strong><p class="b-muted">'+B.escape(r.date)+' · '+B.escape(fmtMinutes(Number(r.minutes)))+' · '+B.escape(r.kind||'Meditation')+'</p>'+(r.notes?'<p style="white-space:pre-wrap">'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+B.button('Edit','med-edit',' data-record="'+B.escape(r.id)+'"')+B.button('Delete','med-delete',' data-record="'+B.escape(r.id)+'"')+'</div></div></div>').join('')+
+      list.slice(0,limit).map(r=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #eadde4"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>'+B.escape(r.title||'Meditation')+'</strong><p class="b-muted">'+B.escape(r.date)+' · '+B.escape(fmtMinutes(Number(r.minutes)))+' · '+B.escape(r.kind||'Meditation')+'</p>'+(r.notes?'<p style="white-space:pre-wrap">'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+B.button('Edit','med-edit',' data-record="'+B.escape(r.id)+'"')+B.button('Delete','med-delete',' data-record="'+B.escape(r.id)+'"')+'</div></div></div>').join('')+
       (list.length>limit?B.button('Show more sessions','med-more'):''))
+  }
+  function completedCourse(B){return new Set(rows(B).filter(r=>course.some(p=>p.id===r.practice)).map(r=>r.practice))}
+  function dailyCard(B){
+    const day=B.today(),practical=[getPractice('quiet'),getPractice('awareness'),getPractice('body'),getPractice('kindness'),getPractice('control'),getPractice('morning'),getPractice('breath'),getPractice('foundation-6')];
+    const ordinal=Math.floor(Date.parse(day+'T12:00:00Z')/86400000);
+    const p=practical[ordinal%practical.length];
+    const done=completedCourse(B),next=course.find(x=>!done.has(x.id));
+    return B.card('Today’s practice','<p class="b-muted">'+B.escape(day)+'</p><strong>'+B.escape(p.title)+' · '+p.minutes+' min</strong><p>'+B.escape(p.summary)+'</p><div class="b-actions">'+B.button('Start daily practice','med-use-'+p.id,' class="b-primary"')+'</div>')+
+      B.card('Foundations','<p>'+done.size+' of '+course.length+' practices logged</p><div style="height:7px;border-radius:7px;background:#efe4e8;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+100*done.size/course.length+'%;background:#9b4565"></div></div>'+(next?'<p class="b-muted">Next: '+B.escape(next.title)+'</p>':'<p class="b-muted">All foundations explored. Revisit any lesson at your own pace.</p>')+B.button(next?'Continue foundations':'Revisit foundations',next?'med-lesson-'+next.id:'med-tab-course'));
+  }
+  function curriculum(B){
+    const done=completedCourse(B);
+    return B.card('Foundations of mindful attention','<p>Ten original lessons with guided practice. Follow the sequence or revisit any lesson. A lesson is marked practised only after you save its session.</p><p class="b-muted">'+done.size+' / '+course.length+' practised</p>'+course.map((p,i)=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+String(i+1)+'. '+B.escape(p.title)+'</strong><p class="b-muted">'+p.minutes+' min · '+(done.has(p.id)?'Practised':'Not yet practised')+'</p><p>'+B.escape(p.summary)+'</p>'+B.button(done.has(p.id)?'Revisit lesson':'Open lesson','med-lesson-'+p.id)+'</div></div>').join(''));
+  }
+  function lessons(B,s){
+    const p=course.find(x=>x.id===s.lesson),t=theory.find(x=>x.id===s.lesson);
+    if(p)return B.card(p.title,'<p class="b-muted">Foundations · '+p.minutes+' min practice</p><p>'+B.escape(p.lesson)+'</p><div class="b-actions">'+B.button('‹ Back','med-tab-course')+B.button('Practise this lesson','med-use-'+p.id,' class="b-primary"')+'</div>');
+    if(t)return B.card(t.title,'<p>'+B.escape(t.text)+'</p><p><strong>Reflect</strong></p><p>'+B.escape(t.question)+'</p><div class="b-actions">'+B.button('‹ Back','med-tab-theory')+B.button('Try the related practice','med-use-'+t.practice,' class="b-primary"')+'</div>');
+    return curriculum(B);
+  }
+  function theoryPage(B){
+    return B.card('Understanding meditation','<p>Explore the ideas behind attention, awareness and character. Each short reading includes a question and a related practice.</p>'+theory.map(t=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+B.escape(t.title)+'</strong><p class="b-muted">Reading · reflection · practice</p>'+B.button('Read & reflect','med-lesson-'+t.id)+'</div></div>').join(''));
+  }
+  function momentsPage(B){
+    return B.card('Everyday mindfulness','<p>Short original practices for ordinary moments. Choose one when you have a minute or two; there is no obligation to log it.</p>'+moments.map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+p.minutes+' min</p><p>'+B.escape(p.summary)+'</p>'+B.button('Practise now','med-use-'+p.id)+'</div></div>').join(''));
   }
   function render(B){
     const s=initial(B);
-    if(s.timer?.running)startTicker(B,s.timer);
+    if(s.screen==='practice'&&s.timer?.running)startTicker(B,s.timer);
     const nav=tabs(B,s);
     if(s.screen==='history')return nav+history(B,s);
     if(s.screen==='log')return nav+logScreen(B,s);
-    return nav+(s.timer?timerCard(B,s):chart(B)+timerConfig(B,s)+library(B));
+    if(s.screen==='course')return nav+curriculum(B);
+    if(s.screen==='theory')return nav+theoryPage(B);
+    if(s.screen==='moments')return nav+momentsPage(B);
+    if(s.screen==='lesson')return nav+lessons(B,s);
+    if(s.screen==='explore')return nav+library(B);
+    return nav+(s.timer?timerCard(B,s):dailyCard(B)+timerConfig(B,s));
   }
   function action(B,a,button){
     const s=initial(B);
     if(a.startsWith('med-tab-')){
       if(s.screen==='practice'&&s.timer?.running)pause(s.timer);
-      const tab=a.slice(8);if(!['practice','history','log'].includes(tab))return;
+      const tab=a.slice(8);if(!screens.includes(tab)||tab==='lesson')return;
       if(tab==='log')s.logDraft=null;s.screen=tab;B.refresh();return
     }
     if(a.startsWith('med-preset-')){
       s.config=capture(B);s.config.minutes=+a.slice(11);B.refresh();return
     }
+    if(a.startsWith('med-lesson-')){
+      if(s.timer?.running)pause(s.timer);
+      s.lesson=a.slice(11);s.screen='lesson';B.refresh();return
+    }
     if(a.startsWith('med-use-')){
-      const p=getPractice(a.slice(8));s.config=capture(B);s.config.practice=p.id;s.config.minutes=p.minutes;B.refresh();
+      const p=getPractice(a.slice(8));
+      if(s.timer){s.screen='practice';B.refresh();B.notice('Finish or cancel the existing session before starting another.');return}
+      if(s.screen==='practice')s.config=capture(B);
+      s.config.practice=p.id;s.config.minutes=p.minutes;s.screen='practice';B.refresh();
       document.getElementById('bmed-practice')?.scrollIntoView({behavior:'smooth',block:'center'});return
     }
     if(a==='med-start'){
@@ -554,22 +620,27 @@ function bDemoData(day){
   'use strict';
   var MOD='fitness';
   var TYPES={strength:'Strength training',cardio:'Cardio',mobility:'Mobility',recovery:'Rest & recovery',sport:'Sport / other activity'};
+  // Original catalog; names remain stable so earlier exercise history is preserved.
   var LIBRARY=[
-    ['Chest','Bench press','Incline dumbbell press','Push-up','Cable fly'],
-    ['Back','Pull-up','Lat pulldown','Barbell row','Seated cable row'],
-    ['Shoulders','Overhead press','Lateral raise','Face pull'],
-    ['Arms','Biceps curl','Hammer curl','Triceps pushdown','Triceps extension'],
-    ['Legs','Squat','Leg press','Romanian deadlift','Lunge','Leg curl','Calf raise'],
-    ['Core','Plank','Crunch','Dead bug','Pallof press'],
-    ['Cardio','Walking','Running','Cycling','Swimming','Rowing','Elliptical'],
-    ['Mobility','Stretching','Yoga','Dynamic warm-up']
+    ['Chest','Bench press|Barbell','Incline dumbbell press|Dumbbells','Push-up|Bodyweight','Cable fly|Cable','Incline bench press|Barbell','Dumbbell bench press|Dumbbells','Pec deck|Machine','Chest press|Machine','Chest dip|Bodyweight'],
+    ['Back','Pull-up|Bodyweight','Lat pulldown|Cable','Barbell row|Barbell','Seated cable row|Cable','Chin-up|Bodyweight','One-arm dumbbell row|Dumbbells','Chest-supported row|Dumbbells','T-bar row|Barbell','Straight-arm pulldown|Cable','Reverse fly|Dumbbells'],
+    ['Shoulders','Overhead press|Barbell','Lateral raise|Dumbbells','Face pull|Cable','Dumbbell shoulder press|Dumbbells','Arnold press|Dumbbells','Cable lateral raise|Cable','Reverse pec deck|Machine','Front raise|Dumbbells'],
+    ['Arms','Biceps curl|Dumbbells','Hammer curl|Dumbbells','Triceps pushdown|Cable','Triceps extension|Dumbbells','EZ-bar curl|Barbell','Preacher curl|Barbell','Cable curl|Cable','Overhead cable extension|Cable','Close-grip bench press|Barbell','Bench dip|Bodyweight'],
+    ['Legs','Squat|Barbell','Leg press|Machine','Romanian deadlift|Barbell','Lunge|Bodyweight','Leg curl|Machine','Calf raise|Bodyweight','Deadlift|Barbell','Goblet squat|Dumbbells','Bulgarian split squat|Dumbbells','Leg extension|Machine','Hip thrust|Barbell','Glute bridge|Bodyweight','Seated calf raise|Machine','Step-up|Bodyweight','Hack squat|Machine','Farmer carry|Dumbbells'],
+    ['Core','Plank|Bodyweight','Crunch|Bodyweight','Dead bug|Bodyweight','Pallof press|Cable','Side plank|Bodyweight','Bird dog|Bodyweight','Hanging knee raise|Bodyweight','Cable crunch|Cable','Ab wheel rollout|Other'],
+    ['Cardio','Walking|Bodyweight','Running|Bodyweight','Cycling|Other','Swimming|Bodyweight','Rowing|Machine','Elliptical|Machine','Jump rope|Other','Stair climber|Machine'],
+    ['Mobility','Stretching|Bodyweight','Yoga|Bodyweight','Dynamic warm-up|Bodyweight','Thoracic rotation|Bodyweight','Hip flexor stretch|Bodyweight','Band pull-apart|Resistance band']
   ];
   var TEMPLATES={
     push:['Push',['Bench press','Incline dumbbell press','Overhead press','Lateral raise','Triceps pushdown']],
     pull:['Pull',['Lat pulldown','Barbell row','Face pull','Biceps curl']],
-    legs:['Legs',['Squat','Romanian deadlift','Leg press','Leg curl','Calf raise']]
+    legs:['Legs',['Squat','Romanian deadlift','Leg press','Leg curl','Calf raise']],
+    upper:['Upper body',['Bench press','Seated cable row','Dumbbell shoulder press','Lat pulldown','Biceps curl','Triceps pushdown']],
+    lower:['Lower body',['Squat','Romanian deadlift','Leg curl','Leg extension','Calf raise']],
+    full:['Full body',['Goblet squat','Dumbbell bench press','One-arm dumbbell row','Romanian deadlift','Dumbbell shoulder press','Plank']],
+    home:['Home · no equipment',['Push-up','Lunge','Glute bridge','Bird dog','Crunch']]
   };
-  var DEFAULT_ROW={exercise:'',sets:3,reps:10,weight:''};
+  var DEFAULT_ROW={exercise:'',sets:3,reps:10,repsMax:'',restSeconds:90,weight:''};
   function esc(B,x){return B.escape(String(x==null?'':x))}
   function id(B,x){return ' data-fid="'+esc(B,x)+'"'}
   function btn(B,label,a,attrs){return B.button(label,a,attrs||'')}
@@ -595,7 +666,7 @@ function bDemoData(day){
   function activeSessions(rs){return rs.filter(function(s){return s.activity!=='recovery'})}
   function totalMinutes(rs){return rs.reduce(function(sum,x){return sum+(Number(x.minutes)||0)},0)}
   function volume(s){return (s.sets||[]).reduce(function(sum,x){return sum+(Number(x.reps)||0)*(Number(x.weight)||0)},0)}
-  function libraryEntries(B){var out=[];LIBRARY.forEach(function(g){g.slice(1).forEach(function(name){out.push({title:name,group:g[0]})})});return out.concat(records(B,'exercise'))}
+  function libraryEntries(B){var out=[];LIBRARY.forEach(function(g){g.slice(1).forEach(function(name){var parts=name.split('|');out.push({title:parts[0],group:g[0],equipment:parts[1]})})});return out.concat(records(B,'exercise'))}
   function go(B,page){stopTimerUI();B.state.page=page;B.state.draft=null;B.refresh()}
   function nav(B,page){
     return '<div class="b-actions">'+btn(B,'Overview','fit-home',(page==='home'?' aria-current="page"':''))+btn(B,'Plans','fit-plans',(page==='plans'?' aria-current="page"':''))+btn(B,'Exercise library','fit-library',(page==='library'?' aria-current="page"':''))+btn(B,'History','fit-history',(page==='history'?' aria-current="page"':''))+'</div>'
@@ -611,18 +682,18 @@ function bDemoData(day){
     for(var i=3;i>=0;i--){var finish=localDate(end,-i*7),begin=localDate(finish,-6),list=activeSessions(rs.filter(function(s){return s.date>=begin&&s.date<=finish}));weeks.push({begin:begin,finish:finish,minutes:totalMinutes(list),count:list.length})}
     var mx=Math.max(1,...weeks.map(function(w){return w.minutes}));
     return card(B,'Activity · last 4 weeks','<p class="b-muted">Seven-day periods ending today, based on your logged active sessions.</p>'+weeks.map(function(w){
-      return '<div class="b-row"><span>'+esc(B,niceDate(w.begin).replace(/ \d{4}$/,''))+' – '+esc(B,niceDate(w.finish).replace(/ \d{4}$/,''))+'</span><strong>'+fmt(w.minutes)+' min · '+w.count+'</strong></div><progress value="'+w.minutes+'" max="'+mx+'" aria-label="'+esc(B,fmt(w.minutes)+' minutes')+'" style="width:100%;accent-color:var(--b-accent,#4c9480)"></progress>'
+      return '<div class="b-row"><span>'+esc(B,niceDate(w.begin).replace(/ \d{4}$/,''))+' – '+esc(B,niceDate(w.finish).replace(/ \d{4}$/,''))+'</span><strong>'+fmt(w.minutes)+' min · '+w.count+'</strong></div><progress value="'+w.minutes+'" max="'+mx+'" aria-label="'+esc(B,fmt(w.minutes)+' minutes')+'" style="width:100%;accent-color:var(--bc)"></progress>'
     }).join(''))
   }
   function plans(B){
     var ps=records(B,'plan');
     return card(B,'Workout plans','<p class="b-muted">Save routines and start a workout without re-entering every exercise.</p><div class="b-actions">'+primary(B,'New plan','fit-new-plan')+'</div>'+
       (ps.length?ps.map(function(p){return '<div class="b-card"><strong>'+esc(B,p.title)+'</strong><p class="b-muted">'+(p.rows||[]).length+' exercises · '+(p.rows||[]).reduce(function(n,r){return n+r.sets},0)+' sets planned</p><p>'+esc(B,(p.rows||[]).map(function(r){return r.exercise}).join(' · '))+'</p><div class="b-actions">'+primaryWithId(B,'Start','fit-start-plan',p.id)+btn(B,'Edit','fit-edit-plan',id(B,p.id))+btn(B,'Delete','fit-remove',id(B,p.id))+'</div></div>'}).join(''):'<p>No saved plans yet.</p>'))+
-      card(B,'Start with a template','<p>Choose a Push, Pull or Legs routine. Adjust the exercises, sets and loads to suit you before saving.</p><div class="b-actions">'+Object.entries(TEMPLATES).map(function(kv){return btn(B,kv[1][0],'fit-template',id(B,kv[0]))}).join('')+'</div>')+nav(B,'plans')
+      card(B,'Start with a template','<p>Choose a Push, Pull, Legs, Upper/Lower, Full body or Home routine. Adjust the exercises, sets and loads to suit you before saving.</p><div class="b-actions">'+Object.entries(TEMPLATES).map(function(kv){return btn(B,kv[1][0],'fit-template',id(B,kv[0]))}).join('')+'</div>')+nav(B,'plans')
   }
   function primaryWithId(B,label,a,rid){return '<button type="button" class="b-btn b-primary" data-baction="'+esc(B,a)+'"'+id(B,rid)+'>'+esc(B,label)+'</button>'}
   function startPlan(B,p){
-    var sets=[];(p.rows||[]).forEach(function(r){for(var j=0;j<r.sets&&sets.length<200;j++)sets.push({exercise:r.exercise,reps:r.reps,weight:r.weight??''})});
+    var sets=[];(p.rows||[]).forEach(function(r){for(var j=0;j<r.sets&&sets.length<200;j++)sets.push({exercise:r.exercise,reps:r.reps,weight:r.weight??'',planned:true,done:false,targetReps:r.reps,targetMax:r.repsMax||r.reps,restSeconds:r.restSeconds||90})});
     B.state.page='session';B.state.draft={kind:'session',activity:'strength',title:p.title,date:B.today(),minutes:'',distance:'',notes:'',sets:sets,planId:p.id,startedAt:Date.now()};B.refresh()
   }
   function newPlan(B,t){
@@ -635,29 +706,40 @@ function bDemoData(day){
   function formBack(B){return '<div class="b-actions">'+btn(B,'‹ Back','fit-cancel')+'</div>'}
   function planEditor(B,d){
     return formBack(B)+card(B,d.id?'Edit workout plan':'New workout plan',txt(B,'Plan name','title',d.title)+num(B,'Typical duration (min)','defaultMinutes',d.defaultMinutes,1,1440,1)+textarea(B,'Plan notes','notes',d.notes)+
-      '<h3>Exercises</h3><p class="b-muted">Planned sets, repetitions and weight (kg). Leave weight blank for bodyweight, or when not decided.</p>'+
-      d.rows.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Exercise '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+'<div class="b-grid">'+num(B,'Sets','sets-'+i,r.sets,1,50,1)+num(B,'Reps / set','reps-'+i,r.reps,1,1000,1)+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div>'}).join('')+
+      '<h3>Exercises</h3><p class="b-muted">Choose sets, a repetition target or range, rest interval, and weight (kg). Leave weight blank for bodyweight or when not decided.</p>'+
+      d.rows.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Exercise '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+'<div class="b-grid"><div>'+num(B,'Sets','sets-'+i,r.sets,1,50,1)+'</div><div>'+num(B,'Reps / set','reps-'+i,r.reps,1,1000,1)+'</div><div>'+num(B,'Max reps (range)','repsMax-'+i,r.repsMax??'',1,1000,1)+'</div><div>'+num(B,'Rest (seconds)','rest-'+i,r.restSeconds??90,10,900,1)+'</div><div>'+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div></div>'}).join('')+
       '<div class="b-actions">'+btn(B,'+ Add exercise','fit-add-row')+'</div>'+picker(B)+'<div class="b-actions">'+primary(B,'Save plan','fit-save-plan')+'</div>')
   }
   function sessionEditor(B,d){
-    var strength=d.activity==='strength',recovery=d.activity==='recovery';
+    var strength=d.activity==='strength',recovery=d.activity==='recovery',planned=d.sets.filter(function(r){return r.planned});
     return formBack(B)+card(B,d.id?'Edit activity':'Log activity',txt(B,'Activity name','title',d.title)+select(B,'Activity type','type',TYPES,d.activity)+
       field(B,'Date','date','date',d.date,'max="'+B.today()+'"')+num(B,'Duration (minutes)','minutes',d.minutes,0,1440,1)+
       (d.startedAt&&!d.id?btn(B,'Use elapsed time','fit-elapsed'):'')+
       (d.activity==='cardio'?num(B,'Distance (km)','distance',d.distance,0,2000,0.01):'')+
       (recovery?'<p class="b-muted">Record intentional rest. Duration can be zero.</p>':'')+textarea(B,'Notes','notes',d.notes))+
-      (strength?card(B,'Workout sets','<p class="b-muted">Specify each completed set, including actual repetitions and weight. Leave weight blank for bodyweight.</p>'+
-        d.sets.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Set '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+previousSet(B,r.exercise,d.id)+'<div class="b-grid">'+num(B,'Reps','reps-'+i,r.reps,1,1000,1)+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div>'}).join('')+
-        '<div class="b-actions">'+btn(B,'+ Add set','fit-add-row')+'</div>'+picker(B)+timer(B)):'')+
+      (strength?card(B,'Workout sets','<p class="b-muted">Enter actual repetitions and weight. In a planned workout tap Log set after each set you actually finish; unlogged planned sets are not saved. Leave weight blank for bodyweight.</p>'+(planned.length?'<p class="b-muted">'+planned.filter(function(r){return r.done}).length+' / '+planned.length+' planned sets logged</p>':'')+timer(B)+
+        d.sets.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Set '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+(r.planned?'<small class="b-muted">Target: '+r.targetReps+(r.targetMax>r.targetReps?'–'+r.targetMax:'')+' reps · '+r.restSeconds+' s rest</small>':'')+previousSet(B,r.exercise,d.id)+'<div class="b-grid"><div>'+num(B,'Reps','reps-'+i,r.reps,1,1000,1)+'</div><div>'+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div>'+(r.planned?btn(B,r.done?'✓ Logged · undo':'Log set & rest','fit-log-set',id(B,i)+' aria-pressed="'+!!r.done+'"'):'')+'</div>'}).join('')+
+        '<div class="b-actions">'+btn(B,'+ Add set','fit-add-row')+'</div>'+picker(B)):'')+
       card(B,'Finish','<div class="b-actions">'+primary(B,'Save activity','fit-save-session')+'</div><p class="b-muted">Saving creates one session in your history.</p>')
   }
+  function filters(B){return B.state.libraryFilter||{search:'',group:'',equipment:''}}
+  function libraryResults(B){
+    var f=filters(B),q=f.search.toLowerCase();
+    return libraryEntries(B).filter(function(e){return (!q||[e.title,e.group,e.equipment].join(' ').toLowerCase().includes(q))&&(!f.group||e.group===f.group)&&(!f.equipment||e.equipment===f.equipment)})
+  }
+  function filterFields(B){
+    var f=filters(B),list=libraryEntries(B),groups=Object.assign(Object.create(null),{'':'All muscle groups'}),equipment=Object.assign(Object.create(null),{'':'All equipment'});
+    list.forEach(function(e){if(e.group)groups[e.group]=e.group;if(e.equipment)equipment[e.equipment]=e.equipment});
+    return txt(B,'Search exercises','filter-search',f.search,100)+'<div class="b-grid"><div>'+select(B,'Muscle group','filter-group',groups,f.group)+'</div><div>'+select(B,'Equipment','filter-equipment',equipment,f.equipment)+'</div></div><div class="b-actions">'+btn(B,'Apply filters','fit-filter')+btn(B,'Clear','fit-clear-filter')+'</div>'
+  }
   function picker(B){
-    return '<details><summary>Choose from exercise library</summary>'+libraryEntries(B).map(function(e){return btn(B,e.title,'fit-pick',id(B,e.title))}).join(' ')+'</details>'
+    var list=libraryResults(B);
+    return '<details'+(B.state.pickerOpen?' open':'')+'><summary>Choose from exercise library</summary>'+filterFields(B)+'<p class="b-muted">'+list.length+' matching exercises</p>'+list.map(function(e){return btn(B,e.title,'fit-pick',id(B,e.title))}).join(' ')+'</details>'
   }
   function library(B){
-    var built=LIBRARY.map(function(g){return '<details><summary>'+esc(B,g[0])+'</summary><p>'+esc(B,g.slice(1).join(' · '))+'</p></details>'}).join('');
-    return card(B,'My exercises','<p class="b-muted">Create your own exercise records. They can be chosen when building a plan or recording a workout.</p>'+primary(B,'Add custom exercise','fit-new-exercise')+
-      records(B,'exercise').map(function(e){return '<div class="b-card"><strong>'+esc(B,e.title)+'</strong><p class="b-muted">'+esc(B,e.group||'Custom')+' · '+esc(B,e.equipment||'Any equipment')+'</p>'+(e.notes?'<p>'+esc(B,e.notes)+'</p>':'')+'<div class="b-actions">'+btn(B,'Edit','fit-edit-exercise',id(B,e.id))+btn(B,'Delete','fit-remove',id(B,e.id))+'</div></div>'}).join(''))+card(B,'Built-in exercises',built)+nav(B,'library')
+    var list=libraryResults(B),custom=records(B,'exercise'),f=filters(B),grouped=new Map();list.forEach(function(e){var g=e.group||'Custom';if(!grouped.has(g))grouped.set(g,[]);grouped.get(g).push(e)});
+    return nav(B,'library')+card(B,'Exercise library',filterFields(B)+primary(B,'Add custom exercise','fit-new-exercise')+'<p class="b-muted">'+list.length+' matching exercises · '+custom.length+' custom</p>'+
+      (list.length?Array.from(grouped).map(function(g){return '<details'+(f.group||f.search||f.equipment?' open':'')+'><summary>'+esc(B,g[0])+' · '+g[1].length+'</summary>'+g[1].map(function(e){return '<div class="b-row"><div><strong>'+esc(B,e.title)+'</strong><p class="b-muted">'+esc(B,e.equipment||'Any equipment')+'</p>'+(e.notes?'<p>'+esc(B,e.notes)+'</p>':'')+'</div><div class="b-actions">'+btn(B,'Progress','fit-exercise-progress',id(B,e.title))+(e.id?btn(B,'Edit','fit-edit-exercise',id(B,e.id))+btn(B,'Delete','fit-remove',id(B,e.id)):'')+'</div></div>'}).join('')+'</details>'}).join(''):'<p>No matching exercises.</p>'))
   }
   function previousSet(B,name,excludeId){
     var key=String(name||'').trim().toLocaleLowerCase();if(!key)return '';
@@ -668,6 +750,17 @@ function bDemoData(day){
     return '<p class="b-muted">Last logged '+esc(B,niceDate(history.date))+': '+esc(B,summary)+'</p>'
   }
   function exerciseEditor(B,d){return formBack(B)+card(B,d.id?'Edit custom exercise':'Add custom exercise',txt(B,'Exercise name','title',d.title,100)+txt(B,'Movement or muscle group','group',d.group,80)+txt(B,'Equipment','equipment',d.equipment,80)+textarea(B,'Notes','notes',d.notes)+primary(B,'Save exercise','fit-save-exercise'))}
+  function estimated1RM(sets){
+    var vals=sets.filter(function(r){return typeof r.weight==='number'&&r.weight>0&&r.reps>=1&&r.reps<=10}).map(function(r){return r.reps===1?r.weight:r.weight*(1+r.reps/30)});
+    return vals.length?Math.max(...vals):null
+  }
+  function exerciseProgress(B){
+    var name=B.state.exerciseName||'',key=name.trim().toLocaleLowerCase();
+    var list=sessions(B).filter(function(s){return s.activity==='strength'}).map(function(s){var sets=(s.sets||[]).filter(function(r){return r.exercise.trim().toLocaleLowerCase()===key});return {date:s.date,sets:sets,volume:volume({sets:sets}),estimate:estimated1RM(sets)}}).filter(function(s){return s.sets.length});
+    var max=Math.max(1,...list.map(function(s){return s.volume})),best=list.map(function(s){return s.estimate}).filter(function(n){return n!==null});
+    return btn(B,'‹ Back','fit-progress-back')+card(B,name,'<div class="b-grid">'+stat(B,'Sessions',list.length)+stat(B,'Best estimated 1RM',best.length?fmt(Math.max(...best))+' kg':'Not available')+'</div><p class="b-muted">Estimated one-rep maximum uses Epley on logged weighted sets of 2–10 reps (a single rep uses its logged weight). It is not a recommended training weight. Volume includes recorded external weight only.</p>')+
+      card(B,'Exercise history',list.length?list.map(function(s){return '<div class="b-card"><strong>'+esc(B,niceDate(s.date))+'</strong><p>'+esc(B,s.sets.map(function(r){return r.reps+' reps'+(r.weight!==''?' @ '+fmt(r.weight)+' kg':'')}).join(' · '))+'</p><p class="b-muted">'+fmt(s.volume)+' kg × reps'+(s.estimate!==null?' · Est. 1RM '+fmt(s.estimate)+' kg':'')+'</p><progress value="'+s.volume+'" max="'+max+'" aria-label="Logged weight times repetitions" style="width:100%;accent-color:var(--b-accent)"></progress></div>'}).join(''):'<p>No logged sets yet for this exercise.</p>')+nav(B,'history')
+  }
   function personalRecords(B){
     var best=new Map();
     sessions(B).filter(function(s){return s.activity==='strength'}).forEach(function(s){(s.sets||[]).forEach(function(r){
@@ -677,7 +770,7 @@ function bDemoData(day){
       best.set(k,entry)
     })});
     var list=Array.from(best.values()).sort(function(a,b){return a.name.localeCompare(b.name)});
-    return card(B,'Personal bests',list.length?'<p class="b-muted">Best single-set weight and repetitions are separate measures; they may come from different sessions.</p>'+list.map(function(r){return '<div class="b-row"><div><strong>'+esc(B,r.name)+'</strong><p class="b-muted">Most reps: '+r.reps+' · '+esc(B,niceDate(r.repsDay))+'</p>'+(r.weight!==null?'<small>Heaviest: '+fmt(r.weight)+' kg · '+esc(B,niceDate(r.weightDay))+'</small>':'')+'</div></div>'}).join(''):'<p class="b-muted">Log your first strength session to see personal bests.</p>')
+    return card(B,'Personal bests',list.length?'<p class="b-muted">Best single-set weight and repetitions are separate measures; they may come from different sessions.</p>'+list.map(function(r){return '<div class="b-row"><div><strong>'+esc(B,r.name)+'</strong><p class="b-muted">Most reps: '+r.reps+' · '+esc(B,niceDate(r.repsDay))+'</p>'+(r.weight!==null?'<small>Heaviest: '+fmt(r.weight)+' kg · '+esc(B,niceDate(r.weightDay))+'</small>':'')+'</div>'+btn(B,'Progress','fit-exercise-progress',id(B,r.name))+'</div>'}).join(''):'<p class="b-muted">Log your first strength session to see personal bests.</p>')
   }
   function history(B){
     var list=sessions(B);
@@ -713,7 +806,7 @@ function bDemoData(day){
     d.title=val(B,'title');d.notes=val(B,'notes');
     if(d.kind==='plan'){
       d.defaultMinutes=val(B,'defaultMinutes');
-      d.rows.forEach(function(r,i){r.exercise=val(B,'name-'+i);r.sets=val(B,'sets-'+i);r.reps=val(B,'reps-'+i);r.weight=val(B,'weight-'+i)})
+      d.rows.forEach(function(r,i){r.exercise=val(B,'name-'+i);r.sets=val(B,'sets-'+i);r.reps=val(B,'reps-'+i);r.repsMax=val(B,'repsMax-'+i);r.restSeconds=val(B,'rest-'+i);r.weight=val(B,'weight-'+i)})
     }else if(d.kind==='session'){
       d.date=val(B,'date');d.minutes=val(B,'minutes');
       if(d.activity==='cardio')d.distance=val(B,'distance');
@@ -730,7 +823,7 @@ function bDemoData(day){
     for(var i=0;i<rows.length;i++){
       var r=rows[i],weight=r.weight===''?'':valnum(r.weight,0,2000,false),reps=valnum(r.reps,1,1000,true),n=plan?valnum(r.sets,1,50,true):1;
       if(!r.exercise||r.exercise.length>100||weight===null||reps===null||n===null){B.notice('Check exercise '+(i+1)+': name, positive whole reps'+(plan?' and sets':'')+', and a valid weight or blank.');return null}
-      var item={exercise:r.exercise,reps:reps,weight:weight};if(plan)item.sets=n;out.push(item)
+      var item={exercise:r.exercise,reps:reps,weight:weight};if(plan){item.sets=n;var maxReps=r.repsMax===''||r.repsMax==null?'':valnum(r.repsMax,reps,1000,true),rest=valnum(String(r.restSeconds??90),10,900,true);if(maxReps===null||rest===null){B.notice('Check the repetition range and rest interval for exercise '+(i+1)+'.');return null}item.repsMax=maxReps;item.restSeconds=rest}out.push(item)
     }
     if(plan&&out.reduce(function(n,r){return n+r.sets},0)>200){B.notice('Limit a plan to 200 total sets.');return null}
     return out
@@ -747,7 +840,9 @@ function bDemoData(day){
       var mins=valnum(d.minutes,d.activity==='recovery'?0:1,1440,true);
       if(mins===null&&d.startedAt&&!d.minutes)mins=Math.min(1440,Math.max(1,Math.round((Date.now()-d.startedAt)/60000)));
       if(mins===null){B.notice('Enter a valid duration in minutes.');return}
-      var sets=d.activity==='strength'?normalizeRows(B,d.sets,false):[];
+      var actual=d.sets.filter(function(r){return !r.planned||r.done});
+      if(d.activity==='strength'&&actual.length<d.sets.length&&!confirm('Save only completed sets? Unlogged planned sets will not be saved.'))return;
+      var sets=d.activity==='strength'?normalizeRows(B,actual,false):[];
       if(!sets)return;
       var distance=d.activity==='cardio'&&d.distance!==''?valnum(d.distance,0,2000,false):'';
       if(distance===null){B.notice('Enter a valid distance or leave it blank.');return}
@@ -755,7 +850,7 @@ function bDemoData(day){
       save(B,'history',session)
     }else if(d.kind==='exercise'){
       if(d.title.length>100){B.notice('Exercise name must be 100 characters or fewer.');return}
-      if(libraryEntries(B).some(function(r){return r.id!==d.id&&r.title.trim().toLowerCase()===d.title.toLowerCase()})||LIBRARY.some(function(g){return g.slice(1).some(function(n){return n.toLowerCase()===d.title.toLowerCase()})})){B.notice('That exercise name already exists.');return}
+      if(libraryEntries(B).some(function(r){return (!r.id||r.id!==d.id)&&r.title.trim().toLowerCase()===d.title.toLowerCase()})){B.notice('That exercise name already exists.');return}
       save(B,'library',{id:d.id,kind:'exercise',title:d.title,date:d.date,group:d.group,equipment:d.equipment,notes:d.notes})
     }
   }
@@ -768,11 +863,15 @@ function bDemoData(day){
     if(p==='plans')return plans(B);
     if(p==='library')return library(B);
     if(p==='history')return history(B);
+    if(p==='progress')return exerciseProgress(B);
     return home(B)
   }
   function action(B,a,button){
     var rid=button&&button.dataset.fid,d=B.state.draft,r=rid!==undefined?find(B,rid):null;
     if(['fit-home','fit-plans','fit-library','fit-history'].includes(a))return go(B,a.slice(4));
+    if(a==='fit-exercise-progress'){B.state.exerciseName=rid;B.state.progressFrom=B.state.page==='library'?'library':'history';return go(B,'progress')}
+    if(a==='fit-progress-back')return go(B,B.state.progressFrom||'history');
+    if(a==='fit-filter'||a==='fit-clear-filter'){if(d){capture(B);B.state.pickerOpen=true}B.state.libraryFilter=a==='fit-clear-filter'?{search:'',group:'',equipment:''}:{search:val(B,'filter-search'),group:val(B,'filter-group'),equipment:val(B,'filter-equipment')};B.refresh();return}
     if(a==='fit-new-workout')return newSession(B,'strength');
     if(a==='fit-new-activity')return newSession(B,'cardio');
     if(a==='fit-new-rest')return newSession(B,'recovery');
@@ -788,13 +887,14 @@ function bDemoData(day){
       return go(B,d.kind==='plan'?'plans':d.kind==='exercise'?'library':'history')
     }
     if(['fit-save-plan','fit-save-session','fit-save-exercise'].includes(a))return saveDraft(B);
+    if(a==='fit-log-set'&&d.kind==='session') {capture(B);var set=d.sets[Number(rid)];if(!set||!set.planned)return;if(set.done){set.done=false;B.refresh();return}if(!normalizeRows(B,[set],false))return;set.done=true;var sec=set.restSeconds||90;d.rest={seconds:sec,remaining:sec,deadline:Date.now()+sec*1000};B.refresh();return}
     if(['fit-add-row','fit-remove-row','fit-pick'].includes(a)){
       capture(B);var list=d.kind==='plan'?d.rows:d.sets;if(!list)return;
       if(a==='fit-remove-row'){var i=Number(rid);if(Number.isInteger(i)&&i>=0&&i<list.length)list.splice(i,1)}
       else{
         if(list.length>=200){B.notice('Maximum 200 entries.');return}
         var next=d.kind==='plan'?copy(DEFAULT_ROW):a==='fit-add-row'&&list.length?copy(list[list.length-1]):{exercise:'',reps:'',weight:''};
-        if(a==='fit-pick')next.exercise=rid;
+        if(a==='fit-pick'){next.exercise=rid;B.state.pickerOpen=false}if(a==='fit-add-row'&&next.planned)next.done=false;
         if(a==='fit-pick'&&list.length===1&&!list[0].exercise)list[0]=Object.assign({},list[0],{exercise:rid});else list.push(next)
       }
       B.refresh();return
@@ -826,7 +926,7 @@ function bDemoData(day){
       if(!['session','recovery'].includes(r.kind)||!Object.prototype.hasOwnProperty.call(TYPES,r.activity)||((r.kind==='recovery')!==(r.activity==='recovery'))||!n(r.minutes,r.kind==='recovery'?0:1,1440,true)||!(r.distance===''||n(r.distance,0,2000,false)))return false;
       if(r.activity==='strength'?!rows.length:rows.length!==0)return false
     }
-    return rows.every(function(x){return x&&str(x.exercise,100)&&x.exercise.trim()&&n(x.reps,1,1000,true)&&(x.weight===''||n(x.weight,0,2000,false))&&(!isPlan||n(x.sets,1,50,true))})&&(!isPlan||rows.reduce(function(sum,r){return sum+r.sets},0)<=200)
+    return rows.every(function(x){return x&&str(x.exercise,100)&&x.exercise.trim()&&n(x.reps,1,1000,true)&&(x.weight===''||n(x.weight,0,2000,false))&&(!isPlan||(n(x.sets,1,50,true)&&(x.repsMax===undefined||x.repsMax===''||n(x.repsMax,x.reps,1000,true))&&(x.restSeconds===undefined||n(x.restSeconds,10,900,true))))})&&(!isPlan||rows.reduce(function(sum,r){return sum+r.sets},0)<=200)
   }
   BECOMING_MODULES[MOD]={title:'Exercise & Fitness',icon:'🏋',description:'Plan workouts, record activity, recover and track your progress.',render:render,action:action,validateRecord:validateRecord};
 })();
@@ -889,17 +989,29 @@ function readDate(B,id){let d=B.value(id);if(!validDate(d)||d>B.today()){B.notic
 function copyNut(v,factor){let out={};for(let [k] of NUT)if(num(v?.[k]))out[k]=v[k]*factor;return out}
 function totals(rows){let known={},coverage={};for(let [k] of NUT){let matched=rows.filter(r=>num(r.nutrients?.[k]));coverage[k]=matched.length; if(matched.length)known[k]=matched.reduce((n,r)=>n+r.nutrients[k],0)}return{known,coverage,count:rows.length}}
 function nutritext(n){return [num(n?.kcal)?fmt(n.kcal)+' kcal':'Energy not entered',num(n?.protein)?fmt(n.protein)+' g protein':'',num(n?.carbs)?fmt(n.carbs)+' g carbs':'',num(n?.fat)?fmt(n.fat)+' g fat':''].filter(Boolean).join(' · ')}
-function group(B,rows,t){let a=totals(rows),n=a.known;return '<div class="b-grid">'+NUT.slice(0,5).map(([k,label,unit])=>{
- let g=t?.nutrients?.[k],value=n[k],partial=a.coverage[k]!==rows.length;
- let progress=num(g)&&g>0&&num(value)?'<progress aria-label="'+B.escape(label)+' progress" max="'+g+'" value="'+Math.min(g,value)+'" style="width:100%"></progress>':'';
- return '<div class="b-card"><strong>'+B.escape(label)+'</strong><div>'+fmt(value)+(num(value)?' '+unit:'')+(num(value)&&partial?'*':'')+'</div>'+(num(g)&&g>0?'<small class="b-muted">Target '+fmt(g)+' '+unit+'</small>':'')+progress+'</div>'
- }).join('')+'</div>'+(rows.length?'<p class="b-muted">* Known amounts only when some entries lack nutrient data. Estimates are not medical measurements.</p>':'<p class="b-muted">No food logged for this day.</p>')+'<details><summary>Additional nutrients</summary><div>'+NUT.slice(5).map(([k,label,unit])=>'<div class="b-row"><span>'+B.escape(label)+'</span><strong>'+fmt(n[k])+(num(n[k])?' '+unit+(a.coverage[k]!==rows.length?'*':''):'')+'</strong></div>').join('')+'</div></details>'}
+// Goal comparisons use only known nutrient amounts, never impute unknown values.
+function nutrientLine(B,a,k,label,unit,t){
+ let g=t?.nutrients?.[k],value=a.count===0?0:a.known[k],partial=a.count>0&&a.coverage[k]!==a.count;
+ let shown=fmt(value)+(num(value)?' '+unit:'')+(num(value)&&partial?'*':'');
+ let hasTarget=num(g)&&g>0, balance=hasTarget&&num(value)&&!partial?g-value:null;
+ let detail=hasTarget?' / '+fmt(g)+' '+unit:'';
+ if(balance!==null)detail+=' · '+fmt(Math.abs(balance))+' '+unit+(balance<0?' above target':' remaining');
+ if(hasTarget&&partial)detail+=' · incomplete data';
+ let progress=hasTarget&&num(value)?'<progress aria-label="'+B.escape(label)+' logged progress" max="'+g+'" value="'+Math.min(g,value)+'" style="width:100%;height:8px;accent-color:var(--bd)"></progress>':'';
+ return '<div style="padding:5px 0"><div class="b-row" style="padding:3px 0;border:0"><strong>'+B.escape(label)+'</strong><span>'+shown+'</span></div>'+(detail?'<small>'+B.escape(detail.replace(/^ \/ /,'Target '))+'</small>':'')+progress+'</div>';
+}
+function group(B,rows,t){let a=totals(rows),n=a.known;return nutrientLine(B,a,...NUT[0],t)+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px">'+NUT.slice(1,5).map(v=>nutrientLine(B,a,...v,t)).join('')+'</div>'+(!rows.length?'<p class="b-muted">No food logged yet.</p>':NUT.some(([k])=>a.coverage[k]!==rows.length)?'<p class="b-muted">* Known amounts only. Remaining amounts are hidden where nutrient data is incomplete.</p>':'')+'<div class="b-actions">'+btn(B,'Edit targets','target-form')+'</div><details><summary>Additional nutrients</summary><div>'+NUT.slice(5).map(v=>nutrientLine(B,a,...v,t)).join('')+'</div></details>'}
 function tabs(B){return '<div class="b-grid">'+[['diary','Diary'],['foods','Foods'],['recipes','Saved meals'],['insights','Trends & targets']].map(([id,label])=>B.button(label,'tab',attr(B,'id',id)+' aria-pressed="'+((B.state.tab||'diary')===id)+'"')).join('')+'</div>'}
 function dayNav(B){let d=day(B);return '<div class="b-row">'+btn(B,'‹','prev')+'<strong>'+B.escape(new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+'</strong>'+B.button('›','next',d>=B.today()?'disabled':'')+'</div><div class="b-actions">'+btn(B,'Today','today')+input(B,'Choose date','bn-day','date',d,'max="'+B.today()+'"')+btn(B,'Go','go-day')+'</div>'}
+function mealSummary(rows){let a=totals(rows),n=a.known;if(!rows.length)return 'No food logged';return [['kcal','kcal'],['protein','g P'],['carbs','g C'],['fat','g F']].map(([k,u])=>num(n[k])?fmt(n[k])+' '+u+(a.coverage[k]!==rows.length?'*':''):'— '+u).join(' · ')}
+function recentEntries(B,m){let seen=new Set();return list(B,'intake').filter(r=>r.date<=day(B)).slice().reverse().sort((a,b)=>b.date.localeCompare(a.date)).sort((a,b)=>Number(b.meal===m)-Number(a.meal===m)).filter(r=>{let key=r.foodRef||r.recipeRef||r.title.toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,18)}
+function recentList(B){let m=meal(B),items=recentEntries(B,m);return B.card('Repeat a recent entry','<p class="b-muted">Choose a previous food or meal to reuse its recorded nutrition and portion in '+B.escape(m.toLowerCase())+' on '+B.escape(day(B))+'. Review before saving.</p>'+btn(B,'‹ Back','diary-back')+(items.length?items.map(r=>'<div class="b-row"><div><strong>'+B.escape(r.title)+'</strong><div class="b-muted">'+B.escape(r.date)+' · '+B.escape(r.meal)+' · '+fmt(r.quantity)+' '+B.escape(r.unit)+' · '+B.escape(nutritext(r.nutrients))+'</div></div>'+btn(B,'Repeat','repeat-intake',r.id)+'</div>').join(''):'<p>No previous entries yet.</p>'))}
 function diary(B){let d=day(B),entries=list(B,'intake').filter(r=>r.date===d),waters=list(B,'water').filter(r=>r.date===d),water=waters.reduce((n,r)=>n+r.ml,0),t=target(B);
- let w='<strong>'+fmt(water)+' ml'+(num(t.water)&&t.water>0?' / '+fmt(t.water)+' ml':'')+'</strong>'+(num(t.water)&&t.water>0?'<progress aria-label="Water target progress" max="'+t.water+'" value="'+Math.min(t.water,water)+'" style="width:100%"></progress>':'')+'<div class="b-actions">'+btn(B,'+ 250 ml','water-quick','250')+btn(B,'+ 500 ml','water-quick','500')+btn(B,'Other amount','water-form')+'</div>'+waters.map(r=>'<div class="b-row"><span>'+fmt(r.ml)+' ml</span><div class="b-actions">'+btn(B,'Edit','edit-water',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join('');
- let groups=MEALS.map(m=>{let a=entries.filter(r=>r.meal===m);return B.card(m,(a.length?a.map(r=>'<div class="b-card"><strong>'+B.escape(r.title)+'</strong><p class="b-muted">'+fmt(r.quantity)+' '+B.escape(r.unit)+' · '+B.escape(nutritext(r.nutrients))+'</p>'+(r.notes?'<p>'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+btn(B,'Edit','edit-intake',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join(''):'<p class="b-muted">Nothing logged.</p>')+'<div class="b-actions">'+btn(B,'+ Add food','choose-for-meal',m)+btn(B,'+ Quick entry','quick-for-meal',m)+btn(B,'+ Saved meal','recipes-for-meal',m)+'</div>')}).join('');
- return B.card('Day',dayNav(B))+B.card('Nutrition totals',group(B,entries,t))+B.card('Water',w)+groups
+ let w='<strong>'+fmt(water)+' ml'+(num(t.water)&&t.water>0?' / '+fmt(t.water)+' ml · '+fmt(Math.abs(t.water-water))+' ml'+(water>t.water?' above target':' remaining'):'')+'</strong>'+(num(t.water)&&t.water>0?'<progress aria-label="Water target progress" max="'+t.water+'" value="'+Math.min(t.water,water)+'" style="width:100%"></progress>':'')+'<div class="b-actions">'+btn(B,'+ 250 ml','water-quick','250')+btn(B,'+ 500 ml','water-quick','500')+btn(B,'Other amount','water-form')+'</div>'+(waters.length?'<details><summary>Water log ('+waters.length+')</summary>'+waters.map(r=>'<div class="b-row"><span>'+fmt(r.ml)+' ml</span><div class="b-actions">'+btn(B,'Edit','edit-water',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join('')+'</details>':'');
+ let groups=MEALS.map(m=>{let a=entries.filter(r=>r.meal===m);return B.card(m,'<p class="b-muted">'+B.escape(mealSummary(a))+'</p>'+
+ (a.length?a.map(r=>'<div class="b-row"><div><strong>'+B.escape(r.title)+'</strong><div class="b-muted">'+fmt(r.quantity)+' '+B.escape(r.unit)+' · '+B.escape(nutritext(r.nutrients))+'</div>'+(r.notes?'<div class="b-muted">'+B.escape(r.notes)+'</div>':'')+'</div><div class="b-actions">'+btn(B,'Edit','edit-intake',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join(''):'')+
+ '<div class="b-actions">'+btn(B,'+ Add food','choose-for-meal',m)+btn(B,'Quick entry','quick-for-meal',m)+btn(B,'Saved meal','recipes-for-meal',m)+(recentEntries(B,m).length?btn(B,'Repeat recent','recent-for-meal',m):'')+'</div>')}).join('');
+ return B.card('Day',dayNav(B))+B.card('Daily nutrition',group(B,entries,t))+groups+B.card('Water',w)
 }
 function favorites(B){return new Set(list(B,'favourite').map(r=>r.foodId))}
 function foodList(B){let q=clean(B.state.query).toLowerCase(),favs=favorites(B),a=foods(B).filter(f=>(!B.state.onlyFavourites||favs.has(f.id))&&(!q||f.title.toLowerCase().includes(q))).sort((a,b)=>Number(favs.has(b.id))-Number(favs.has(a.id))||a.title.localeCompare(b.title));
@@ -934,6 +1046,7 @@ function insights(B){let count=B.state.period===30?30:7,all=list(B,'intake'),wat
  return B.card('Trends','<div class="b-actions">'+B.button('7 days','period',attr(B,'id','7')+' aria-pressed="'+(count===7)+'"')+B.button('30 days','period',attr(B,'id','30')+' aria-pressed="'+(count===30)+'"')+'</div><p>'+logged+' of '+count+' days with food entries</p><h3>Average per logged day</h3>'+avg+'<div class="b-row"><span>Water</span><strong>'+fmt(avgWater)+(num(avgWater)?' ml · '+waterDays.length+' day(s)':'')+'</strong></div><p class="b-muted">Only days with known values for every logged item contribute to each nutrient average. Missing days are not zero, and logged intake may not represent a full day.</p><details'+(count===7?' open':'')+'><summary>Daily energy (kcal)</summary>'+chart+'</details>')+B.card('Personal targets','<p class="b-muted">Targets are optional. Use values appropriate for your circumstances.</p>'+NUT.filter(([k])=>num(t.nutrients?.[k])&&t.nutrients[k]>0).map(([k,l,u])=>'<div class="b-row"><span>'+B.escape(l)+'</span><strong>'+fmt(t.nutrients[k])+' '+u+'</strong></div>').join('')+(t.water?'<div class="b-row"><span>Water</span><strong>'+fmt(t.water)+' ml</strong></div>':'')+btn(B,'Edit targets','target-form'))
 }
 function render(B){let s=B.state;
+ if(s.screen==='recent')return recentList(B);
  if(s.screen==='foodForm')return foodForm(B);
  if(s.screen==='intakeForm')return intakeForm(B);
  if(s.screen==='waterForm')return waterForm(B);
@@ -943,7 +1056,7 @@ function render(B){let s=B.state;
  if(s.screen==='ingredients')return B.card('Choose ingredient',btn(B,'‹ Back to recipe','ingredients-back'))+foodList(B);
  let tab=s.tab||'diary';return tabs(B)+(tab==='foods'?foodList(B):tab==='recipes'?recipes(B):tab==='insights'?insights(B):diary(B))
 }
-function go(B,tab){B.state.tab=tab;B.state.screen='';B.state.recipePick=false;B.refresh()}
+function go(B,tab){B.state.fromRecent=false;B.state.tab=tab;B.state.screen='';B.state.recipePick=false;B.refresh()}
 function action(B,a,b){let s=B.state,id=b?.dataset?.id;
  switch(a){
  case 'tab':go(B,id);return;
@@ -951,7 +1064,10 @@ function action(B,a,b){let s=B.state,id=b?.dataset?.id;
  case 'next':s.day=dayOffset(day(B),1);if(s.day>B.today())s.day=B.today();B.refresh();return;
  case 'today':s.day=B.today();B.refresh();return;
  case 'go-day':{let d=readDate(B,'bn-day');if(!d)return;s.day=d;B.refresh();return}
- case 'choose-for-meal':s.meal=id;go(B,'foods');return;
+ case 'choose-for-meal':s.meal=id;s.query='';s.onlyFavourites=false;go(B,'foods');return;
+ case 'recent-for-meal':s.meal=id;s.screen='recent';s.tab='diary';B.refresh();return;
+ case 'diary-back':go(B,'diary');return;
+ case 'repeat-intake':{let r=find(B,'intake',id);if(!r)return;let d=JSON.parse(JSON.stringify(r));delete d.id;delete d.habitCredit;d.date=day(B);d.meal=meal(B);s.intakeDraft=d;s.screen='intakeForm';s.fromRecent=true;B.refresh();return}
  case 'recipes-for-meal':s.meal=id;go(B,'recipes');return;
  case 'quick-for-meal':s.meal=id;s.intakeDraft={meal:id,date:day(B),unit:'servings'};s.screen='intakeForm';B.refresh();return;
  case 'search':s.query=clean(B.value('bn-search'));B.refresh();return;
@@ -971,7 +1087,7 @@ function action(B,a,b){let s=B.state,id=b?.dataset?.id;
   else{title=clean(B.value('bn-name'));unit=B.value('bn-unit');n=readNutrients(B);if(!n)return}
   if(!title||title.length>120||!MEALS.includes(m)){B.notice('Enter a valid food or meal name.');return}
   let r={...d,kind:'intake',title,date,quantity,unit,meal:m,nutrients:n,notes:clean(B.value('bn-notes'))};
-  s.screen='';s.tab='diary';s.day=date;if(!B.save(r)){s.screen='intakeForm'}return}
+  s.screen='';s.tab='diary';s.day=date;if(!B.save(r)){s.screen='intakeForm'}else{s.fromRecent=false}return}
  case 'water-quick':B.save({kind:'water',title:'Water',date:day(B),ml:Number(id)});return;
  case 'water-form':s.waterDraft={date:day(B)};s.screen='waterForm';B.refresh();return;
  case 'edit-water':{let r=find(B,'water',id);if(!r)return;s.waterDraft=r;s.screen='waterForm';B.refresh();return}
@@ -991,7 +1107,7 @@ function action(B,a,b){let s=B.state,id=b?.dataset?.id;
  case 'target-form':s.screen='targetForm';B.refresh();return;
  case 'save-targets':{let n=readNutrients(B),raw=clean(B.value('bn-water')),w=Number(raw||0);if(!n||!num(w)||w>100000){if(n)B.notice('Enter a valid water target.');return}s.screen='';s.tab='insights';if(!B.save({...target(B),kind:'target',title:'Daily targets',date:B.today(),nutrients:n,water:w}))s.screen='targetForm';return}
  case 'period':s.period=Number(id)===30?30:7;B.refresh();return;
- case 'back':if(s.screen==='foodForm'&&s.returnScreen==='ingredients'){s.screen='ingredients';B.refresh();return}s.screen='';s.recipePick=false;B.refresh();return;
+ case 'back':if(s.screen==='intakeForm'&&s.fromRecent){s.fromRecent=false;s.screen='recent';B.refresh();return}if(s.screen==='foodForm'&&s.returnScreen==='ingredients'){s.screen='ingredients';B.refresh();return}s.screen='';s.recipePick=false;B.refresh();return;
  case 'delete':{let r=B.records().find(x=>x.id===id);if(r&&['intake','water','food','recipe'].includes(r.kind))B.remove(id);return}
  }
 }

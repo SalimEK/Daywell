@@ -56,17 +56,29 @@ function readDate(B,id){let d=B.value(id);if(!validDate(d)||d>B.today()){B.notic
 function copyNut(v,factor){let out={};for(let [k] of NUT)if(num(v?.[k]))out[k]=v[k]*factor;return out}
 function totals(rows){let known={},coverage={};for(let [k] of NUT){let matched=rows.filter(r=>num(r.nutrients?.[k]));coverage[k]=matched.length; if(matched.length)known[k]=matched.reduce((n,r)=>n+r.nutrients[k],0)}return{known,coverage,count:rows.length}}
 function nutritext(n){return [num(n?.kcal)?fmt(n.kcal)+' kcal':'Energy not entered',num(n?.protein)?fmt(n.protein)+' g protein':'',num(n?.carbs)?fmt(n.carbs)+' g carbs':'',num(n?.fat)?fmt(n.fat)+' g fat':''].filter(Boolean).join(' · ')}
-function group(B,rows,t){let a=totals(rows),n=a.known;return '<div class="b-grid">'+NUT.slice(0,5).map(([k,label,unit])=>{
- let g=t?.nutrients?.[k],value=n[k],partial=a.coverage[k]!==rows.length;
- let progress=num(g)&&g>0&&num(value)?'<progress aria-label="'+B.escape(label)+' progress" max="'+g+'" value="'+Math.min(g,value)+'" style="width:100%"></progress>':'';
- return '<div class="b-card"><strong>'+B.escape(label)+'</strong><div>'+fmt(value)+(num(value)?' '+unit:'')+(num(value)&&partial?'*':'')+'</div>'+(num(g)&&g>0?'<small class="b-muted">Target '+fmt(g)+' '+unit+'</small>':'')+progress+'</div>'
- }).join('')+'</div>'+(rows.length?'<p class="b-muted">* Known amounts only when some entries lack nutrient data. Estimates are not medical measurements.</p>':'<p class="b-muted">No food logged for this day.</p>')+'<details><summary>Additional nutrients</summary><div>'+NUT.slice(5).map(([k,label,unit])=>'<div class="b-row"><span>'+B.escape(label)+'</span><strong>'+fmt(n[k])+(num(n[k])?' '+unit+(a.coverage[k]!==rows.length?'*':''):'')+'</strong></div>').join('')+'</div></details>'}
+// Goal comparisons use only known nutrient amounts, never impute unknown values.
+function nutrientLine(B,a,k,label,unit,t){
+ let g=t?.nutrients?.[k],value=a.count===0?0:a.known[k],partial=a.count>0&&a.coverage[k]!==a.count;
+ let shown=fmt(value)+(num(value)?' '+unit:'')+(num(value)&&partial?'*':'');
+ let hasTarget=num(g)&&g>0, balance=hasTarget&&num(value)&&!partial?g-value:null;
+ let detail=hasTarget?' / '+fmt(g)+' '+unit:'';
+ if(balance!==null)detail+=' · '+fmt(Math.abs(balance))+' '+unit+(balance<0?' above target':' remaining');
+ if(hasTarget&&partial)detail+=' · incomplete data';
+ let progress=hasTarget&&num(value)?'<progress aria-label="'+B.escape(label)+' logged progress" max="'+g+'" value="'+Math.min(g,value)+'" style="width:100%;height:8px;accent-color:var(--bd)"></progress>':'';
+ return '<div style="padding:5px 0"><div class="b-row" style="padding:3px 0;border:0"><strong>'+B.escape(label)+'</strong><span>'+shown+'</span></div>'+(detail?'<small>'+B.escape(detail.replace(/^ \/ /,'Target '))+'</small>':'')+progress+'</div>';
+}
+function group(B,rows,t){let a=totals(rows),n=a.known;return nutrientLine(B,a,...NUT[0],t)+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px">'+NUT.slice(1,5).map(v=>nutrientLine(B,a,...v,t)).join('')+'</div>'+(!rows.length?'<p class="b-muted">No food logged yet.</p>':NUT.some(([k])=>a.coverage[k]!==rows.length)?'<p class="b-muted">* Known amounts only. Remaining amounts are hidden where nutrient data is incomplete.</p>':'')+'<div class="b-actions">'+btn(B,'Edit targets','target-form')+'</div><details><summary>Additional nutrients</summary><div>'+NUT.slice(5).map(v=>nutrientLine(B,a,...v,t)).join('')+'</div></details>'}
 function tabs(B){return '<div class="b-grid">'+[['diary','Diary'],['foods','Foods'],['recipes','Saved meals'],['insights','Trends & targets']].map(([id,label])=>B.button(label,'tab',attr(B,'id',id)+' aria-pressed="'+((B.state.tab||'diary')===id)+'"')).join('')+'</div>'}
 function dayNav(B){let d=day(B);return '<div class="b-row">'+btn(B,'‹','prev')+'<strong>'+B.escape(new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}))+'</strong>'+B.button('›','next',d>=B.today()?'disabled':'')+'</div><div class="b-actions">'+btn(B,'Today','today')+input(B,'Choose date','bn-day','date',d,'max="'+B.today()+'"')+btn(B,'Go','go-day')+'</div>'}
+function mealSummary(rows){let a=totals(rows),n=a.known;if(!rows.length)return 'No food logged';return [['kcal','kcal'],['protein','g P'],['carbs','g C'],['fat','g F']].map(([k,u])=>num(n[k])?fmt(n[k])+' '+u+(a.coverage[k]!==rows.length?'*':''):'— '+u).join(' · ')}
+function recentEntries(B,m){let seen=new Set();return list(B,'intake').filter(r=>r.date<=day(B)).slice().reverse().sort((a,b)=>b.date.localeCompare(a.date)).sort((a,b)=>Number(b.meal===m)-Number(a.meal===m)).filter(r=>{let key=r.foodRef||r.recipeRef||r.title.toLowerCase();if(seen.has(key))return false;seen.add(key);return true}).slice(0,18)}
+function recentList(B){let m=meal(B),items=recentEntries(B,m);return B.card('Repeat a recent entry','<p class="b-muted">Choose a previous food or meal to reuse its recorded nutrition and portion in '+B.escape(m.toLowerCase())+' on '+B.escape(day(B))+'. Review before saving.</p>'+btn(B,'‹ Back','diary-back')+(items.length?items.map(r=>'<div class="b-row"><div><strong>'+B.escape(r.title)+'</strong><div class="b-muted">'+B.escape(r.date)+' · '+B.escape(r.meal)+' · '+fmt(r.quantity)+' '+B.escape(r.unit)+' · '+B.escape(nutritext(r.nutrients))+'</div></div>'+btn(B,'Repeat','repeat-intake',r.id)+'</div>').join(''):'<p>No previous entries yet.</p>'))}
 function diary(B){let d=day(B),entries=list(B,'intake').filter(r=>r.date===d),waters=list(B,'water').filter(r=>r.date===d),water=waters.reduce((n,r)=>n+r.ml,0),t=target(B);
- let w='<strong>'+fmt(water)+' ml'+(num(t.water)&&t.water>0?' / '+fmt(t.water)+' ml':'')+'</strong>'+(num(t.water)&&t.water>0?'<progress aria-label="Water target progress" max="'+t.water+'" value="'+Math.min(t.water,water)+'" style="width:100%"></progress>':'')+'<div class="b-actions">'+btn(B,'+ 250 ml','water-quick','250')+btn(B,'+ 500 ml','water-quick','500')+btn(B,'Other amount','water-form')+'</div>'+waters.map(r=>'<div class="b-row"><span>'+fmt(r.ml)+' ml</span><div class="b-actions">'+btn(B,'Edit','edit-water',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join('');
- let groups=MEALS.map(m=>{let a=entries.filter(r=>r.meal===m);return B.card(m,(a.length?a.map(r=>'<div class="b-card"><strong>'+B.escape(r.title)+'</strong><p class="b-muted">'+fmt(r.quantity)+' '+B.escape(r.unit)+' · '+B.escape(nutritext(r.nutrients))+'</p>'+(r.notes?'<p>'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+btn(B,'Edit','edit-intake',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join(''):'<p class="b-muted">Nothing logged.</p>')+'<div class="b-actions">'+btn(B,'+ Add food','choose-for-meal',m)+btn(B,'+ Quick entry','quick-for-meal',m)+btn(B,'+ Saved meal','recipes-for-meal',m)+'</div>')}).join('');
- return B.card('Day',dayNav(B))+B.card('Nutrition totals',group(B,entries,t))+B.card('Water',w)+groups
+ let w='<strong>'+fmt(water)+' ml'+(num(t.water)&&t.water>0?' / '+fmt(t.water)+' ml · '+fmt(Math.abs(t.water-water))+' ml'+(water>t.water?' above target':' remaining'):'')+'</strong>'+(num(t.water)&&t.water>0?'<progress aria-label="Water target progress" max="'+t.water+'" value="'+Math.min(t.water,water)+'" style="width:100%"></progress>':'')+'<div class="b-actions">'+btn(B,'+ 250 ml','water-quick','250')+btn(B,'+ 500 ml','water-quick','500')+btn(B,'Other amount','water-form')+'</div>'+(waters.length?'<details><summary>Water log ('+waters.length+')</summary>'+waters.map(r=>'<div class="b-row"><span>'+fmt(r.ml)+' ml</span><div class="b-actions">'+btn(B,'Edit','edit-water',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join('')+'</details>':'');
+ let groups=MEALS.map(m=>{let a=entries.filter(r=>r.meal===m);return B.card(m,'<p class="b-muted">'+B.escape(mealSummary(a))+'</p>'+
+ (a.length?a.map(r=>'<div class="b-row"><div><strong>'+B.escape(r.title)+'</strong><div class="b-muted">'+fmt(r.quantity)+' '+B.escape(r.unit)+' · '+B.escape(nutritext(r.nutrients))+'</div>'+(r.notes?'<div class="b-muted">'+B.escape(r.notes)+'</div>':'')+'</div><div class="b-actions">'+btn(B,'Edit','edit-intake',r.id)+btn(B,'Delete','delete',r.id)+'</div></div>').join(''):'')+
+ '<div class="b-actions">'+btn(B,'+ Add food','choose-for-meal',m)+btn(B,'Quick entry','quick-for-meal',m)+btn(B,'Saved meal','recipes-for-meal',m)+(recentEntries(B,m).length?btn(B,'Repeat recent','recent-for-meal',m):'')+'</div>')}).join('');
+ return B.card('Day',dayNav(B))+B.card('Daily nutrition',group(B,entries,t))+groups+B.card('Water',w)
 }
 function favorites(B){return new Set(list(B,'favourite').map(r=>r.foodId))}
 function foodList(B){let q=clean(B.state.query).toLowerCase(),favs=favorites(B),a=foods(B).filter(f=>(!B.state.onlyFavourites||favs.has(f.id))&&(!q||f.title.toLowerCase().includes(q))).sort((a,b)=>Number(favs.has(b.id))-Number(favs.has(a.id))||a.title.localeCompare(b.title));
@@ -101,6 +113,7 @@ function insights(B){let count=B.state.period===30?30:7,all=list(B,'intake'),wat
  return B.card('Trends','<div class="b-actions">'+B.button('7 days','period',attr(B,'id','7')+' aria-pressed="'+(count===7)+'"')+B.button('30 days','period',attr(B,'id','30')+' aria-pressed="'+(count===30)+'"')+'</div><p>'+logged+' of '+count+' days with food entries</p><h3>Average per logged day</h3>'+avg+'<div class="b-row"><span>Water</span><strong>'+fmt(avgWater)+(num(avgWater)?' ml · '+waterDays.length+' day(s)':'')+'</strong></div><p class="b-muted">Only days with known values for every logged item contribute to each nutrient average. Missing days are not zero, and logged intake may not represent a full day.</p><details'+(count===7?' open':'')+'><summary>Daily energy (kcal)</summary>'+chart+'</details>')+B.card('Personal targets','<p class="b-muted">Targets are optional. Use values appropriate for your circumstances.</p>'+NUT.filter(([k])=>num(t.nutrients?.[k])&&t.nutrients[k]>0).map(([k,l,u])=>'<div class="b-row"><span>'+B.escape(l)+'</span><strong>'+fmt(t.nutrients[k])+' '+u+'</strong></div>').join('')+(t.water?'<div class="b-row"><span>Water</span><strong>'+fmt(t.water)+' ml</strong></div>':'')+btn(B,'Edit targets','target-form'))
 }
 function render(B){let s=B.state;
+ if(s.screen==='recent')return recentList(B);
  if(s.screen==='foodForm')return foodForm(B);
  if(s.screen==='intakeForm')return intakeForm(B);
  if(s.screen==='waterForm')return waterForm(B);
@@ -110,7 +123,7 @@ function render(B){let s=B.state;
  if(s.screen==='ingredients')return B.card('Choose ingredient',btn(B,'‹ Back to recipe','ingredients-back'))+foodList(B);
  let tab=s.tab||'diary';return tabs(B)+(tab==='foods'?foodList(B):tab==='recipes'?recipes(B):tab==='insights'?insights(B):diary(B))
 }
-function go(B,tab){B.state.tab=tab;B.state.screen='';B.state.recipePick=false;B.refresh()}
+function go(B,tab){B.state.fromRecent=false;B.state.tab=tab;B.state.screen='';B.state.recipePick=false;B.refresh()}
 function action(B,a,b){let s=B.state,id=b?.dataset?.id;
  switch(a){
  case 'tab':go(B,id);return;
@@ -118,7 +131,10 @@ function action(B,a,b){let s=B.state,id=b?.dataset?.id;
  case 'next':s.day=dayOffset(day(B),1);if(s.day>B.today())s.day=B.today();B.refresh();return;
  case 'today':s.day=B.today();B.refresh();return;
  case 'go-day':{let d=readDate(B,'bn-day');if(!d)return;s.day=d;B.refresh();return}
- case 'choose-for-meal':s.meal=id;go(B,'foods');return;
+ case 'choose-for-meal':s.meal=id;s.query='';s.onlyFavourites=false;go(B,'foods');return;
+ case 'recent-for-meal':s.meal=id;s.screen='recent';s.tab='diary';B.refresh();return;
+ case 'diary-back':go(B,'diary');return;
+ case 'repeat-intake':{let r=find(B,'intake',id);if(!r)return;let d=JSON.parse(JSON.stringify(r));delete d.id;delete d.habitCredit;d.date=day(B);d.meal=meal(B);s.intakeDraft=d;s.screen='intakeForm';s.fromRecent=true;B.refresh();return}
  case 'recipes-for-meal':s.meal=id;go(B,'recipes');return;
  case 'quick-for-meal':s.meal=id;s.intakeDraft={meal:id,date:day(B),unit:'servings'};s.screen='intakeForm';B.refresh();return;
  case 'search':s.query=clean(B.value('bn-search'));B.refresh();return;
@@ -138,7 +154,7 @@ function action(B,a,b){let s=B.state,id=b?.dataset?.id;
   else{title=clean(B.value('bn-name'));unit=B.value('bn-unit');n=readNutrients(B);if(!n)return}
   if(!title||title.length>120||!MEALS.includes(m)){B.notice('Enter a valid food or meal name.');return}
   let r={...d,kind:'intake',title,date,quantity,unit,meal:m,nutrients:n,notes:clean(B.value('bn-notes'))};
-  s.screen='';s.tab='diary';s.day=date;if(!B.save(r)){s.screen='intakeForm'}return}
+  s.screen='';s.tab='diary';s.day=date;if(!B.save(r)){s.screen='intakeForm'}else{s.fromRecent=false}return}
  case 'water-quick':B.save({kind:'water',title:'Water',date:day(B),ml:Number(id)});return;
  case 'water-form':s.waterDraft={date:day(B)};s.screen='waterForm';B.refresh();return;
  case 'edit-water':{let r=find(B,'water',id);if(!r)return;s.waterDraft=r;s.screen='waterForm';B.refresh();return}
@@ -158,7 +174,7 @@ function action(B,a,b){let s=B.state,id=b?.dataset?.id;
  case 'target-form':s.screen='targetForm';B.refresh();return;
  case 'save-targets':{let n=readNutrients(B),raw=clean(B.value('bn-water')),w=Number(raw||0);if(!n||!num(w)||w>100000){if(n)B.notice('Enter a valid water target.');return}s.screen='';s.tab='insights';if(!B.save({...target(B),kind:'target',title:'Daily targets',date:B.today(),nutrients:n,water:w}))s.screen='targetForm';return}
  case 'period':s.period=Number(id)===30?30:7;B.refresh();return;
- case 'back':if(s.screen==='foodForm'&&s.returnScreen==='ingredients'){s.screen='ingredients';B.refresh();return}s.screen='';s.recipePick=false;B.refresh();return;
+ case 'back':if(s.screen==='intakeForm'&&s.fromRecent){s.fromRecent=false;s.screen='recent';B.refresh();return}if(s.screen==='foodForm'&&s.returnScreen==='ingredients'){s.screen='ingredients';B.refresh();return}s.screen='';s.recipePick=false;B.refresh();return;
  case 'delete':{let r=B.records().find(x=>x.id===id);if(r&&['intake','water','food','recipe'].includes(r.kind))B.remove(id);return}
  }
 }

@@ -1466,3 +1466,56 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   #app.fit > .wide-card .wide-ft {height:12px;min-height:12px}
   #app.fit > .becoming-launch {min-height:53px;padding-block:5px;margin:0 auto}
 }
+
+/* Becoming: a compact second dashboard, with its own burgundy palette.
+   All eight destinations and secondary tools remain visible, without shrinking
+   the tap targets or changing the organiser Home or its safe-area layout. */
+.b-page,.b-page[class*="b-tone-"] {
+  --bc:#a65370;--bd:#722d49;--bsoft:#f8eef2;--tone:#a65370;
+  --c:var(--bc);--cd:var(--bd);--soft:var(--bsoft);--sh:rgba(104,43,68,.12);
+}
+.b-page .b-tile{--tone:#a65370;background:linear-gradient(140deg,#fff,#faf2f5);border-color:#e7d1da;border-top-color:var(--bc)}
+.b-page .b-card{border-color:#ead8e0;border-top-color:var(--bc)}
+.b-page .b-intro{background:linear-gradient(135deg,#67263f,#914765);box-shadow:0 5px 16px rgba(103,38,63,.13)}
+.b-page .b-intro p{color:#fae6ed}.b-page .b-eyebrow{color:#f4d7e2}
+.b-page .b-btn{color:var(--bd);background:#fcf5f7;border-color:#e5c9d5;border-left-color:var(--bc)}
+.b-page .b-btn:hover,.b-page .b-btn[aria-pressed="true"]{background:#f1dce5;border-color:var(--bc)}
+.b-page .b-primary,.b-page .b-btn.b-primary{background:linear-gradient(135deg,#a65370,#79354f);color:white;border-color:#803850}
+.b-page .b-track{background:#efdee5}.b-page .b-track i{background:var(--bc)}
+.b-page .b-pill,.b-page .b-status{background:#f6e6ed;color:var(--bd)}
+.b-page .b-card :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){border-color:#e6d3dd;border-left-color:var(--bc)}
+.b-page .b-back{color:var(--bd);border-left-color:var(--bc)}
+.b-dashboard .b-content{gap:9px}
+#app:not(.fit) .b-dashboard .section-header{margin-bottom:8px;row-gap:2px}
+.b-dashboard .b-intro{border-radius:15px;padding:10px 14px}
+.b-dashboard .b-intro h2{font-size:21px;margin:3px 0;line-height:1.15}
+.b-dashboard .b-intro p{font-size:12px}
+.b-dashboard .b-today{padding:9px 11px;border-radius:14px}
+.b-dashboard .b-today-title{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.b-dashboard .b-today-title h2{margin:0;font-size:15px}
+.b-dashboard .b-today-title span{color:#654b5a;font-size:12px}
+.b-dashboard .b-today .b-actions{margin:7px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.b-dashboard .b-today .b-btn{min-height:42px;padding:6px 5px;font-size:12px}
+.b-dashboard .b-section-title{font-size:16px;margin:1px 0 0}
+.b-dashboard .b-growth-grid{gap:8px}
+.b-dashboard .b-tile{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;column-gap:7px;row-gap:3px;min-height:85px;padding:8px 9px;border-radius:13px}
+.b-dashboard .b-tile .b-icon{grid-column:1;grid-row:1/3;height:24px;align-self:start}
+.b-dashboard .b-tile strong{grid-column:2;grid-row:1;font-size:13.5px;line-height:1.18}
+.b-dashboard .b-tile span:not(.b-icon){grid-column:2;grid-row:2;font-size:11px;line-height:1.2}
+.b-dashboard .b-tile small{grid-column:2;grid-row:3;font-size:10.5px;margin:0}
+.b-dashboard-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.b-dashboard-tools .b-btn{min-height:44px;font-size:12px;padding:6px 4px}
+.b-dashboard .b-footer{margin:7px 0 2px;font-size:10px}
+#app:has(>.b-dashboard){padding-top:4px;padding-bottom:5px}
+@media(display-mode:standalone) and (pointer:coarse) and (max-width:600px){
+  :root:has(#app>.b-dashboard){
+    --praxis-safe-top:env(safe-area-inset-top,0px);
+    --praxis-safe-bottom:env(safe-area-inset-bottom,0px);
+    --praxis-top-clearance:calc(var(--praxis-safe-top) + 25px);
+    padding-top:var(--praxis-top-clearance);padding-bottom:var(--praxis-safe-bottom);
+    scroll-padding-top:var(--praxis-top-clearance);
+    background:#eef3f9 linear-gradient(180deg,#c9dfff 0px,#c9dfff calc(var(--praxis-top-clearance) + 36px),#e6f0fe 40%,#eef3f9 100%) no-repeat;
+  }
+  :root:has(#app>.b-dashboard) body{min-height:calc(100dvh - var(--praxis-top-clearance) - var(--praxis-safe-bottom))}
+}
+@media(max-width:360px){.b-dashboard .b-tile{grid-template-columns:20px minmax(0,1fr);column-gap:5px;padding:7px 6px}.b-dashboard .b-tile strong{font-size:12.5px}.b-dashboard .b-tile .b-icon svg{width:20px}.b-dashboard .b-intro h2{font-size:19px}}

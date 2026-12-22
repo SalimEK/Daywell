@@ -1,16 +1,18 @@
 # Becoming — Praxis personal growth
 
-Becoming is a modular second dashboard inside Praxis, accessible through the Becoming footer below Notes on Home (the progress capsule remains a shortcut). The six organiser modules and their layout are unchanged.
+Becoming is a modular second dashboard inside Praxis, accessible through the Becoming footer below Notes on Home (the progress capsule remains a shortcut). The six organiser modules and their layout are unchanged. The burgundy growth dashboard fits all eight destinations with compact shortcuts for Insights, Reflection and Personalise; the Goals & Journeys tile opens the full journey list.
 
 ## Pillars
-- Meditation & Mindfulness: local guided text practices, foreground timer with synthesized optional chimes, manual/completed session journal.
-- Fitness: exercise library, custom plans and templates, strength sets, cardio and mobility, rest records, foreground rest timer, performance history.
-- Nutrition: dated food and water diary, 51 offline USDA reference foods (SR Legacy), local food and recipes, personal targets and observed nutrient trends. Values are estimates, unknown values are not treated as zero.
+- Meditation & Mindfulness: original ten-lesson introduction, rotating daily practices, theory readings, short everyday moments, guided text practices, foreground timer with synthesized optional chimes, manual/completed session journal.
+- Fitness: 76 offline exercises with muscle/equipment filters, seven templates, custom plans with repetitions and rest time, explicit set logging, individual exercise history, training volume and estimated one-rep maximum, strength sets, cardio and mobility, rest records, foreground rest timer, performance history.
+- Nutrition: dated food and water diary, 51 offline USDA reference foods (SR Legacy), per-meal totals and recent-entry reuse, local food and recipes, personal targets, remaining calories/macros where known, hydration progress and observed nutrient trends. Values are estimates, unknown values are not treated as zero.
 - Health & Wellbeing: daily sleep, mood, energy and stress check-in, chosen measurements, history and descriptive comparisons.
 - Self-Development: books, skills, practice sessions, milestones, wisdom notes, Stoic virtue reflections.
 - Relationships & Meaning: meaningful activities, gratitude, purpose and reflection, not scores about other people.
 - Cognitive Fitness: generated reasoning, memory, attention and agility practice, adaptive difficulty, spaced recall, foreground focus/recovery timer, practice results and fatigue/energy tracking. Results are not IQ, diagnosis or proof of general cognitive benefit.
 - Goals & Journeys: one or more targets, 7/30/90-day or custom duration, progress from completed habit days, To-do completions, module records or personal milestones. Week/month/year insights and existing weekly review.
+
+Design references (independent implementation, no copied proprietary content): [Waking Up](https://www.wakingup.com/inside-the-app/begin), [MyFitnessPal](https://support.myfitnesspal.com/hc/en-us/articles/39985611667341-Your-Today-tab), and [JEFIT](https://www.jefit.com/use-case/workout-planner).
 
 ## Architecture and storage
 The independent source modules are in `becoming/`. Run `node scripts/bundle-becoming.cjs` to update the generated block at the start of `app.js`; use `--check` to verify. This keeps the current Pages publishing workflow and offline shell intact without extra remote dependencies.
