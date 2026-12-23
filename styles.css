@@ -1596,3 +1596,20 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .bi-journey-progress>.bi-ring{width:76px}
 .bi-journey-progress p{margin:4px 0}
 @media (min-width:650px){.bi-ring-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* PDF reader stays in the existing Praxis document, including the first-use gate. */
+.praxis-legal.praxis-pdf-reader{display:flex;flex-direction:column;padding:0;width:min(96vw,48rem);max-width:96vw;height:min(90dvh,64rem);max-height:90dvh;overflow:hidden}
+.praxis-pdf-reader:not([open]){display:none}
+.praxis-pdf-reader header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:#f8fbff;border-bottom:1px solid #adc9ee}
+.praxis-pdf-reader header h2{margin:0;font-size:17px}
+.praxis-pdf-reader header button{white-space:nowrap}
+.praxis-pdf-tools{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;padding:8px 10px;align-items:center}
+.praxis-pdf-tools span{text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.praxis-pdf-tools button{font-size:13px;padding:7px 5px;min-height:42px}
+.praxis-pdf-tools button:nth-last-child(2){grid-column:1/2}
+.praxis-pdf-tools button:last-child{grid-column:3/4}
+.praxis-pdf-status{margin:0;padding:0 10px;font-size:12px}
+.praxis-pdf-status:empty{display:none}
+.praxis-pdf-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#e7edf6;padding:8px}
+.praxis-pdf-scroll img{display:block;width:100%;max-width:none;height:auto;background:white;margin:auto}
+.praxis-pdf-scroll img.praxis-pdf-zoomed{width:200%;max-width:none;margin:0}

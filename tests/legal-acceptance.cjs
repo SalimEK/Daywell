@@ -5,6 +5,10 @@ const vm = require('node:vm');
 const { join } = require('node:path');
 const read = f => readFileSync(join(__dirname,'..',f),'utf8');
 const key = 'praxis_legal_acceptance_v1';
+const preview=JSON.parse(read('legal.js').match(/const PraxisLegalPreview=(.+);/)[1]);
+assert.equal(preview.pages.length,17);
+assert.equal(preview.sha256,require('node:crypto').createHash('sha256').update(readFileSync(join(__dirname,'..','assets','Praxis-Legal-Package.pdf'))).digest('hex'));
+assert(preview.pages.every(p=>p.startsWith('data:image/png;base64,iVBOR')));
 class Elem {
   constructor(tag) { this.tag = tag; this.children = []; this.events = {}; this.dataset = {}; }
   append(...values){ this.children.push(...values); }
@@ -25,7 +29,7 @@ function boot(store, { changed=false, blocked=false } = {}) {
   const window={};
   const env={window, document, navigator:{}, Blob: class { constructor(parts) { this.parts=parts; } },
     URL:{ createObjectURL(blob){ downloads.push(JSON.parse(blob.parts[0])); return 'blob:fixture'; }, revokeObjectURL(){} }, URLSearchParams, location:{search:''}, setTimeout() {},
-    localStorage:{ getItem:n=>(operations.push(['read',n]),store.get(n)??null),
+    localStorage:{ get length(){return store.size}, key:n=>[...store.keys()][n]??null, getItem:n=>(operations.push(['read',n]),store.get(n)??null),
       setItem:(n,v)=>{operations.push(['write',n]);if(blocked)throw Error('blocked');store.set(n,v);} }};
   vm.createContext(env);
   vm.runInContext(read('legal-texts.js'),env);
@@ -53,7 +57,9 @@ let run = boot(initial);
 assert.equal(run.window.__praxisWaitingForAcceptance,true);
 assert.equal(run.body.children.length,0);
 assert.equal(run.app.children[0].children.filter(x=>x.tag==='details').length,4);
-assert.ok(run.app.children[0].children.some(x=>x.href==='./assets/Praxis-Legal-Package.pdf'));
+assert.ok(run.app.children[0].children.some(x=>x.tag==='button'&&x.textContent==='Open legal package (PDF)'));
+assert.ok(!run.app.children[0].children.some(x=>x.href==='./assets/Praxis-Legal-Package.pdf'));
+const brandNew=boot(new Map());assert.ok(!brandNew.app.children[0].children.some(x=>x.textContent==='Download existing data recovery copy'));
 assert.ok(run.operations.every(([,k])=>k===key));
 run.accept();
 assert.equal(run.body.children[0].id,'praxis-app-script');
