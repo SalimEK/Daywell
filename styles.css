@@ -1553,3 +1553,16 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .praxis-legal button:disabled{opacity:.55;cursor:default}
 .praxis-legal a{display:inline-block;margin:.5rem 0;color:#214783}
 .praxis-legal section{margin:1rem 0}
+
+/* Release controls are intentionally invisible on Home until a staged update exists. */
+.praxis-build-number{font-size:12px;color:var(--muted,#52627d);margin:2px 0 9px}
+.praxis-update-settings .settings-action{margin-top:5px}
+.praxis-update-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin:0 0 7px;background:#f4f8ff;border:1px solid #aac6e7;border-left:3px solid #537da9;border-radius:14px;box-shadow:0 3px 12px #25375412;min-height:44px}
+.praxis-update-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;color:#294a69}
+.praxis-update-copy strong{font-size:14px;line-height:1.15}
+.praxis-update-copy span{font-size:11.5px;line-height:1.2;color:#526780;overflow-wrap:anywhere}
+.praxis-update-notice button{border:1px solid #789bc2;border-radius:10px;background:#d9e9fc;color:#244a78;font-weight:650;font-size:12.5px;padding:9px 10px;min-height:38px;flex-shrink:0}
+.praxis-update-overlay{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center;background:rgba(236,244,255,.97);color:#294a69}
+.praxis-update-overlay strong{font-size:23px}.praxis-update-overlay p{max-width:350px;font-size:14px}
+
+#app.fit.praxis-update-ready{height:auto;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:visible}

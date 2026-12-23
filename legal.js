@@ -26,7 +26,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   if ('serviceWorker' in navigator) {
-    const register = () => navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(() => {});
+    const register = () => navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg => window.PraxisUpdates?.connect(reg)).catch(() => window.PraxisUpdates?.registrationFailed());
     if (document.readyState === 'complete') register();
     else window.addEventListener('load',register,{once:true});
   }
@@ -132,4 +132,161 @@
   });
   if (isCurrent(read().at(-1))) start();
   else { window.__praxisWaitingForAcceptance = true; display(true); }
+})();
+
+// Release updates. No storage or personal records are read or modified here.
+// Detection stages a complete new worker cache; activation is always user initiated
+// while a Praxis window remains open.
+(() => {
+  'use strict';
+  if(typeof document.querySelector!=='function'||typeof window.addEventListener!=='function')return;
+  const sw = navigator.serviceWorker;
+  const build = document.querySelector('meta[name="praxis-build"]')?.content || '95';
+  let reg = null, watched = null, checking = false, failure = false, readyReload = false;
+  let applying = false, applyTimeout = null, overlay = null, lastCheck = 0;
+  let status = '', hadController = Boolean(sw?.controller), activationToken = 0;
+  const el = (tag, text) => {
+    const node = document.createElement(tag);
+    if(text) node.textContent = text;
+    return node;
+  };
+  const safe = () => typeof praxisUpdateBlockReason === 'function' ? praxisUpdateBlockReason() : 'Wait for Praxis to finish starting.';
+  const ready = () => !!(sw?.controller && reg?.waiting) || readyReload;
+  const label = () => readyReload ? 'Restart to finish update' : 'Update now';
+  function syncPanel(panel) {
+    if(!panel) return;
+    const signature = [build,ready(),readyReload,checking,applying,status,!!reg,!!sw].join('|');
+    if(panel.dataset.updateSignature === signature) return;
+    panel.dataset.updateSignature = signature;
+    const head=el('h3','Application updates'), buildLine=el('p','Build '+build);
+    buildLine.className='praxis-build-number';
+    const check=el('button',checking?'Checking…':'Check for updates');
+    check.type='button';check.className='settings-action';check.disabled=checking||applying||!sw;
+    check.dataset.praxisCheckUpdate='1';
+    const state=el('p',status || (ready()?'A newer version is ready.':'Praxis checks when opened online.'));
+    state.className='hp';state.setAttribute('role','status');
+    panel.replaceChildren(head,buildLine,check,state);
+    if(ready()) {
+      const update=el('button',label());update.type='button';
+      update.className='settings-action settings-action-primary';
+      update.dataset.praxisApplyUpdate='1';update.disabled=applying;
+      panel.insertBefore(update,state);
+    }
+  }
+  function refresh() {
+    syncPanel(document.querySelector('[data-praxis-update-settings]'));
+    let banner = document.querySelector('.praxis-update-notice');
+    const home = document.querySelector('#app.fit');
+    if(!home || !ready() || !window.__praxisStarted){
+      banner?.remove();home?.classList.remove('praxis-update-ready');return;
+    }
+    home.classList.add('praxis-update-ready');
+    if(!banner){
+      banner=el('div');banner.className='praxis-update-notice';banner.setAttribute('role','status');
+      const text=el('div');text.className='praxis-update-copy';
+      text.append(el('strong','Update available'),el('span','Your saved records stay on this device.'));
+      const button=el('button',label());button.type='button';button.dataset.praxisApplyUpdate='1';
+      banner.append(text,button);
+      const hdr=home.querySelector('.hdr');
+      if(hdr)hdr.insertAdjacentElement('afterend',banner);else home.prepend(banner);
+    }
+    const button=banner.querySelector('button');
+    if(button){button.textContent=label();button.disabled=applying}
+    const sub=banner.querySelector('span');
+    if(sub)sub.textContent=status || 'Your saved records stay on this device.';
+  }
+  function observeWorker(worker) {
+    if(!worker || watched===worker)return;
+    watched=worker;
+    const changed = () => {
+      if(worker.state==='installed' && sw?.controller){failure=false;status='A new version is ready.';}
+      if(worker.state==='redundant' && !reg?.waiting && !applying){failure=true;if(checking||status)status='Update could not be prepared. Try again.';}
+      if(worker.state==='installed'||worker.state==='redundant'||worker.state==='activated')checking=false;
+      refresh();
+    };
+    worker.addEventListener('statechange',changed);changed();
+  }
+  function connect(registration) {
+    if(!registration)return;
+    if(reg!==registration){
+      reg=registration;reg.addEventListener('updatefound',()=>{
+        status='Preparing the new version…';checking=true;failure=false;observeWorker(reg.installing);refresh();
+      });
+    }
+    observeWorker(reg.installing);
+    if(reg.waiting&&sw?.controller){status='A new version is ready.';checking=false;}
+    refresh();
+    autoCheck();
+  }
+  async function check(manual=false) {
+    if(checking||applying)return;
+    if(!sw){if(manual){status='This browser does not support offline application updates.';refresh()}return;}
+    if(navigator.onLine===false){if(manual){status='You are offline. Try again when connected.';refresh()}return;}
+    if(ready()){status='A new version is ready.';refresh();return;}
+    if(!manual && Date.now()-lastCheck<5*60*1000)return;
+    lastCheck=Date.now(); checking=true;failure=false;
+    if(manual){status='Checking for updates…';refresh();}
+    try {
+      if(!reg){const found=await sw.getRegistration('./');if(found)connect(found);}
+      if(!reg)throw Error('Application registration not ready');
+      await reg.update();
+      if(reg.installing){observeWorker(reg.installing);status='Preparing the new version…';return;}
+      if(reg.waiting&&sw.controller)status='A new version is ready.';
+      else if(failure)status='Update could not be prepared. Try again.';
+      else if(manual)status=sw.controller?'You have the latest available version.':'Offline files are being prepared. Reopen Praxis when ready.';
+    } catch (_) {if(manual)status='Could not check for updates. Try again when online.';}
+    finally {if(!reg?.installing)checking=false;refresh();}
+  }
+  function autoCheck(){if(document.visibilityState==='visible')void check(false);}
+  function lock() {
+    applying=true;
+    const old=document.getElementById('app');
+    if(old)old.inert=true;
+    overlay=el('div');overlay.className='praxis-update-overlay';
+    overlay.setAttribute('role','status');overlay.setAttribute('aria-live','polite');
+    overlay.append(el('strong','Applying update…'),el('p','Keep Praxis open. Your saved records are untouched.'));
+    document.body.append(overlay);refresh();
+  }
+  function unlock(message) {
+    activationToken++;
+    clearTimeout(applyTimeout);applyTimeout=null;applying=false;
+    overlay?.remove();overlay=null;
+    const old=document.getElementById('app');if(old)old.inert=false;
+    status=message;refresh();
+  }
+  function apply() {
+    if(applying||!ready())return;
+    const blocked=safe();
+    if(blocked){status=blocked;refresh();return;}
+    lock();
+    if(readyReload){window.location.reload();return;}
+    const worker=reg?.waiting;
+    if(!worker){unlock('The update is no longer waiting. Check again.');return;}
+    if(typeof MessageChannel!=='function'){unlock('Close all Praxis windows, then reopen online to apply the update.');return;}
+    const channel=new MessageChannel();
+    const token=++activationToken;
+    channel.port1.onmessage=e=>{
+      if(token!==activationToken || e.data?.type!=='PRAXIS_UPDATE_RESULT')return;
+      if(e.data.result==='other-windows')unlock('Close other Praxis tabs or windows, then tap Update again.');
+      else if(e.data.result!=='activating')unlock('Could not activate the update. Try again or reopen Praxis.');
+    };
+    applyTimeout=setTimeout(()=>unlock('The update may need a restart. Close and reopen Praxis when your work is saved.'),15000);
+    try{worker.postMessage({type:'PRAXIS_APPLY_UPDATE'},[channel.port2]);}
+    catch(_){unlock('Could not activate the update. Try again.');}
+  }
+  sw?.addEventListener('controllerchange',()=>{
+    const before=hadController;
+    hadController=!!sw.controller;
+    if(applying){clearTimeout(applyTimeout);window.location.reload();return;}
+    if(before && hadController){readyReload=true;status='The new release is ready. Restart when your work is saved.';}
+    refresh();
+  });
+  document.addEventListener('visibilitychange',autoCheck);
+  window.addEventListener('focus',autoCheck);
+  window.addEventListener('online',autoCheck);
+  document.addEventListener('click',e=>{
+    if(e.target.closest?.('[data-praxis-check-update]')){e.preventDefault();void check(true);}
+    if(e.target.closest?.('[data-praxis-apply-update]')){e.preventDefault();apply();}
+  });
+  window.PraxisUpdates={connect,refresh,registrationFailed(){refresh()}};
 })();

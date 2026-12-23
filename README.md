@@ -2,7 +2,7 @@
 
 Praxis is a personal local-first life-management PWA. It includes a dated dashboard, Habits, To-do, Events, Medicine, Shopping, Notes and Becoming, with seven growth pillars, reflection, goals and a progress dashboard. See the [source map and feature status](docs/PROJECT-STATUS.md).
 
-Open the [live app](https://salimek.github.io/Praxis/) in Safari and use Share → Add to Home Screen. App updates arrive over HTTPS. Close and reopen the installed app; do not reinstall or clear website data to fix layout issues.
+Open the [live app](https://salimek.github.io/Praxis/) in Safari and use Share → Add to Home Screen. App updates arrive over HTTPS. Build 95 adds an in-app update notice and a Check for updates control in Settings. For the first transition from an older build, close and reopen while online if needed. Never reinstall or clear website data to fix layout issues.
 
 ## Data and backups
 
@@ -19,3 +19,7 @@ The self-hosted Praxis wordmark font is a renamed subset of Lora, bundled under 
 ## Proprietary software and notices
 
 Copyright © 2026 Salim El Khoury. All Rights Reserved for proprietary material, subject to applicable law and third-party rights. This is publicly viewable source, not an open-source grant. GitHub platform permissions and statutory exceptions remain applicable. See the [EULA](legal/EULA.md), [Privacy Policy](legal/PRIVACY.md), [IP and brand usage notice](legal/IP-BRAND.md), [third-party notices](legal/THIRD-PARTY.md), and [legal-review notes](legal/LEGAL-REVIEW.md). The app is personal organisation and wellbeing software, not medical or professional advice.
+
+## In-app updates
+
+Settings displays a discreet build number and Check for updates. Praxis checks on online launch and return to foreground (throttled). A new service worker prepares and verifies its entire offline cache before showing Update available on Home or Settings. Tapping Update activates only when no other Praxis windows are open and no unsaved editor, session, timer, storage warning or demo is active. Only the requesting window reloads. When all app windows close, the standard waiting-worker lifecycle can activate the new release naturally. The app updates only static shell assets, never personal records or calendar export data. When offline, the current installed version continues to work; update checks happen during use, not while the app is closed.

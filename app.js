@@ -2421,7 +2421,7 @@ function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
  if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
    '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div>'+praxisTourSettings()+'</div>';
- return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+praxisTourSettings()+'<div class="wc"><h3>Legal</h3><button type="button" class="settings-action" data-praxis-legal>Legal documents &amp; receipts</button></div>'+
+ return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+praxisTourSettings()+'<div class="wc"><h3>Legal</h3><button type="button" class="settings-action" data-praxis-legal>Legal documents &amp; receipts</button></div><div class="wc praxis-update-settings" data-praxis-update-settings></div>'+
    (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div>'+lookupSettings()+calCleanupSettings()+'</div>')
 }
 function downloadFile(data,name){
@@ -2848,6 +2848,18 @@ function installTimeClearControls(root){
     updateTimeClear(t)
   })
 }
+// A release may reload only a safe screen and never discard an unsaved module draft.
+function praxisUpdateBlockReason(){
+  if(view!=='home'&&view!=='Settings')return 'Return to Home or Settings after saving or cancelling your work.';
+  if(demoMode)return 'Exit demo mode before updating.';
+  if(listEditorOpen||hbad||storageIssue)return 'Finish editing or resolve the storage warning before updating.';
+  if(document.querySelector?.('dialog[open]'))return 'Close the open dialog before updating.';
+  if(bStates.meditation?.timer||bStates.meditation?.logDraft)return 'Finish or cancel your meditation session first.';
+  if(bStates.fitness?.draft)return 'Save or cancel your workout or fitness draft first.';
+  if(bStates.cognition?.focus||bStates.cognition?.train||bStates.cognition?.flash?.mode==='edit')return 'Finish or cancel cognitive practice first.';
+  if(Object.values(bStates).some(s=>s?.draft))return 'Save or cancel your Becoming draft first.';
+  return '';
+}
 function render(){
   undoWideLayout=null;
   if(!privacyHidden&&(view==='Events'||view==='home')&&!listEditorOpen)eventViewStamp=eventClockStamp();
@@ -2855,6 +2867,7 @@ function render(){
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
   installTimeClearControls(a);
+  if(window.PraxisUpdates?.refresh)window.PraxisUpdates.refresh();
   fitWideScreen();
   if(view==='home')refreshHomeOverflow();
   else document.querySelectorAll('.list, .home-tail').forEach(upd);
@@ -5525,6 +5538,7 @@ document.addEventListener('change',function(e){
 function progress(isT){var d=0,t=0;['Habits','To-do','Medicine'].forEach(function(k){if(!(isT||real(k)))return;D[k].forEach(function(x){t++;if(x[1])d++})});return [d,t]}
 if(demoMode)addSampleItems();else render();
 window.__praxisStarted=true;
+if(window.PraxisUpdates?.refresh)window.PraxisUpdates.refresh();
 maybePraxisTour();
 if(typeof window.setTimeout==='function'){
   (function scheduleEventClock(){

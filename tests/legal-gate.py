@@ -5,6 +5,7 @@ import http.server
 import json
 import pathlib
 import threading
+import time
 from playwright.sync_api import sync_playwright
 
 root = pathlib.Path(__file__).resolve().parents[1]
@@ -15,6 +16,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     browser = play.webkit.launch()
     context = browser.new_context(**play.devices['iPhone 15 Pro Max'],accept_downloads=True)
     page = context.new_page()
+    def wait(expr,seconds=20):
+        deadline=time.monotonic()+seconds
+        while time.monotonic()<deadline:
+            if page.evaluate(expr):return
+            page.wait_for_timeout(200)
+        raise AssertionError(expr)
     page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (_) {}")
     app_loads=[]
     page.on('request',lambda request: app_loads.append(request.url) if 'app.js?' in request.url else None)
@@ -25,7 +32,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert button.is_disabled()
     page.locator('#praxis-accept-terms').check()
     button.click()
-    page.wait_for_function('window.__praxisStarted')
+    wait('window.__praxisStarted')
     assert len(app_loads)==1
     live=json.loads(page.evaluate("localStorage.getItem('praxis_legal_acceptance_v1')"))
     assert len(live)==1 and live[0]['accepted']
@@ -37,7 +44,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.get_by_role('button',name='Close',exact=True).click()
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
     page.reload()
-    page.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
+    wait('navigator.serviceWorker.controller && window.__praxisStarted')
     page.evaluate("localStorage.setItem('praxis_legal_acceptance_v1', JSON.stringify([{accepted:true,version:'0.9',fingerprint:'older',acceptedAt:'2026-12-01T00:00:00Z'}]))")
     context.set_offline(True)
     page.reload()
@@ -45,6 +52,6 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     assert page.get_by_role('button',name='Accept and open Praxis').is_disabled()
     page.locator('#praxis-accept-terms').check()
     page.get_by_role('button',name='Accept and open Praxis').click()
-    page.wait_for_function('window.__praxisStarted')
+    wait('window.__praxisStarted')
     browser.close()
 print('PASS: first-use block before app.js, downloaded receipt, and changed-license acceptance offline')

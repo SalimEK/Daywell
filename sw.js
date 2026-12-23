@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 'use strict';
 
-// A complete, coherent release stays active until all old Praxis windows close.
+// A complete, coherent release waits until all old windows close OR a user
+// explicitly requests activation from the only open Praxis window.
 // Match these versioned asset URLs to index.html.
-const RELEASE = '94';
+const RELEASE = '95';
 const scope = new URL(self.registration.scope);
 const asset = path => new URL(path, scope).href;
 // Keep the original cache prefix so this release can retire the previous cache.
@@ -11,9 +12,9 @@ const PREFIX = 'daywell-shell:' + scope.href + ':';
 const CACHE = PREFIX + RELEASE;
 const HOME = asset('./');
 const INDEX = asset('./index.html');
-const CSS = asset('./styles.css?v=85');
-const APP = asset('./app.js?v=72');
-const LEGAL = asset('./legal.js?v=94');
+const CSS = asset('./styles.css?v=86');
+const APP = asset('./app.js?v=73');
+const LEGAL = asset('./legal.js?v=95');
 const TEXTS = asset('./legal-texts.js?v=94');
 const LEGAL_PDF = asset('./assets/Praxis-Legal-Package.pdf');
 const ASSETS = new Set([CSS, APP, LEGAL, TEXTS, LEGAL_PDF, asset('./manifest.webmanifest'), asset('./assets/praxis-wordmark.ttf'),
@@ -26,7 +27,7 @@ self.addEventListener('install', event => {
       await cache.addAll([HOME, INDEX, ...ASSETS].map(url => new Request(url, { cache: 'reload' })));
       for (const url of [HOME, INDEX]) {
         const html = await (await cache.match(url)).text();
-        if (!html.includes('./styles.css?v=85') || !html.includes('./app.js?v=72') || !html.includes('./legal.js?v=94') || !html.includes('./legal-texts.js?v=94')) {
+        if (!html.includes('./styles.css?v=86') || !html.includes('./app.js?v=73') || !html.includes('./legal.js?v=95') || !html.includes('./legal-texts.js?v=94') || !html.includes('name="praxis-build" content="'+RELEASE+'"')) {
           throw new Error('Praxis release has not finished propagating.');
         }
       }
@@ -39,6 +40,33 @@ self.addEventListener('install', event => {
       await caches.delete(CACHE);
       throw error;
     }
+  })());
+});
+
+// The install event fully verifies the new offline shell before this worker waits.
+// Only an explicit request from a Praxis page can promote a waiting worker.
+// Refuse if another Praxis window could have an unfinished editor or timer.
+function praxisWindow(client) {
+  try {
+    const u = new URL(client.url);
+    return u.origin === scope.origin && u.pathname.startsWith(scope.pathname);
+  } catch (_) { return false; }
+}
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'PRAXIS_APPLY_UPDATE') return;
+  event.waitUntil((async () => {
+    const from = event.source;
+    const reply = result => {
+      if (event.ports?.[0]) event.ports[0].postMessage({type:'PRAXIS_UPDATE_RESULT', result});
+      else from?.postMessage({type:'PRAXIS_UPDATE_RESULT', result});
+    };
+    if (!from || from.type !== 'window' || !praxisWindow(from)) {reply('denied'); return;}
+    try {
+      const windows = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      if (windows.some(c => c.id !== from.id && praxisWindow(c))) {reply('other-windows'); return;}
+      reply('activating');
+      await self.skipWaiting();
+    } catch (_) { reply('failed'); }
   })());
 });
 

@@ -6,6 +6,8 @@ const { createHash } = require('node:crypto');
 const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
 const html = read('index.html');
 const worker = read('sw.js');
+const build = html.match(/name="praxis-build" content="(\d+)"/)?.[1];
+assert.ok(build && worker.includes("const RELEASE = '" + build + "'"), 'build identifier matches offline release');
 for (const name of ['app.js', 'styles.css', 'legal.js', 'legal-texts.js']) {
   const tag = html.match(new RegExp('(\\./' + name.replace('.', '\\.') + '\\?v=\\d+)'))?.[1];
   assert.ok(tag, name + ' is versioned in the app shell');
