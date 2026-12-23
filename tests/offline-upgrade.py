@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as play:
         updated, count = re.subn(r"const RELEASE = '[^']+';", f"const RELEASE = 'qa-{label}';", template)
         assert count == 1
         (site / 'sw.js').write_text(updated)
-        (site / 'index.html').write_text((root / 'index.html').read_text().replace('name="praxis-build" content="95"',f'name="praxis-build" content="qa-{label}"').replace(
+        (site / 'index.html').write_text(re.sub(r'name="praxis-build" content="[^"]+"',f'name="praxis-build" content="qa-{label}"',(root / 'index.html').read_text()).replace(
             '</head>', f'<meta name="qa-release" content="{label}"></head>'))
 
     release('a')

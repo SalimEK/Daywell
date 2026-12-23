@@ -2,9 +2,10 @@
 'use strict';
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const worker=fs.readFileSync('sw.js','utf8'),handlers={};
+const release=worker.match(/const RELEASE = '([^']+)'/)[1];
 let skip=0,windows=[],replies=[],deleted=[];
 const self={registration:{scope:'https://example.test/Praxis/'},clients:{matchAll:async()=>windows},skipWaiting:async()=>{skip++},addEventListener:(k,f)=>handlers[k]=f};
-vm.runInNewContext(worker,{self,URL,Set,Promise,Date,Request,Response,caches:{keys:async()=>['daywell-shell:https://example.test/Praxis/:94','daywell-shell:https://example.test/Praxis/:95','praxis-calendar-local-v1','daywell-shell:https://example.test/Pipe-Curator/:1'],delete:async k=>deleted.push(k)}});
+vm.runInNewContext(worker,{self,URL,Set,Promise,Date,Request,Response,caches:{keys:async()=>['daywell-shell:https://example.test/Praxis/:94','daywell-shell:https://example.test/Praxis/:'+release,'praxis-calendar-local-v1','daywell-shell:https://example.test/Pipe-Curator/:1'],delete:async k=>deleted.push(k)}});
 const owner={type:'window',id:'1',url:'https://example.test/Praxis/'},other={type:'window',id:'2',url:'https://example.test/Praxis/index.html'};
 async function send(type,source,clients){
   windows=clients;replies=[];let pending;

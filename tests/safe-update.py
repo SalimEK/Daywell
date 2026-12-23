@@ -8,8 +8,8 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as p:
   shutil.copyfile(root/name,site/name)
  shutil.copytree(root/'assets',site/'assets')
  def release(v):
-  (site/'sw.js').write_text((root/'sw.js').read_text().replace("const RELEASE = '95';",f"const RELEASE = '{v}';"))
-  (site/'index.html').write_text((root/'index.html').read_text().replace('name="praxis-build" content="95"',f'name="praxis-build" content="{v}"'))
+  (site/'sw.js').write_text(re.sub(r"const RELEASE = '[^']+';",f"const RELEASE = '{v}';",(root/'sw.js').read_text()))
+  (site/'index.html').write_text(re.sub(r'name="praxis-build" content="[^"]+"',f'name="praxis-build" content="{v}"',(root/'index.html').read_text()))
  release(95)
  handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=site)
  server=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler)

@@ -44,3 +44,16 @@ run("bAction('reflection',{dataset:{}})");assert.equal(run('bPage'),'reflection'
 run("bAction('journeys',{dataset:{}})");assert.equal(run('bPage'),'journeys');run("bAction('goal-open',{dataset:{j:'x'}})");assert.equal(run('bPage'),'journey');run("bAction('b-back',{dataset:{}})");assert.equal(run('bPage'),'journeys');run("bAction('b-back',{dataset:{}})");assert.equal(run('bPage'),'insights');
 run("bAction('goal-open',{dataset:{j:'x'}})");assert.equal(run('bPage'),'journey');run("bAction('b-back',{dataset:{}})");assert.equal(run('bPage'),'insights');
 console.log('PASS: periods, blank data, partial nutrient coverage, volume, weighted accuracy, catalog exclusion, escaping, journey goals, navigation');
+assert.equal(run("biGoalSummary([{p:{value:20},o:{target:10}},{p:{value:0},o:{target:100}},{p:{value:0,disconnected:true},o:{target:10}}]).ratio"),.5);
+assert.equal(run("biGoalSummary([{p:{value:0,disconnected:true},o:{target:10}}]).ratio"),null);
+assert.equal(run("biPercent(.99999)"),'99.9%');
+assert.equal(run("biPercent(null)"),'—');
+assert.equal(run("biPercent(1)"),'100%');
+run('bInsightPeriod=7');
+let overview=run('bInsights()');
+assert(overview.includes('Average active target completion · 50%'));
+assert.equal((overview.match(/class="bi-ring-tile"/g)||[]).length,9);
+assert(overview.includes('Goal progress · 0 / 1 reached'));
+assert(overview.includes('days logged'));
+assert(overview.includes('id="bi-detail-meditation"'));
+console.log('PASS: nine section rings, equally weighted capped goal completion, disconnected targets excluded, empty goals N/A');
