@@ -1,6 +1,6 @@
 /* Becoming · Meditation & Mindfulness
  * Original offline practices, foreground timer, and a locally stored session journal.
- * No audio files, network requests, or background notification permissions.
+ * Original spoken guidance embedded in the offline release; foreground only.
  */
 (function(){
   'use strict';
@@ -87,7 +87,7 @@
   function initial(B){
     const s=B.state;
     if(!screens.includes(s.screen))s.screen='practice';
-    if(!s.config)s.config={practice:'quiet',minutes:10,bell:true,interval:0,notes:''};
+    if(!s.config)s.config={practice:'quiet',minutes:10,bell:true,voice:true,interval:0,notes:''};
     return s;
   }
   function rows(B){return B.records().filter(x=>x&&typeof x==='object'&&Number(x.minutes)>0).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.loggedAt||'').localeCompare(String(a.loggedAt||'')))}
@@ -109,7 +109,7 @@
     const max=Math.max(1,...byDay.map(d=>d.minutes));
     return B.card('Your practice',
       '<div class="b-grid"><div><strong>'+fmtMinutes(s.minutes)+'</strong><p class="b-muted">Last 7 days · '+s.sessions+' sessions · '+s.days+' active days</p></div><div><strong>'+fmtMinutes(m.minutes)+'</strong><p class="b-muted">Last 30 days · '+m.sessions+' sessions · '+m.days+' active days</p></div></div>'+
-      '<div aria-label="Minutes practised each of the past seven days" style="display:grid;gap:7px;margin-top:12px">'+byDay.map(d=>'<div style="display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px"><span>'+B.escape(d.label)+'</span><div style="height:9px;border-radius:8px;background:#edf1f5;overflow:hidden"><div style="width:'+Math.min(100,d.minutes/max*100)+'%;height:100%;background:#994664;border-radius:8px"></div></div><span style="text-align:right">'+B.escape(fmtMinutes(d.minutes))+'</span></div>').join('')+'</div>')
+      '<div aria-label="Minutes practised each of the past seven days" style="display:grid;gap:7px;margin-top:12px">'+byDay.map(d=>'<div style="display:grid;grid-template-columns:34px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:13px"><span>'+B.escape(d.label)+'</span><div style="height:9px;border-radius:8px;background:#edf1f5;overflow:hidden"><div style="width:'+Math.min(100,d.minutes/max*100)+'%;height:100%;background:var(--bc);border-radius:8px"></div></div><span style="text-align:right">'+B.escape(fmtMinutes(d.minutes))+'</span></div>').join('')+'</div>')
   }
   function practiceOptions(B,selected){
     return practices.map(p=>'<option value="'+p.id+'"'+(p.id===selected?' selected':'')+'>'+B.escape(p.title)+' · '+B.escape(p.group)+'</option>').join('')
@@ -117,7 +117,42 @@
   function tabs(B,s){
     return '<div class="b-actions" role="group" aria-label="Meditation pages">'+[['practice','Today'],['course','Foundations'],['explore','Practices'],['theory','Understand'],['moments','Everyday life'],['history','History'],['log','Log a session']].map(([v,label])=>B.button(label,'med-tab-'+v,' aria-pressed="'+(s.screen===v)+'"')).join('')+'</div>'
   }
-  let ticker=null,audioContext=null,activeTimer=null;
+  let ticker=null,audioContext=null,activeTimer=null,voiceSource=null,voiceGeneration=0,wakeLock=null;
+  // Pre-recorded voice cues are generated from the original practice scripts and
+  // embedded by the release bundler. Audio never leaves the device.
+  function voicePlan(t){
+    const p=getPractice(t.practice),pack=typeof PRAXIS_MEDITATION_VOICE==='object'?PRAXIS_MEDITATION_VOICE[p.id]:null;
+    if(!pack?.length)return [];
+    const total=t.duration*60,start=t.bell?2:0;
+    const selected=pack.slice();
+    while(selected.length>2&&selected.reduce((sum,c)=>sum+c.duration+3,0)>total-start-3)selected.splice(selected.length-2,1);
+    const cues=[],last=selected.length-1;
+    selected.forEach((c,i)=>{
+      const previous=cues[i-1], earliest=previous?previous.at+previous.duration+Math.min(8,Math.max(2,(total-selected.reduce((sum,x)=>sum+x.duration,0))/(selected.length+1))):start;
+      let at=i===0?start:i===1&&last>1?earliest:i===last?Math.max(earliest,total-c.duration-3):Math.max(earliest,(total-c.duration-3)*(i-1)/(last-1));
+      if(at+c.duration<=total-1)cues.push({...c,at});
+    });
+    return cues;
+  }
+  function stopVoice(){voiceGeneration++;if(voiceSource){try{voiceSource.stop()}catch(_){}voiceSource=null}}
+  function requestWake(){try{if(navigator.wakeLock?.request&&!wakeLock)navigator.wakeLock.request('screen').then(lock=>{if(activeTimer?.t.running){wakeLock=lock;lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null})}else lock.release().catch(()=>{})}).catch(()=>{})}catch(_){}}
+  function releaseWake(){if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}}
+  function speakCue(t,e){
+    if(!t.voice||!t.running||!audioContext||audioContext.state!=='running')return;
+    const idx=t.plan.findIndex(c=>e>=c.at&&e<c.at+c.duration);
+    if(idx<0||t.playedCue===idx)return;
+    t.playedCue=idx;const cue=t.plan[idx];stopVoice();const generation=voiceGeneration;
+    try{
+      const bytes=Uint8Array.from(atob(cue.audio),c=>c.charCodeAt(0));
+      audioContext.decodeAudioData(bytes.buffer).then(buffer=>{
+        if(generation!==voiceGeneration||!t.running||document.visibilityState==='hidden')return;
+        const offset=Math.max(0,elapsed(t)-cue.at);
+        if(offset>=buffer.duration)return;
+        const source=audioContext.createBufferSource();source.buffer=buffer;source.connect(audioContext.destination);voiceSource=source;source.start(0,offset);
+        source.onended=()=>{if(voiceSource===source)voiceSource=null};
+      }).catch(()=>{});
+    }catch(_){}
+  }
   function stopTicker(){if(ticker!==null){clearInterval(ticker);ticker=null}activeTimer=null}
   function enableSound(){
     try{
@@ -147,12 +182,14 @@
     const p=getPractice(t.practice),e=elapsed(t);
     if(p.id==='breath'){
       const phase=e%8,part=phase<4?'Breathe in':'Breathe out';
-      return {text:part,sub:'Follow the pace only as comfortably as you can.',scale:phase<4?.7+phase*.075:1-(phase-4)*.075}
+      const intro=t.plan?.[0];
+      return {text:intro&&e<intro.at+intro.duration?intro.text:part,sub:'Follow the pace only as comfortably as you can.',scale:phase<4?.7+phase*.075:1-(phase-4)*.075}
     }
+    const cue=t.plan?.slice().reverse().find(c=>e>=c.at)||t.plan?.[0];
     const n=Math.min(p.prompts.length-1,Math.floor(e/(t.duration*60)*p.prompts.length));
-    return {text:p.prompts[n],sub:p.group,scale:null}
+    return {text:cue?.text||p.prompts[n],sub:p.group,scale:null}
   }
-  function pause(t){t.elapsed=elapsed(t);t.running=false;stopTicker()}
+  function pause(t){t.elapsed=elapsed(t);t.running=false;stopVoice();releaseWake();stopTicker()}
   function updateDisplay(B,t){
     const timer=document.querySelector('[data-bmed-timer]');
     if(!timer||document.visibilityState==='hidden'){
@@ -160,6 +197,7 @@
       return
     }
     const e=elapsed(t),left=Math.max(0,t.duration*60-e);
+    speakCue(t,e);
     const time=timer.querySelector('[data-bmed-time]'),status=timer.querySelector('[data-bmed-status]'),prompt=timer.querySelector('[data-bmed-guide]'),progress=timer.querySelector('[data-bmed-progress]'),orb=timer.querySelector('[data-bmed-orb]');
     if(time)time.textContent=timeText(left);
     if(progress)progress.style.width=(e/(t.duration*60)*100)+'%';
@@ -174,7 +212,7 @@
     if(status)status.textContent=t.running?'In progress':t.complete?'Session complete':'Paused';
   }
   function startTicker(B,t){
-    stopTicker();activeTimer={B,t};ticker=setInterval(()=>updateDisplay(B,t),150)
+    stopTicker();activeTimer={B,t};requestWake();ticker=setInterval(()=>updateDisplay(B,t),100)
   }
   // A visibility event usually arrives before Safari suspends timers. Pause here,
   // rather than counting locked/background time when the Web App wakes again.
@@ -186,7 +224,7 @@
   });
   function capture(B){
     const s=initial(B),duration=Number(B.value('bmed-minutes')),interval=Number(B.value('bmed-interval'));
-    return {practice:B.value('bmed-practice')||s.config.practice,minutes:duration,bell:B.value('bmed-bell')!=='off',interval:interval,notes:B.value('bmed-pre-note')||''}
+    return {practice:B.value('bmed-practice')||s.config.practice,minutes:duration,bell:B.value('bmed-bell')!=='off',voice:B.value('bmed-voice')!=='off',interval:interval,notes:B.value('bmed-pre-note')||''}
   }
   function timerConfig(B,s){
     const c=s.config,p=getPractice(c.practice);
@@ -195,11 +233,12 @@
       '<p class="b-muted">'+B.escape(p.summary)+'</p>'+
       '<label>Quick durations</label><div class="b-actions" role="group" aria-label="Duration presets">'+[3,5,10,15,20,30].map(n=>B.button(n+' min','med-preset-'+n,' aria-pressed="'+(Number(c.minutes)===n)+'"')).join('')+'</div>'+
       B.field('Duration (minutes)','bmed-minutes','number',Number.isFinite(c.minutes)?c.minutes:10,'min="1" max="180" step="1" inputmode="numeric" required')+
+      '<label for="bmed-voice">Spoken guidance</label><select id="bmed-voice"><option value="on"'+(c.voice!==false?' selected':'')+'>On</option><option value="off"'+(c.voice===false?' selected':'')+'>Off (text only)</option></select>'+
       '<label for="bmed-bell">Bell sounds</label><select id="bmed-bell"><option value="on"'+(c.bell?' selected':'')+'>On</option><option value="off"'+(!c.bell?' selected':'')+'>Off</option></select>'+
       B.field('Interval bell (minutes, 0 = none)','bmed-interval','number',Number.isFinite(c.interval)?c.interval:0,'min="0" max="60" step="1" inputmode="numeric"')+
       '<label for="bmed-pre-note">Intention or notes</label><textarea id="bmed-pre-note" rows="2" maxlength="1200" placeholder="What would you like to practise?">'+B.escape(c.notes||'')+'</textarea>'+
       '<div class="b-actions">'+B.button('Start session','med-start',' class="b-primary"')+'</div>'+
-      '<p class="b-muted">Keep Praxis open while using the timer. Bells and breathing cues work in the foreground only.</p>')
+      '<p class="b-muted">Keep Praxis open while using the timer. Spoken guidance, bells and breathing cues work in the foreground only.</p>')
   }
   function timerCard(B,s){
     const t=s.timer,e=elapsed(t),p=getPractice(t.practice),g=guide(t);
@@ -207,9 +246,9 @@
     return B.card(p.title,
       '<div data-bmed-timer style="text-align:center">'+
         '<p data-bmed-status class="b-muted">'+(t.running?'In progress':t.complete?'Session complete':'Paused')+'</p>'+
-        '<div data-bmed-time role="timer" style="font-size:clamp(42px,13vw,70px);line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums;color:#78334e">'+timeText(left)+'</div>'+
-        '<div style="height:7px;border-radius:7px;background:#f1e5eb;overflow:hidden;margin:16px 0"><div data-bmed-progress style="height:100%;width:'+e/(t.duration*60)*100+'%;background:#a14e70"></div></div>'+
-        (p.id==='breath'&&!t.complete?'<div aria-hidden="true" data-bmed-orb style="height:66px;width:66px;border-radius:50%;margin:16px auto;background:#d9a9ba;transition:transform .2s linear;transform:scale('+g.scale+')"></div>':'')+
+        '<div data-bmed-time role="timer" style="font-size:clamp(42px,13vw,70px);line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums;color:var(--bd)">'+timeText(left)+'</div>'+
+        '<div style="height:7px;border-radius:7px;background:var(--bsoft);overflow:hidden;margin:16px 0"><div data-bmed-progress style="height:100%;width:'+e/(t.duration*60)*100+'%;background:var(--bc)"></div></div>'+
+        (p.id==='breath'&&!t.complete?'<div aria-hidden="true" data-bmed-orb style="height:66px;width:66px;border-radius:50%;margin:16px auto;background:var(--bline);transition:transform .2s linear;transform:scale('+g.scale+')"></div>':'')+
         '<p data-bmed-guide style="font-weight:550;font-size:clamp(16px,4vw,20px);line-height:1.45">'+B.escape(t.complete?'Take a moment before returning to your day.':g.text)+'</p>'+
         '<p class="b-muted">'+B.escape(g.sub)+'</p>'+
       '</div>'+
@@ -221,8 +260,8 @@
   }
   function library(B){
     return B.card('Practices for mind and character',
-      '<p class="b-muted">Choose a practice. Each uses gentle text prompts during your timer; no streaming audio or internet needed.</p>'+
-      practices.filter(p=>!course.includes(p)&&!moments.includes(p)).map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #eadde4"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+B.escape(p.group)+' · '+p.minutes+' min</p><p style="font-size:14px">'+B.escape(p.summary)+'</p>'+B.button('Use practice','med-use-'+p.id)+'</div></div>').join(''))
+      '<p class="b-muted">Choose a practice. Each includes spoken and written guidance during your timer. No streaming audio or internet needed after the app update.</p>'+
+      practices.filter(p=>!course.includes(p)&&!moments.includes(p)).map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid var(--bline)"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+B.escape(p.group)+' · '+p.minutes+' min</p><p style="font-size:14px">'+B.escape(p.summary)+'</p>'+B.button('Use practice','med-use-'+p.id)+'</div></div>').join(''))
   }
   function logScreen(B,s){
     const old=s.logDraft||{};
@@ -240,7 +279,7 @@
     const limit=s.historyLimit||20;
     return chart(B)+B.card('Session history',
       '<p class="b-muted">'+list.length+' '+(list.length===1?'session':'sessions')+' · All dates</p>'+
-      list.slice(0,limit).map(r=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #eadde4"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>'+B.escape(r.title||'Meditation')+'</strong><p class="b-muted">'+B.escape(r.date)+' · '+B.escape(fmtMinutes(Number(r.minutes)))+' · '+B.escape(r.kind||'Meditation')+'</p>'+(r.notes?'<p style="white-space:pre-wrap">'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+B.button('Edit','med-edit',' data-record="'+B.escape(r.id)+'"')+B.button('Delete','med-delete',' data-record="'+B.escape(r.id)+'"')+'</div></div></div>').join('')+
+      list.slice(0,limit).map(r=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid var(--bline)"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>'+B.escape(r.title||'Meditation')+'</strong><p class="b-muted">'+B.escape(r.date)+' · '+B.escape(fmtMinutes(Number(r.minutes)))+' · '+B.escape(r.kind||'Meditation')+'</p>'+(r.notes?'<p style="white-space:pre-wrap">'+B.escape(r.notes)+'</p>':'')+'<div class="b-actions">'+B.button('Edit','med-edit',' data-record="'+B.escape(r.id)+'"')+B.button('Delete','med-delete',' data-record="'+B.escape(r.id)+'"')+'</div></div></div>').join('')+
       (list.length>limit?B.button('Show more sessions','med-more'):''))
   }
   function completedCourse(B){return new Set(rows(B).filter(r=>course.some(p=>p.id===r.practice)).map(r=>r.practice))}
@@ -250,11 +289,11 @@
     const p=practical[ordinal%practical.length];
     const done=completedCourse(B),next=course.find(x=>!done.has(x.id));
     return B.card('Today’s practice','<p class="b-muted">'+B.escape(day)+'</p><strong>'+B.escape(p.title)+' · '+p.minutes+' min</strong><p>'+B.escape(p.summary)+'</p><div class="b-actions">'+B.button('Start daily practice','med-use-'+p.id,' class="b-primary"')+'</div>')+
-      B.card('Foundations','<p>'+done.size+' of '+course.length+' practices logged</p><div style="height:7px;border-radius:7px;background:#efe4e8;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+100*done.size/course.length+'%;background:#9b4565"></div></div>'+(next?'<p class="b-muted">Next: '+B.escape(next.title)+'</p>':'<p class="b-muted">All foundations explored. Revisit any lesson at your own pace.</p>')+B.button(next?'Continue foundations':'Revisit foundations',next?'med-lesson-'+next.id:'med-tab-course'));
+      B.card('Foundations','<p>'+done.size+' of '+course.length+' practices logged</p><div style="height:7px;border-radius:7px;background:var(--bsoft);overflow:hidden;margin:8px 0"><div style="height:100%;width:'+100*done.size/course.length+'%;background:var(--bc)"></div></div>'+(next?'<p class="b-muted">Next: '+B.escape(next.title)+'</p>':'<p class="b-muted">All foundations explored. Revisit any lesson at your own pace.</p>')+B.button(next?'Continue foundations':'Revisit foundations',next?'med-lesson-'+next.id:'med-tab-course'));
   }
   function curriculum(B){
     const done=completedCourse(B);
-    return B.card('Foundations of mindful attention','<p>Ten original lessons with guided practice. Follow the sequence or revisit any lesson. A lesson is marked practised only after you save its session.</p><p class="b-muted">'+done.size+' / '+course.length+' practised</p>'+course.map((p,i)=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+String(i+1)+'. '+B.escape(p.title)+'</strong><p class="b-muted">'+p.minutes+' min · '+(done.has(p.id)?'Practised':'Not yet practised')+'</p><p>'+B.escape(p.summary)+'</p>'+B.button(done.has(p.id)?'Revisit lesson':'Open lesson','med-lesson-'+p.id)+'</div></div>').join(''));
+    return B.card('Foundations of mindful attention','<p>Ten original lessons with guided practice. Follow the sequence or revisit any lesson. A lesson is marked practised only after you save its session.</p><p class="b-muted">'+done.size+' / '+course.length+' practised</p>'+course.map((p,i)=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid var(--bline)"><div style="flex:1;min-width:0"><strong>'+String(i+1)+'. '+B.escape(p.title)+'</strong><p class="b-muted">'+p.minutes+' min · '+(done.has(p.id)?'Practised':'Not yet practised')+'</p><p>'+B.escape(p.summary)+'</p>'+B.button(done.has(p.id)?'Revisit lesson':'Open lesson','med-lesson-'+p.id)+'</div></div>').join(''));
   }
   function lessons(B,s){
     const p=course.find(x=>x.id===s.lesson),t=theory.find(x=>x.id===s.lesson);
@@ -263,10 +302,10 @@
     return curriculum(B);
   }
   function theoryPage(B){
-    return B.card('Understanding meditation','<p>Explore the ideas behind attention, awareness and character. Each short reading includes a question and a related practice.</p>'+theory.map(t=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+B.escape(t.title)+'</strong><p class="b-muted">Reading · reflection · practice</p>'+B.button('Read & reflect','med-lesson-'+t.id)+'</div></div>').join(''));
+    return B.card('Understanding meditation','<p>Explore the ideas behind attention, awareness and character. Each short reading includes a question and a related practice.</p>'+theory.map(t=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid var(--bline)"><div style="flex:1;min-width:0"><strong>'+B.escape(t.title)+'</strong><p class="b-muted">Reading · reflection · practice</p>'+B.button('Read & reflect','med-lesson-'+t.id)+'</div></div>').join(''));
   }
   function momentsPage(B){
-    return B.card('Everyday mindfulness','<p>Short original practices for ordinary moments. Choose one when you have a minute or two; there is no obligation to log it.</p>'+moments.map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid #e8dce2"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+p.minutes+' min</p><p>'+B.escape(p.summary)+'</p>'+B.button('Practise now','med-use-'+p.id)+'</div></div>').join(''));
+    return B.card('Everyday mindfulness','<p>Short original practices for ordinary moments. Choose one when you have a minute or two; there is no obligation to log it.</p>'+moments.map(p=>'<div class="b-row" style="padding:12px 0;border-bottom:1px solid var(--bline)"><div style="flex:1;min-width:0"><strong>'+B.escape(p.title)+'</strong><p class="b-muted">'+p.minutes+' min</p><p>'+B.escape(p.summary)+'</p>'+B.button('Practise now','med-use-'+p.id)+'</div></div>').join(''));
   }
   function render(B){
     const s=initial(B);
@@ -279,7 +318,7 @@
     if(s.screen==='moments')return nav+momentsPage(B);
     if(s.screen==='lesson')return nav+lessons(B,s);
     if(s.screen==='explore')return nav+library(B);
-    return nav+(s.timer?timerCard(B,s):dailyCard(B)+timerConfig(B,s));
+    return s.timer?timerCard(B,s):nav+dailyCard(B)+timerConfig(B,s);
   }
   function action(B,a,button){
     const s=initial(B);
@@ -308,13 +347,14 @@
         B.notice('Choose a duration from 1–180 minutes and an interval from 0–60 minutes.');return
       }
       s.config=c;
-      s.timer={practice:c.practice,duration:c.minutes,elapsed:0,startedAt:Date.now(),running:true,bell:c.bell,interval:c.interval,nextBell:c.interval*60,date:B.today(),notes:c.notes};
-      if(c.bell){const t=s.timer;enableSound().then(()=>{if(t.running&&document.visibilityState!=='hidden')ring()})}
-      B.refresh();return
+      s.timer={practice:c.practice,duration:c.minutes,elapsed:0,startedAt:Date.now(),running:true,bell:c.bell,voice:c.voice,interval:c.interval,nextBell:c.interval*60,date:B.today(),notes:c.notes};
+      const t=s.timer;t.plan=voicePlan(t);t.playedCue=-1;
+      if(c.bell||c.voice)enableSound().then(()=>{if(t.running&&document.visibilityState!=='hidden'&&c.bell)ring()});
+      B.refresh();window.scrollTo(0,0);return
     }
     if(a==='med-pause'&&s.timer){pause(s.timer);B.refresh();return}
     if(a==='med-resume'&&s.timer&&!s.timer.complete){
-      const t=s.timer;if(t.bell)enableSound();t.startedAt=Date.now();t.running=true;B.refresh();return
+      const t=s.timer;if(t.bell||t.voice)enableSound();t.playedCue=-1;t.startedAt=Date.now();t.running=true;B.refresh();return
     }
     if(a==='med-cancel'&&s.timer){
       if(!confirm('Discard this session without logging it?'))return;
@@ -369,7 +409,7 @@
     return true
   }
   BECOMING_MODULES.meditation={title:'Meditation & Mindfulness',icon:'◉',description:'Practise calm, awareness and reflective attention.',render,action,validateRecord,
-    summary(B){const s=period(B,7);return fmtMinutes(s.minutes)+' · '+s.sessions+' '+(s.sessions===1?'session':'sessions')+' this week'},
+    voicePlan,summary(B){const s=period(B,7);return fmtMinutes(s.minutes)+' · '+s.sessions+' '+(s.sessions===1?'session':'sessions')+' this week'},
     // Core can call this when switching pages to immediately stop the sound/timer.
     leave(B){const t=B.state.timer;if(t?.running)pause(t)}
   };

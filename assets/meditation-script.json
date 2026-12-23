@@ -1,0 +1,214 @@
+[
+  {
+    "id": "quiet",
+    "cues": [
+      "Sit quietly and return attention to the present. Sit comfortably. Let your gaze rest or close your eyes.",
+      "Notice what is here without needing to change it.",
+      "When attention wanders, gently return to your breath.",
+      "Rest for a moment before opening your eyes."
+    ]
+  },
+  {
+    "id": "breath",
+    "cues": [
+      "Follow a gentle inhale and exhale rhythm. No breath hold. Breathe gently, without forcing the pace. Return to ordinary breathing if uncomfortable.",
+      "Breathe in gently, and let the breath flow out naturally.",
+      "Continue at your own comfortable pace.",
+      "Let your breathing return to its natural rhythm."
+    ]
+  },
+  {
+    "id": "control",
+    "cues": [
+      "Make room for what you cannot change; choose an action you can take. Bring one concern to mind, without rushing to solve it.",
+      "What parts of this concern are outside your control?",
+      "Which choices, judgements and actions are yours to make?",
+      "Choose one small action that reflects wisdom and courage."
+    ]
+  },
+  {
+    "id": "morning",
+    "cues": [
+      "Set an intention grounded in character rather than outcomes. Notice the new day before becoming busy with it.",
+      "What challenges or distractions might arise today?",
+      "How could you respond with wisdom, courage, justice or moderation?",
+      "Choose one intention you can practise regardless of outcomes."
+    ]
+  },
+  {
+    "id": "evening",
+    "cues": [
+      "Review the day with honesty and kindness, not harsh judgement. Allow the day to settle and notice your breathing.",
+      "Recall one moment when you acted in line with your values.",
+      "Recall a difficult moment. What could you learn from it?",
+      "Choose a small improvement for tomorrow, and let today rest."
+    ]
+  },
+  {
+    "id": "awareness",
+    "cues": [
+      "Observe sensations, thoughts and emotions without clinging to them. Settle into a comfortable posture. Notice each breath.",
+      "Notice sensations as they appear, change and pass.",
+      "If a thought arises, acknowledge it gently without following it.",
+      "Return to the present moment with patience."
+    ]
+  },
+  {
+    "id": "kindness",
+    "cues": [
+      "Cultivate goodwill towards yourself and others. Begin with a gentle breath and a wish for your own wellbeing.",
+      "Bring someone you care about to mind. Wish them peace and ease.",
+      "Extend that wish to someone neutral, or to a wider circle of people.",
+      "Return to yourself and carry this intention into your day."
+    ]
+  },
+  {
+    "id": "body",
+    "cues": [
+      "Move your attention slowly through your body and notice sensations. Notice your feet, legs and the support beneath you.",
+      "Bring attention to your torso, shoulders and hands.",
+      "Notice your face, jaw and head. Allow tension to be present without forcing it away.",
+      "Sense your body as a whole and gently return to your surroundings."
+    ]
+  },
+  {
+    "id": "foundation-1",
+    "cues": [
+      "Notice where attention is now, rather than trying to make the mind blank. Find a comfortable position. Let breathing happen naturally.",
+      "Notice one place where the breath is easiest to feel.",
+      "When you realise attention has moved, acknowledge that moment of recognition.",
+      "Return gently, without counting mistakes."
+    ]
+  },
+  {
+    "id": "foundation-2",
+    "cues": [
+      "Explore sight, sound and bodily contact directly. Notice the support of the chair or floor.",
+      "Listen to the sounds that are already here.",
+      "Notice the difference between a sound and your interpretation of it.",
+      "Let attention take in the whole immediate environment."
+    ]
+  },
+  {
+    "id": "foundation-3",
+    "cues": [
+      "Notice distraction and return without self-criticism. Choose the breath or a nearby sound.",
+      "Notice when an image, memory or plan takes over.",
+      "Silently acknowledge thinking, without evaluating it.",
+      "Begin again as many times as needed."
+    ]
+  },
+  {
+    "id": "foundation-4",
+    "cues": [
+      "Observe thoughts without pursuing every story. Rest your attention on bodily sensation.",
+      "When a thought arrives, notice its words or imagery.",
+      "See whether it changes when you do not follow it.",
+      "Return to a simple sensation of the present."
+    ]
+  },
+  {
+    "id": "foundation-5",
+    "cues": [
+      "Make space for pleasant and unpleasant feelings. Notice the emotional tone of this moment.",
+      "Locate any accompanying bodily sensation, if comfortable.",
+      "Allow it to be present without requiring it to change.",
+      "If this feels too intense, open your eyes and attend to your surroundings."
+    ]
+  },
+  {
+    "id": "foundation-6",
+    "cues": [
+      "Let the field of experience be wider than one object. Begin with a few ordinary breaths.",
+      "Allow sounds and sensations into attention together.",
+      "Notice thoughts appearing within this broader field.",
+      "Rest without needing to select or hold one experience."
+    ]
+  },
+  {
+    "id": "foundation-7",
+    "cues": [
+      "Explore the changing quality of ordinary experiences. Select a mild ordinary sensation.",
+      "Notice how its location or intensity changes.",
+      "Observe a sound appearing and fading.",
+      "Return to the whole changing field of experience."
+    ]
+  },
+  {
+    "id": "foundation-8",
+    "cues": [
+      "Practise responding calmly to what is here. Notice one pleasant sensation and one neutral sensation.",
+      "Notice the impulse to keep one and ignore the other.",
+      "Let both be present as comfortably as possible.",
+      "Ask what a measured response would look like today."
+    ]
+  },
+  {
+    "id": "foundation-9",
+    "cues": [
+      "Bring deliberate kindness into attention. Think of someone who has shown you kindness.",
+      "Wish them ease and safety in your own words.",
+      "Extend that wish to yourself and someone unfamiliar.",
+      "Choose a small kind action to carry into your day."
+    ]
+  },
+  {
+    "id": "foundation-10",
+    "cues": [
+      "Connect the quiet session to ordinary activity. Notice the breath, sounds and bodily sensations together.",
+      "Imagine a familiar situation where you become distracted.",
+      "Rehearse pausing before your usual response.",
+      "Choose one ordinary activity as a cue to practise today."
+    ]
+  },
+  {
+    "id": "moment-transition",
+    "cues": [
+      "Take a short reset before starting something new. Put down the previous task for a moment.",
+      "Feel one ordinary breath.",
+      "Choose what deserves your attention next."
+    ]
+  },
+  {
+    "id": "moment-listening",
+    "cues": [
+      "Prepare to listen without planning your reply. Notice your tendency to prepare a response.",
+      "Let the other person finish in your imagination.",
+      "Intend to listen and understand before answering."
+    ]
+  },
+  {
+    "id": "moment-waiting",
+    "cues": [
+      "Turn an ordinary pause into practice. Notice your urge to fill the pause.",
+      "Feel your feet or the support beneath you.",
+      "Let the pause be enough until it is time to move."
+    ]
+  },
+  {
+    "id": "moment-walking",
+    "cues": [
+      "Attend to ordinary movement and your surroundings. Walk somewhere safe with your eyes open.",
+      "Notice contact with the ground and the rhythm of steps.",
+      "Notice surroundings without losing awareness of safety.",
+      "When distracted, return to the experience of walking."
+    ]
+  },
+  {
+    "id": "moment-response",
+    "cues": [
+      "Create room between an urge and your next action. Notice the urge to react.",
+      "Take a comfortable breath without holding it.",
+      "Ask which action would reflect your values.",
+      "Respond only when you are ready."
+    ]
+  },
+  {
+    "id": "moment-appreciation",
+    "cues": [
+      "Give a small ordinary pleasure your full attention. Notice one thing you appreciate right now.",
+      "Attend to its details instead of describing it in your head.",
+      "Allow appreciation without trying to prolong the moment."
+    ]
+  }
+]

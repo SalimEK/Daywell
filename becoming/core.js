@@ -2,7 +2,7 @@
    Loaded before app.js; all persisted records live in the existing Praxis store. */
 var BECOMING_MODULES=Object.create(null);
 var B_KEYS=['meditation','fitness','nutrition','wellbeing','development','relationships','cognition'];
-var bPage='dashboard',bStates=Object.create(null),bMessage='',bJourneyId='',bInsightPeriod=7;
+var bPage='dashboard',bStates=Object.create(null),bMessage='',bJourneyId='',bInsightPeriod=7,bInsightReturn=false;
 function bEmpty(){return {version:1,disabled:[],records:{},journeys:[],habitLinks:{},credits:{},suppressed:{}}}
 function bData(){return HS.becoming||bEmpty()}
 function bCopy(){return JSON.parse(JSON.stringify(bData()))}
@@ -19,7 +19,7 @@ function bNotice(text){bMessage=String(text);var el=document.querySelector('.b-s
 function bRefresh(){render()}
 function bLeave(){if(bPage==='reflection'&&typeof leaveReview==='function'&&!leaveReview())return false;var m=BECOMING_MODULES[bPage];if(m?.leave)m.leave(bAPI(bPage));return true}
 function bGo(page){if(!bLeave())return;bPage=page;bMessage='';renderAtTop()}
-function bReset(){updateLiveDate();bPage='dashboard';bMessage='';bJourneyId=''}
+function bReset(){updateLiveDate();bPage='dashboard';bMessage='';bJourneyId='';bInsightReturn=false}
 function bWrite(data,log){var next=Object.assign({},HS,{becoming:data});if(log)next.log=log;if(!writeState(next,false)){bNotice(storageIssue||'Could not save.');return false}return true}
 function bEligible(h,day){if(!h||h.status!=='active'||day>bNow()||!validDay(day)||!['daily','weekly','weekdays'].includes(h.type)||h.slots?.length>1)return false;return due(h,pd(day))}
 function bReconcileCredit(data,logs,k,old,record){
@@ -112,7 +112,7 @@ function bDashboard(){
   var tiles=B_KEYS.filter(k=>!cfg.disabled.includes(k)&&BECOMING_MODULES[k]).map(k=>{var m=BECOMING_MODULES[k],n=bSessions(k).filter(x=>x.date>=bRange(7)&&x.date<=bNow()).length;return '<button type="button" class="b-tile b-tone-'+k+'" data-baction="open-'+k+'"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(m.title)+'</strong><span>'+brief[k]+'</span><small>'+n+' '+(n===1?'activity':'activities')+' · 7 days</small></button>'}).join('')+'<button type="button" class="b-tile b-tone-goals" data-baction="journeys"><span class="b-icon">'+bIcon('goals')+'</span><strong>Goals & Journeys</strong><span>Direction & progress</span><small>'+active.length+' active</small></button>';
   return prompts+'<section class="b-card b-today"><div class="b-today-title"><h2>Today</h2><span>'+todayCount+' '+(todayCount===1?'activity':'activities')+' logged</span></div><div class="b-actions">'+(!cfg.disabled.includes('wellbeing')?bButton(check?'Review daily check-in':'Daily check-in','open-wellbeing'):'')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div></section>'+
     '<h2 class="b-section-title">My Growth</h2><div class="b-grid b-growth-grid">'+tiles+'</div>'+
-    '<nav class="b-dashboard-tools" aria-label="Becoming tools">'+bButton('Insights','insights')+bButton('Reflection','reflection')+bButton('Personalise','personalise')+'</nav>';
+    '<nav class="b-dashboard-tools" aria-label="Becoming tools">'+bButton('Dashboard','insights')+bButton('Reflection','reflection')+bButton('Personalise','personalise')+'</nav>';
 }
 function bJourneyForm(j){
   var duration=j?Math.round((pd(j.end)-pd(j.start))/86400000)+1:30;
@@ -150,21 +150,119 @@ function bPersonalise(){
   return bCard('Your growth pillars','<p class="b-muted">Choose the areas that matter to you. Hiding a pillar never deletes its history.</p>'+B_KEYS.map(k=>'<div class="b-row"><strong>'+esc(bModuleName(k))+'</strong>'+bButton(data.disabled.includes(k)?'Show':'Hide','pillar-toggle','data-k="'+k+'" aria-pressed="'+!data.disabled.includes(k)+'"')+'</div>').join(''))+
     bCard('Connect sessions to Habits','<p class="b-muted">Choose a single-time active daily, weekday or weekly habit. A new qualifying session will check it off on that day, once only. Your manual check-offs and skips take priority.</p>'+B_KEYS.filter(k=>!['nutrition','wellbeing','relationships'].includes(k)).map(k=>'<label for="b-link-'+k+'">'+esc(bModuleName(k))+'</label><select id="b-link-'+k+'" data-bhabit="'+k+'">'+bOpt('','No linked habit',data.habitLinks[k]||'')+HS.habits.filter(h=>['daily','weekdays','weekly'].includes(h.type)&&h.status==='active'&&h.slots.length<=1).map(h=>bOpt(h.id,h.name,data.habitLinks[k]||'')).join('')+(data.habitLinks[k]&&!HS.habits.some(h=>h.id===data.habitLinks[k]&&h.status==='active'&&h.slots.length<=1)?bOpt(data.habitLinks[k],'Previously linked habit (unavailable)',data.habitLinks[k]):'')+'</select>').join(''));
 }
+// All dashboard values are descriptive summaries of actual local logs.
+// Catalog definitions, plans, saved targets and favourites are not log entries.
+function biNumber(value){return typeof value==='number'&&Number.isFinite(value)}
+function biSum(rows,get){var values=rows.map(get).filter(biNumber);return values.length?values.reduce((a,b)=>a+b,0):null}
+function biMean(rows,get){var values=rows.map(get).filter(biNumber);return values.length?values.reduce((a,b)=>a+b,0)/values.length:null}
+function biFmt(n,unit='',digits=1){return biNumber(n)?Number(n.toFixed(digits)).toLocaleString('en-GB')+unit:'—'}
+function biTime(rows){return biSum(rows,r=>r.minutes)}
+function biDays(rows){return new Set(rows.map(r=>r.date)).size}
+function biSelect(k,r){
+  if(k==='meditation')return bIsActivity(r);
+  if(k==='fitness')return ['session','recovery'].includes(r.kind);
+  if(k==='nutrition')return ['intake','water'].includes(r.kind);
+  if(k==='wellbeing')return r.kind==='checkin';
+  if(k==='development')return ['session','wisdom','reflection'].includes(r.kind);
+  if(k==='relationships')return ['session','gratitude','reflection'].includes(r.kind);
+  if(k==='cognition')return ['session','checkin'].includes(r.kind);
+  return false
+}
+function biMetrics(values){
+  return '<div class="b-grid" style="margin:8px 0 14px">'+values.map(([v,label])=>'<div style="min-width:0;background:var(--bsoft);border:1px solid var(--ln,var(--bc));border-radius:12px;padding:11px 10px;overflow-wrap:anywhere"><strong style="font-size:20px;color:var(--bd);font-variant-numeric:tabular-nums">'+esc(String(v))+'</strong><br><small>'+esc(label)+'</small></div>').join('')+'</div>';
+}
+function biBucketDays(start,period){
+  var stride=Math.ceil(period/12),bins=[];
+  for(var offset=0;offset<period;offset+=stride){
+    var a=dk(addD(pd(start),offset)),b=dk(addD(pd(start),Math.min(period-1,offset+stride-1)));
+    bins.push({start:a,end:b})
+  }
+  return bins
+}
+function biIn(rows,bin){return rows.filter(r=>r.date>=bin.start&&r.date<=bin.end)}
+function biChart(label,rows,bins,aggregate,unit='',digits=1,limit){
+  var points=bins.map(b=>({label:b.start===b.end?b.start.slice(5):b.start.slice(5)+' – '+b.end.slice(5),value:aggregate(biIn(rows,b))}));
+  var present=points.filter(p=>biNumber(p.value));
+  var max=biNumber(limit)?limit:Math.max(1,...present.map(p=>p.value));
+  // All plotted metrics are nonnegative. No observations are dashed, not zero.
+  var title=esc(label);
+  var chart='<h3>'+title+'</h3>';
+  if(!present.length)return chart+'<p class="b-muted">Not enough logged data for this chart.</p>';
+  chart+='<div role="img" aria-label="'+title+': '+esc(points.map(p=>p.label+' '+(biNumber(p.value)?biFmt(p.value,unit,digits):'not recorded')).join('; '))+'" style="display:grid;grid-template-columns:repeat('+points.length+',minmax(0,1fr));gap:5px;align-items:end;min-height:86px;border-bottom:1px solid var(--ln,var(--bc));padding:4px 0 0;margin-top:8px">';
+  chart+=points.map(p=>{var known=biNumber(p.value),height=known?Math.max(2,Math.min(100,100*p.value/max)):0;return '<div aria-hidden="true" title="'+esc(p.label+' · '+(known?biFmt(p.value,unit,digits):'Not recorded'))+'" style="height:86px;display:flex;align-items:end"><div style="width:100%;height:'+(known?height+'%':'3px')+';'+(known?'background:var(--bc);border-radius:5px 5px 0 0;':'border-top:2px dashed var(--ln,var(--bc));')+'"></div></div>'}).join('')+'</div>';
+  chart+='<div class="b-row" style="padding-top:4px"><small>'+esc(points[0].label)+'</small><small>'+esc(points[points.length-1].label)+'</small></div><p class="b-muted" style="margin-top:3px">Chart scale: 0–'+esc(biFmt(max,unit,digits))+' · '+(bins[0].start===bins[0].end?'day':'date group')+'</p>';
+  chart+='<details><summary>Chart values</summary>'+points.map(p=>'<div class="b-row"><span>'+esc(p.label)+'</span><strong>'+esc(biFmt(p.value,unit,digits))+'</strong></div>').join('')+'</details>';
+  return chart
+}
+function biDailyAverage(rows,get,complete){
+  var dates=[...new Set(rows.map(r=>r.date))],days=dates.map(d=>rows.filter(r=>r.date===d));
+  var known=days.map(group=>complete&&group.some(r=>!biNumber(get(r)))?null:biSum(group,get)).filter(biNumber);
+  return {value:known.length?known.reduce((a,b)=>a+b,0)/known.length:null,count:known.length,days:dates.length}
+}
+function biAccuracy(rows){
+  var scored=rows.filter(r=>biNumber(r.score)&&biNumber(r.total)&&r.total>0);
+  return scored.length?100*biSum(scored,r=>r.score)/biSum(scored,r=>r.total):null
+}
+function biFitnessWeight(rows){
+  var sets=rows.flatMap(r=>Array.isArray(r.sets)?r.sets:[]).filter(r=>biNumber(r.weight)&&biNumber(r.reps));
+  return biSum(sets,s=>s.weight*s.reps)
+}
+function biLatest(rows,k){return rows.filter(r=>biNumber(r[k])).slice().sort((a,b)=>b.date.localeCompare(a.date))[0]}
+function biDrill(k){return '<div class="b-actions">'+bButton('Open '+bModuleName(k),'insight-open','data-k="'+esc(k)+'"')+'</div>'}
+function biCard(k,content){return bCard(bModuleName(k),content+biDrill(k))}
 function bInsights(){
-  var start=bRange(bInsightPeriod),end=bNow(),rows=B_KEYS.map(k=>{var arr=bSessions(k).filter(r=>r.date>=start&&r.date<=end);return {k,n:arr.length,minutes:arr.reduce((n,r)=>n+(Number.isFinite(+r.minutes)?Math.max(0,+r.minutes):0),0)}});
-  var max=Math.max(1,...rows.map(r=>r.n));
-  var checks=bRecords('wellbeing').filter(r=>r.kind==='checkin'&&r.date>=start&&r.date<=end);
-  var cognitive=bRecords('cognition').filter(r=>r.kind==='session'&&r.date>=start&&r.date<=end);
-  var pairs=cognitive.flatMap(r=>{var w=checks.find(x=>x.date===r.date);return w?[{r,w}]:[]});
-  return bCard('Your activity over time','<div class="b-actions">'+[7,30,365].map(n=>bButton(n===365?'Year':n+' days','insight-period','data-n="'+n+'" aria-pressed="'+(n===bInsightPeriod)+'"')).join('')+'</div><p class="b-muted">'+start+' – '+end+'</p>'+
-    rows.map(r=>'<div class="b-objective"><div class="b-row"><strong>'+esc(bModuleName(r.k))+'</strong><span>'+r.n+'</span></div><div class="b-track"><i style="width:'+100*r.n/max+'%"></i></div>'+(r.minutes?'<small>'+Math.round(r.minutes)+' min recorded</small>':'')+'</div>').join(''))+
-    bCard('Mental energy and recovery','<p class="b-muted">Days with a cognitive session and a wellbeing check-in are shown together. These are observations, not evidence of cause or a health diagnosis.</p>'+
-      (pairs.length?pairs.slice(-15).reverse().map(({r,w})=>'<div class="b-row"><div><strong>'+esc(r.date)+'</strong><p>'+esc(r.title||r.domain||'Cognitive practice')+'</p></div><div><small>Sleep: '+esc(w.sleep??w.sleepHours??'not logged')+'<br>Energy: '+esc(w.energy??'not logged')+'</small></div></div>').join(''):'<p>Log cognitive practice and wellbeing on the same day to compare.</p>'));
+  var period=[7,30,90,365].includes(bInsightPeriod)?bInsightPeriod:7,start=bRange(period),end=bNow(),bins=biBucketDays(start,period),cfg=bData();
+  var all=Object.fromEntries(B_KEYS.map(k=>[k,bRecords(k)]));
+  var logs=Object.fromEntries(B_KEYS.map(k=>[k,all[k].filter(r=>biSelect(k,r)&&r.date>=start&&r.date<=end)]));
+  var combined=B_KEYS.flatMap(k=>logs[k]),timed=B_KEYS.flatMap(k=>logs[k].filter(r=>k==='meditation'||['session','recovery'].includes(r.kind)));
+  var modules=B_KEYS.map(k=>({k,n:logs[k].length,days:biDays(logs[k])})),max=Math.max(1,...modules.map(m=>m.n));
+  var output='<div class="b-intro"><span class="b-eyebrow">B E C O M I N G</span><h2>Your progress, in perspective.</h2><p>Observe the small actions you have actually recorded.</p></div>';
+  output+=bCard('Progress overview','<div class="b-actions" role="group" aria-label="Dashboard period">'+[7,30,90,365].map(n=>bButton(n===365?'1 year':n+' days','insight-period','data-n="'+n+'" aria-pressed="'+(n===period)+'"')).join('')+'</div><p class="b-muted">'+esc(start)+' – '+esc(end)+' · Includes hidden pillars</p>'+
+    biMetrics([[combined.length,'Log entries'],[biDays(combined)+' / '+period,'Days with entries'],[biFmt(biTime(timed),' min'),'Logged session time'],[modules.filter(m=>m.n).length+' / 7','Pillars with entries']])+
+    '<p class="b-muted">Logged time adds session durations; overlapping sessions may count separately.</p>'+biChart('Log entries over time',combined,bins,r=>r.length,'',0)+
+    '<h3>Entries by pillar</h3><p class="b-muted">Different entry types have different meaning; this is not a comparison of effort or a wellness score.</p>'+
+    modules.map(m=>'<div class="b-objective"><div class="b-row"><strong>'+esc(bModuleName(m.k))+'</strong><span>'+m.n+'</span></div><div class="b-track"><i style="width:'+100*m.n/max+'%"></i></div><small>'+m.days+' recorded days'+(cfg.disabled.includes(m.k)?' · Hidden on Home':'')+'</small></div>').join(''));
+  var med=logs.meditation;
+  output+=biCard('meditation',biMetrics([[med.length,'Sessions'],[biDays(med),'Practice days'],[biFmt(biTime(med),' min'),'Practice time'],[biFmt(biMean(med,r=>r.minutes),' min'),'Average recorded session']])+
+    biChart('Practice minutes',med,bins,biTime,' min')+(med.length?'':'<p class="b-muted">Log your first meditation to start seeing practice trends.</p>'));
+  var fit=logs.fitness,strength=fit.filter(r=>r.activity==='strength'&&r.kind==='session'),cardio=fit.filter(r=>r.activity==='cardio'&&r.kind==='session'),training=fit.filter(r=>r.kind==='session'),recovery=fit.filter(r=>r.kind==='recovery');
+  output+=biCard('fitness',biMetrics([[training.length,'Workouts and activities'],[biFmt(biTime(training),' min'),'Training duration'],[strength.length,'Strength workouts'],[cardio.length,'Cardio sessions'],[biFmt(biFitnessWeight(strength),' kg·reps'),'Logged weight × reps'],[biFmt(biSum(cardio,r=>r.distance),' km'),'Cardio distance']])+
+    '<p class="b-muted">'+recovery.length+' recovery logs · Strength volume includes sets with a recorded weight; it does not estimate bodyweight.</p>'+
+    biChart('Training minutes',training,bins,biTime,' min')+biChart('Strength volume',strength,bins,biFitnessWeight,' kg·reps'));
+  var food=logs.nutrition.filter(r=>r.kind==='intake'),water=logs.nutrition.filter(r=>r.kind==='water'),nutri=['kcal','protein','carbs','fat'].map(k=>biDailyAverage(food,r=>r.nutrients?.[k],true)),hydration=biDailyAverage(water,r=>r.ml,true);
+  output+=biCard('nutrition',biMetrics([[biDays(food)+' / '+period,'Food diary days'],[food.length,'Food entries'],[biFmt(nutri[0].value,' kcal',0),'Avg logged energy/day'],[biFmt(nutri[1].value,' g'),'Avg logged protein/day'],[biFmt(nutri[2].value,' g'),'Avg logged carbs/day'],[biFmt(nutri[3].value,' g'),'Avg logged fat/day'],[biFmt(hydration.value,' ml',0),'Avg logged water/day'],[biDays(water)+' / '+period,'Water diary days']])+
+    '<p class="b-muted">Averages use days with records and a value on every entry for that nutrient (not necessarily a complete food diary). Energy: '+nutri[0].count+' day'+(nutri[0].count===1?'':'s')+' with complete energy fields. Water averages use days you logged water.</p>'+
+    biChart('Average logged energy per recorded day',food,bins,r=>biDailyAverage(r,x=>x.nutrients?.kcal,true).value,' kcal',0)+biChart('Average logged water per recorded day',water,bins,r=>biDailyAverage(r,x=>x.ml,true).value,' ml',0));
+  var well=logs.wellbeing,measures=[['weight','Weight',' kg'],['waist','Waist',' cm'],['hips','Hips',' cm']];
+  output+=biCard('wellbeing',biMetrics([[well.length+' / '+period,'Daily check-ins'],[biFmt(biMean(well,r=>r.sleep),' h'),'Average reported sleep'],[biFmt(biMean(well,r=>r.sleepQuality),'/5'),'Average sleep quality'],[biFmt(biMean(well,r=>r.mood),'/5'),'Average reported mood'],[biFmt(biMean(well,r=>r.energy),'/5'),'Average reported energy'],[biFmt(biMean(well,r=>r.stress),'/5'),'Average reported stress']])+
+    biChart('Average reported sleep',well,bins,r=>biMean(r,x=>x.sleep),' h')+biChart('Average reported energy',well,bins,r=>biMean(r,x=>x.energy),'/5',1,5)+
+    (measures.some(([k])=>biLatest(well,k))?'<h3>Latest measurements in this period</h3>'+measures.map(([k,name,u])=>{var r=biLatest(well,k);return r?'<div class="b-row"><div>'+esc(name)+'<br><small>'+esc(r.date)+'</small></div><strong>'+esc(biFmt(r[k],u))+'</strong></div>':''}).join(''):'')+
+    '<details><summary>More wellbeing charts</summary>'+biChart('Average reported mood',well,bins,r=>biMean(r,x=>x.mood),'/5',1,5)+biChart('Average reported stress',well,bins,r=>biMean(r,x=>x.stress),'/5',1,5)+biChart('Average sleep quality',well,bins,r=>biMean(r,x=>x.sleepQuality),'/5',1,5)+measures.filter(([k])=>biLatest(well,k)).map(([k,name,u])=>biChart('Average '+name.toLowerCase(),well,bins,r=>biMean(r,x=>x[k]),u)).join('')+'</details><p class="b-muted">Self-reported observations only; averages exclude unrecorded values.</p>');
+  var dev=logs.development,learn=dev.filter(r=>r.kind==='session'),reading=learn.filter(r=>r.activity==='Reading'),books=all.development.filter(r=>r.kind==='book'),milestones=all.development.filter(r=>r.kind==='milestone'),skills=all.development.filter(r=>r.kind==='skill');
+  output+=biCard('development',biMetrics([[learn.length,'Learning sessions'],[biFmt(biTime(learn),' min'),'Learning minutes'],[biFmt(biTime(reading),' min'),'Reading time'],[biFmt(biSum(reading,r=>r.pages),' pages',0),'Pages logged'],[dev.filter(r=>r.kind==='wisdom').length,'Wisdom notes'],[dev.filter(r=>r.kind==='reflection').length,'Reflections']])+biChart('Time spent learning',learn,bins,biTime,' min')+
+    '<h3>My library · current status</h3><p class="b-muted">'+books.filter(r=>r.status==='Finished').length+' of '+books.length+' books marked finished · '+skills.length+' skills · '+milestones.filter(r=>r.done).length+' of '+milestones.length+' milestones marked complete.</p>');
+  var rel=logs.relationships,moments=rel.filter(r=>r.kind==='session'),grat=rel.filter(r=>r.kind==='gratitude'),purposes=all.relationships.filter(r=>r.kind==='purpose'&&r.next);
+  output+=biCard('relationships',biMetrics([[moments.length,'Meaningful activities'],[biDays(rel),'Days recorded'],[biFmt(biTime(moments),' min'),'Intentional time logged'],[grat.length,'Gratitude entries'],[rel.filter(r=>r.kind==='reflection').length,'Reflections'],[purposes.filter(r=>r.done).length+' / '+purposes.length,'Purpose actions complete now']])+biChart('Moments and reflections',rel,bins,r=>r.length,'',0)+'<p class="b-muted">These are records of your intentions, not ratings of relationships.</p>');
+  var cog=logs.cognition,practice=cog.filter(r=>r.kind==='session'),ranked=practice.filter(r=>biNumber(r.score)&&biNumber(r.total)&&r.total>0),focus=practice.filter(r=>r.domain==='endurance'),cards=all.cognition.filter(r=>r.kind==='flashcard'),domainNames={reasoning:'Reasoning',memory:'Memory',attention:'Attention',speed:'Mental agility',endurance:'Focus / endurance'};
+  output+=biCard('cognition',biMetrics([[practice.length,'Practice sessions'],[biDays(practice),'Practice days'],[biFmt(biTime(practice),' min'),'Practice time'],[biFmt(biAccuracy(ranked),'%',0),'Recorded answer accuracy'],[biFmt(biTime(focus),' min'),'Focus / endurance time'],[cog.filter(r=>r.kind==='checkin').length,'Recovery check-ins']])+
+    biChart('Practice minutes',practice,bins,biTime,' min')+biChart('Recorded answer accuracy',ranked,bins,biAccuracy,'%',0,100)+
+    '<h3>Practice by domain</h3>'+([...new Set(practice.map(r=>r.domain).filter(Boolean))].map(d=>{var subset=practice.filter(r=>r.domain===d);return '<div class="b-row"><div>'+esc(domainNames[d]||d)+'<br><small>'+subset.length+' session'+(subset.length===1?'':'s')+'</small></div><strong>'+esc(biFmt(biAccuracy(subset),'%',0))+'</strong></div>'}).join('')||'<p class="b-muted">No practice sessions in this period.</p>')+
+    '<p class="b-muted">'+cards.length+' saved recall cards · '+cards.filter(r=>r.nextDate<=end).length+' due now. Accuracy reflects answered practice questions, not cognitive ability or diagnosis; sessions differ in difficulty.</p>');
+  var paired=practice.filter(r=>well.some(w=>w.date===r.date)).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+  if(paired.length)output+=bCard('Mental energy & recovery','<p class="b-muted">Recent cognitive practices and wellbeing check-ins that share a date. These are observations, not evidence of cause.</p>'+paired.map(r=>{var w=well.find(w=>w.date===r.date);return '<div class="b-row"><div><strong>'+esc(r.title||'Cognitive practice')+'</strong><br><small>'+esc(r.date)+'</small></div><div><small>Sleep '+esc(biFmt(w.sleep,' h'))+'<br>Energy '+esc(biFmt(w.energy,'/5'))+'</small></div></div>'}).join(''));
+  var active=cfg.journeys.filter(j=>!j.archived&&j.start<=end&&j.end>=end),upcoming=cfg.journeys.filter(j=>!j.archived&&j.start>end),ended=cfg.journeys.filter(j=>!j.archived&&j.end<end),targets=active.flatMap(j=>(j.objectives||[]).map(o=>({j,o,p:bObjective(j,o)})));
+  output+=bCard('Goals & Journeys · current progress',biMetrics([[active.length,'Active now'],[targets.filter(t=>!t.p.disconnected&&t.p.value>=t.o.target).length+' / '+targets.length,'Active targets reached'],[upcoming.length,'Upcoming journeys'],[ended.length,'Ended journeys']])+
+    '<p class="b-muted">'+cfg.journeys.filter(j=>j.archived).length+' archived · Target windows follow each journey or calendar week, rather than the chart filter.</p>'+
+    (active.length?active.map(j=>'<article class="b-journey"><h3>'+esc(j.title)+'</h3><small>'+esc(j.start)+' – '+esc(j.end)+'</small>'+targets.filter(t=>t.j.id===j.id).map(t=>'<div class="b-objective"><div class="b-row"><strong>'+esc(t.o.title)+'</strong><span>'+esc(t.p.disconnected?'Not linked':t.p.value+' / '+t.o.target)+'</span></div><div class="b-track"><i style="width:'+Math.max(0,Math.min(100,100*t.p.value/t.o.target))+'%"></i></div><small>'+esc(t.o.period==='weekly'?'This week':'Whole journey')+'</small></div>').join('')+bButton('Open journey','goal-open','data-j="'+esc(j.id)+'"')+'</article>').join(''):'<p class="b-muted">No current journeys. Set a target to track what matters to you.</p>')+
+    '<div class="b-actions">'+bButton('Open Goals & Journeys','journeys')+'</div>');
+  var reviews=Object.keys(HS.reviews||{}).filter(d=>d>=start&&d<=end);
+  output+=bCard('Weekly reflection',biMetrics([[reviews.length,'Saved weekly reviews']])+'<p class="b-muted">Reviews are counted by their week start date.</p><div class="b-actions">'+bButton('Open Reflection','reflection')+'</div>');
+  return output
 }
 function becomingScreen(){
   if(privacyHidden)return '<div class="sv becoming">'+sectionHeader('Becoming','Reveal personal details on Home to continue.')+'</div>';
   if(bPage==='reflection')return reviewScreen();
-  var m=BECOMING_MODULES[bPage],title=m?m.title:'Becoming',subtitle=m?m.description:'Your life, intentionally lived.';
+  var m=BECOMING_MODULES[bPage],title=m?m.title:bPage==='insights'?'Progress Dashboard':'Becoming',subtitle=m?m.description:bPage==='insights'?'Your Becoming data at a glance.':'Your life, intentionally lived.';
   var inner=m?m.render(bAPI(bPage)):bPage==='dashboard'?bDashboard():bPage==='personalise'?bPersonalise():bPage==='insights'?bInsights():bJourneyView();
   return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:bPage==='dashboard'?' b-dashboard':'')+'">'+sectionHeader(title,subtitle||'')+
     (bPage==='dashboard'?'':'<button class="bk b-back" type="button" data-baction="b-back">‹ Back</button>')+
@@ -173,12 +271,14 @@ function becomingScreen(){
 function bAction(a,button){
   if(privacyHidden||view!=='Becoming')return;
   var data=bCopy(),j=data.journeys.find(x=>x.id===button.dataset.j),m=BECOMING_MODULES[bPage];
+  if(a==='b-back'&&bInsightReturn&&((bInsightReturn==='module'&&m)||bInsightReturn===bPage||(bInsightReturn==='journey'&&bPage==='journeys'))){bGo('insights');if(bPage==='insights')bInsightReturn=false;return}
   if(a==='b-back'){bGo(['editjourney','objective'].includes(bPage)?'journey':['journey','newjourney'].includes(bPage)?'journeys':'dashboard');return}
   if(m&&m.action){m.action(bAPI(bPage),a,button);return}
+  if(a==='insight-open'&&bPage==='insights'&&BECOMING_MODULES[button.dataset.k]){bInsightReturn='module';bGo(button.dataset.k);return}
   if(a.startsWith('open-')&&BECOMING_MODULES[a.slice(5)]){bGo(a.slice(5));return}
-  if(['dashboard','reflection','personalise','insights','journeys'].includes(a)){bGo(a);return}
+  if(['dashboard','reflection','personalise','insights','journeys'].includes(a)){if(bPage==='insights'&&['reflection','journeys'].includes(a))bInsightReturn=a;else if(a==='dashboard'||a==='insights'||a==='personalise')bInsightReturn=false;bGo(a);return}
   if(a==='pillar-toggle'){var k=button.dataset.k;if(!B_KEYS.includes(k))return;data.disabled=data.disabled.includes(k)?data.disabled.filter(x=>x!==k):data.disabled.concat(k);if(bWrite(data))render();return}
-  if(a==='insight-period'){bInsightPeriod=+button.dataset.n;render();return}
+  if(a==='insight-period'){if([7,30,90,365].includes(+button.dataset.n))bInsightPeriod=+button.dataset.n;render();return}
   if(a==='journey-new'){bJourneyId='';bGo('newjourney');return}
   if(a==='duration'){document.getElementById('b-j-duration').value=button.dataset.n;return}
   if(a==='journey-save'){
@@ -190,7 +290,7 @@ function bAction(a,button){
   }
   if(j){
     bJourneyId=j.id;
-    if(a==='goal-open'){bGo('journey');return}
+    if(a==='goal-open'){if(bPage==='insights')bInsightReturn='journey';bGo('journey');return}
     if(a==='journey-edit'){bGo('editjourney');return}
     if(a==='journey-delete'){if(!confirm('Delete this journey? Your habits and practice history will stay.'))return;data.journeys=data.journeys.filter(x=>x.id!==j.id);if(bWrite(data))bGo('journeys');return}
     if(a==='journey-archive'){j.archived=!j.archived;if(bWrite(data))render();return}
