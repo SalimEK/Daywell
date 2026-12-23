@@ -5,6 +5,7 @@ import os
 import threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -14,7 +15,7 @@ with sync_playwright() as p:
     ctx=b.new_context(**dict(p.devices['iPhone 15 Pro Max'],viewport={'width':320,'height':860}),timezone_id='Asia/Beirut')
     page=ctx.new_page()
     page.clock.install(time='2026-12-21T09:00:00Z')
-    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url)
     page.locator('.hd[data-go="Events"]').click()
     def setday(day):
         page.locator('#dpick').evaluate("(el,d)=>{el.value=d;el.dispatchEvent(new Event('change',{bubbles:true}))}",day)

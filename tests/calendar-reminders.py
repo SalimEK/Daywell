@@ -2,6 +2,7 @@
 import functools,http.server,threading,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 hits=[]
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -16,10 +17,10 @@ with sync_playwright() as p:
         ctx=b.new_context(**dict(p.devices['iPhone 15 Pro Max'],viewport={'width':width,'height':900}),accept_downloads=True)
         q=ctx.new_page();errors=[]
         q.on('pageerror',lambda e:errors.append(str(e)))
-        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url);q.wait_for_function('window.__praxisStarted')
+        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(q, url);q.wait_for_function('window.__praxisStarted')
         q.evaluate('navigator.serviceWorker.ready.then(()=>true)')
         q.reload();q.wait_for_function('navigator.serviceWorker.controller && window.__praxisStarted')
-        observer=ctx.new_page();observer.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");observer.goto(url);observer.wait_for_function('window.__praxisStarted && navigator.serviceWorker.controller')
+        observer=ctx.new_page();observer.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(observer, url);observer.wait_for_function('window.__praxisStarted && navigator.serviceWorker.controller')
         def go(k):q.locator(f'.hd[data-go="{k}"]').click()
         def saved():return observer.evaluate("JSON.parse(localStorage.getItem('daywell_v4'))")
         def localfiles():
@@ -31,7 +32,7 @@ with sync_playwright() as p:
                 time.sleep(.15)
             raise AssertionError(f'Expected {n} local files, got {files}; state={saved()}')
         def return_to(k):
-            q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url);q.wait_for_function('window.__praxisStarted && navigator.serviceWorker.controller');go(k)
+            q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(q, url);q.wait_for_function('window.__praxisStarted && navigator.serviceWorker.controller');go(k)
         def no_overflow():assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
         # Habit: weekly Saturday, exact time, then edit the hour and remove old copy.
         go('Habits');q.locator('[data-a=new]').click();q.locator('#wn').fill('Weekly fixture')

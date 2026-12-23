@@ -2,6 +2,7 @@
 import functools, http.server, os, threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 root = Path(__file__).resolve().parents[1]
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
@@ -34,7 +35,7 @@ with sync_playwright() as p:
     page.add_init_script(script='''(data => {
         if (!localStorage.getItem('daywell_v4')) localStorage.setItem('daywell_v4', JSON.stringify(data));
     })(''' + __import__('json').dumps(data) + ')')
-    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='load')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url, wait_until='load')
     page.get_by_role('heading', name='Praxis').wait_for()
 
     def go(section):

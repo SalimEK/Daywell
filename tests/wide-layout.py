@@ -5,6 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright, expect
+from praxis_test_acceptance import goto_accepted
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--url')
@@ -19,7 +20,7 @@ url=args.url or f'http://127.0.0.1:{server.server_port}/'
 with sync_playwright() as p:
     b=getattr(p,args.engine).launch(executable_path=args.executable_path)
     q=b.new_page(viewport={'width':1240,'height':850},service_workers='block')
-    q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url,wait_until='domcontentloaded')
+    q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(q, url,wait_until='domcontentloaded')
     q.get_by_role('heading',name='Daily overview').wait_for()
     def box(sel): return q.locator(sel).first.bounding_box()
     assert abs(box('.desktop-rail-card')['y']-box('.grid .card')['y'])<1
@@ -102,7 +103,7 @@ with sync_playwright() as p:
     tablet=b.new_page(viewport={'width':1112,'height':834},has_touch=True,service_workers='block')
     tablet.add_init_script("""Object.defineProperty(navigator,'platform',{get:()=> 'MacIntel'});
       Object.defineProperty(navigator,'maxTouchPoints',{get:()=> 5});""")
-    tablet.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");tablet.goto(url,wait_until='domcontentloaded')
+    tablet.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(tablet, url,wait_until='domcontentloaded')
     tablet.get_by_role('heading',name='Praxis').wait_for()
     for w,h in ((1112,834),(834,1112),(417,1112)):
         tablet.set_viewport_size({'width':w,'height':h})

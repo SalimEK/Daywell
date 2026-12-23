@@ -6,6 +6,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 parser=argparse.ArgumentParser()
 parser.add_argument('--url')
@@ -24,7 +25,7 @@ def luminance(rgb):
 with sync_playwright() as p:
     b=p.webkit.launch()
     q=b.new_page(viewport={'width':430,'height':932},service_workers='block')
-    q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url,wait_until='domcontentloaded')
+    q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(q, url,wait_until='domcontentloaded')
     q.get_by_role('heading',name='Praxis',exact=True).wait_for()
     bg=q.evaluate('getComputedStyle(document.body).backgroundImage')
     assert '201, 223, 255' in bg

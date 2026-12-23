@@ -5,6 +5,7 @@ import os
 import threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 root = Path(__file__).resolve().parents[1]
 server = http.server.ThreadingHTTPServer(
@@ -17,7 +18,7 @@ with sync_playwright() as p:
     ctx = browser.new_context(**device, timezone_id='Asia/Beirut')
     page = ctx.new_page()
     page.clock.install(time='2026-12-21T09:00:00Z')
-    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url)
     page.locator('.hd[data-go="Events"]').click()
 
     def open_new():

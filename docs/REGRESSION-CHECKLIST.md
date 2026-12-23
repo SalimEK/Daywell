@@ -50,7 +50,7 @@ python tests/wide-layout.py
 python tests/section-palettes.py
 python tests/section-completion.py
 python tests/medicine-schedule.py
-python tests/browser-smoke.py --url https://salimek.github.io/Daywell/
+python tests/browser-smoke.py --url https://salimek.github.io/Praxis/
 ```
 
 The browser smoke writes only **synthetic data in its new, disposable profiles**. It covers startup, daily navigation, five habit wizard choices, list operations, JSON transfer between two new profiles, and local warm offline boot. The upgrade test additionally checks two local releases and missing-asset behavior. It does not certify physical iPhone behavior, real user records, iCloud sync, or every legacy migration.

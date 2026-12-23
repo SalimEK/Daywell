@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 /* Becoming: module registry and integrated personal-growth dashboard.
    Loaded before app.js; all persisted records live in the existing Praxis store. */
 var BECOMING_MODULES=Object.create(null);

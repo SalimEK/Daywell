@@ -2,6 +2,7 @@
 import functools,http.server,threading,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
@@ -12,7 +13,7 @@ with sync_playwright() as p:
  page=ctx.new_page()
  page.add_init_script("""localStorage.setItem('praxis_tour_seen_v1','1');window.voiceStarts=[];const orig=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.voiceStarts.push({duration:this.buffer?.duration||0,time:Date.now()});return orig.apply(this,args)}""")
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
- page.goto(url)
+ goto_accepted(page, url)
  def wait(expr,seconds=15):
   deadline=time.monotonic()+seconds
   while time.monotonic()<deadline:

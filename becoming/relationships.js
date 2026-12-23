@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 /* Becoming: Relationships & Meaning. Personal intentions and reflections, not a
    dossier on other people. No scoring or external data. All records local. */
 (function(){

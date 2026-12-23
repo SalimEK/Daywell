@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 /* Becoming — cognitive practice, focus and recovery. All exercises run locally. */
 (function(){
 'use strict';

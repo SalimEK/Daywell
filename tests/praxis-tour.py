@@ -2,6 +2,7 @@
 import functools,http.server,threading,json
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -13,7 +14,7 @@ with sync_playwright() as p:
         q=ctx.new_page();errors=[];q.on('pageerror',lambda e:errors.append(str(e)))
         if width==320:
             q.add_init_script("if(!localStorage.getItem('praxis_launch_view'))localStorage.setItem('praxis_launch_view','private')")
-        q.goto(url);q.wait_for_function('window.__praxisStarted')
+        goto_accepted(q, url);q.wait_for_function('window.__praxisStarted')
         dialog=q.get_by_role('dialog');expect(dialog).to_be_visible()
         assert q.locator('#app').evaluate('e=>e.inert && e.getAttribute("aria-hidden")==="true"')
         assert q.evaluate('!localStorage.getItem("praxis_tour_seen_v1")')
@@ -40,7 +41,7 @@ with sync_playwright() as p:
         assert not errors,errors
         ctx.close()
     # Skip on the very first visit is remembered too.
-    ctx=browser.new_context(**p.devices['iPhone 15 Pro Max']);q=ctx.new_page();q.goto(url)
+    ctx=browser.new_context(**p.devices['iPhone 15 Pro Max']);q=ctx.new_page();goto_accepted(q, url)
     q.get_by_role('button',name='Skip tour',exact=True).click();q.reload();expect(q.get_by_role('dialog')).to_have_count(0)
     browser.close()
 server.shutdown();server.server_close()

@@ -6,6 +6,7 @@ import http.server
 import pathlib
 import threading
 from playwright.sync_api import sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--url')
@@ -23,7 +24,7 @@ with sync_playwright() as p:
     browser=p.webkit.launch()
     device={**p.devices['iPhone 15 Pro Max'],'viewport':{'width':430,'height':525}}
     page=browser.new_page(**device,service_workers='block')
-    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='domcontentloaded')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url,wait_until='domcontentloaded')
     page.get_by_role('heading',name='Praxis').wait_for()
     page.evaluate("""() => {
       const date=dk(today);

@@ -2,6 +2,7 @@
 import functools,http.server,threading,json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from praxis_test_acceptance import goto_accepted
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=Path(__file__).resolve().parents[1]))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}/'
@@ -11,7 +12,7 @@ with sync_playwright() as p:
  page=context.new_page()
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('dialog',lambda d:d.accept())
  page.add_init_script("localStorage.setItem('praxis_tour_seen_v1','1')")
- page.goto(url)
+ goto_accepted(page, url)
  def click(action, extra=''):
   print('click',action,extra,flush=True)
   page.locator(f'button[data-baction="{action}"]'+extra).first.evaluate("(el)=>el.click()")

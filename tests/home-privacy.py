@@ -2,6 +2,7 @@
 import functools, http.server, json, os, threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
@@ -19,7 +20,7 @@ with sync_playwright() as p:
         c=b.new_context(**dict(p.devices['iPhone 15 Pro Max'],viewport={'width':width,'height':882},timezone_id='Asia/Beirut'))
         q=c.new_page();q.clock.install(time='2026-12-20T08:30:00Z')
         q.add_init_script("if(!localStorage.getItem('daywell_v4'))localStorage.setItem('daywell_v4',"+json.dumps(json.dumps(data))+")")
-        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url)
+        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(q, url)
         def role(n):return q.get_by_role('button',name=n,exact=True)
         def eye(hidden):return role('Reveal personal details' if hidden else 'Hide personal details')
         def ident(k):return q.locator('[data-go="'+k+'"]')

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 :root{color-scheme:light;--ink:#2b3050;--mut:#5d6384;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
@@ -1537,3 +1538,18 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
   :root:has(#app>.becoming) body{min-height:calc(100dvh - var(--praxis-top-clearance) - var(--praxis-safe-bottom))}
 }
 @media(max-width:360px){.b-dashboard .b-tile{grid-template-columns:20px minmax(0,1fr);column-gap:5px;padding:7px 6px}.b-dashboard .b-tile strong{font-size:12.5px}.b-dashboard .b-tile .b-icon svg{width:20px}.b-dashboard .b-intro h2{font-size:19px}}
+
+/* First-use legal terms and the local receipts panel. */
+.praxis-legal{width:min(100%,48rem);margin:0 auto;padding:clamp(12px,4vw,24px);background:#f8fbff;color:#26395e;border:1px solid #adc9ee;border-radius:16px;overflow-wrap:anywhere}
+.praxis-legal:is(dialog){position:fixed;inset:0;margin:auto;width:min(94vw,48rem);max-height:85dvh;overflow:auto}
+.praxis-legal::backdrop{background:#12233f99}
+.praxis-legal h1,.praxis-legal h2{margin:0 0 .7rem;color:#223d69}
+.praxis-legal details{margin:.55rem 0;padding:.65rem;border:1px solid #c1d4ed;border-radius:8px;background:#fff}
+.praxis-legal summary{cursor:pointer;font-weight:650}
+.praxis-legal pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:50vh;overflow:auto;margin:1rem 0 0}
+.praxis-legal label{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem 0;margin:1rem 0 .5rem}
+.praxis-legal input[type=checkbox]{width:1.25rem;height:1.25rem;flex:none;margin:.15rem 0;accent-color:#274b83}
+.praxis-legal button{min-height:44px;padding:.6rem .95rem;background:#274b83;color:#fff;border:0;border-radius:8px;cursor:pointer}
+.praxis-legal button:disabled{opacity:.55;cursor:default}
+.praxis-legal a{display:inline-block;margin:.5rem 0;color:#214783}
+.praxis-legal section{margin:1rem 0}

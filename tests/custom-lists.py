@@ -2,6 +2,7 @@
 import functools,http.server,threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -12,7 +13,7 @@ with sync_playwright() as p:
         with browser.new_context(**{**p.devices['iPhone 15 Pro Max'],'viewport':{'width':width,'height':870}},timezone_id='Asia/Beirut') as ctx:
             page=ctx.new_page()
             page.add_init_script("try {localStorage.setItem('praxis_tour_seen_v1','1')}catch(e){}")
-            page.goto(url)
+            goto_accepted(page, url)
             page.get_by_role('button',name='Settings',exact=True).click()
             expect(page.locator('.lookup-manager')).to_have_count(0)
             page.get_by_role('button',name='Edit custom lists').click()

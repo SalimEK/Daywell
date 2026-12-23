@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 /* Becoming: Self-Development. All records are stored through the core's local state API.
    No external services, accounts, or copied commercial course content. */
 (function () {

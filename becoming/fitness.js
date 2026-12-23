@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 /* Becoming · Exercise & Fitness. All records belong to the local Becoming store. */
 (function(){
   'use strict';

@@ -9,6 +9,7 @@ import tempfile
 import time
 import threading
 from playwright.sync_api import sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SECTIONS = ['To-do', 'Events', 'Medicine', 'Groceries', 'Notes']
@@ -41,7 +42,7 @@ def section_rows(page):
     return page.locator('.gr')
 
 def open_app(page):
-    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url, wait_until='domcontentloaded')
+    page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url, wait_until='domcontentloaded')
     page.wait_for_function('window.__praxisStarted === true')
     assert page.locator('h1').first.inner_text() == 'Praxis'
 

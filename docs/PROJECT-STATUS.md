@@ -4,7 +4,9 @@
 
 Praxis is a static, local-first PWA. GitHub Pages serves the shell and assets. No Praxis backend, account or cloud sync is defined by this repo. The shell is `index.html`; `styles.css` controls phone layout; `app.js` contains renderers, habit scheduling and activity logic, list CRUD, wizard state, backups and version compatibility; `manifest.webmanifest` controls install metadata; `sw.js` handles offline assets. The primary browser key is `daywell_v4`, scoped to the app's web origin and browser/install storage. Some older builds wrote versioned keys and exported earlier formats. Offline assets can be reset without intentionally changing localStorage, but neither is a backup.
 
-## What exists and what is still missing
+## Original baseline and early planned work (historical)
+
+The table below records the early development baseline, not the current feature inventory. Subsequent releases expanded all six organising sections, added custom lists, calendar handoffs and dose history, structured Notes, and the Becoming modules documented in [Becoming.md](Becoming.md). See the current README, Git history and regression tests for the latest state.
 
 | Area | Existing baseline | Work not yet complete |
 |---|---|---|

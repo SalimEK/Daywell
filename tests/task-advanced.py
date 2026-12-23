@@ -2,6 +2,7 @@
 import functools, http.server, os, threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
@@ -14,7 +15,7 @@ with sync_playwright() as p:
         with browser.new_context(**device,timezone_id='Asia/Beirut') as ctx:
             page=ctx.new_page()
             page.clock.install(time='2026-12-22T12:00:00Z')
-            page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
+            page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url)
             page.locator('.hd[data-go="To-do"]').click()
             page.get_by_role('button',name='+ Add task',exact=True).click()
             page.locator('#gn').fill('Pay electricity')

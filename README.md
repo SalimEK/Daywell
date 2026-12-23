@@ -1,8 +1,8 @@
 # Praxis
 
-Praxis is a personal local-first life-management PWA. It has a dated dashboard, a five-schedule habit wizard and basic To-do, Events, Medicine, Shopping and Notes sections. See the [source map and feature status](docs/PROJECT-STATUS.md).
+Praxis is a personal local-first life-management PWA. It includes a dated dashboard, Habits, To-do, Events, Medicine, Shopping, Notes and Becoming, with seven growth pillars, reflection, goals and a progress dashboard. See the [source map and feature status](docs/PROJECT-STATUS.md).
 
-Open the [live app](https://salimek.github.io/Daywell/) in Safari and use Share → Add to Home Screen. App updates arrive over HTTPS. Close and reopen the installed app; do not reinstall or clear website data to fix layout issues.
+Open the [live app](https://salimek.github.io/Praxis/) in Safari and use Share → Add to Home Screen. App updates arrive over HTTPS. Close and reopen the installed app; do not reinstall or clear website data to fix layout issues.
 
 ## Data and backups
 
@@ -12,6 +12,10 @@ Records stay in browser storage on the origin that serves the app. There is no a
 
 Run `node --check app.js`, `node --check sw.js`, and `for f in tests/*.cjs; do node "$f"; done`. See the [regression checklist](docs/REGRESSION-CHECKLIST.md) for WebKit and native iPhone tests, fixture data, offline upgrades, and live deployment verification. The Pages workflow runs the repeatable Node tests and packages only the static runtime assets.
 
-The Praxis name does not change the existing GitHub Pages address or app identity. The original repository slug, browser storage identifiers and JSON backup marker are retained for compatibility.
+The repository was renamed from Daywell to Praxis on 23 December 2026. The current Pages URL is /Praxis/. The original browser storage identifiers and JSON backup marker are retained for compatibility. Export and verify a personal backup before moving to another installed app or origin.
 
 The self-hosted Praxis wordmark font is a renamed subset of Lora, bundled under the [SIL Open Font License](assets/Lora-OFL.txt).
+
+## Proprietary software and notices
+
+Copyright © 2026 Salim El Khoury. All Rights Reserved for proprietary material, subject to applicable law and third-party rights. This is publicly viewable source, not an open-source grant. GitHub platform permissions and statutory exceptions remain applicable. See the [EULA](legal/EULA.md), [Privacy Policy](legal/PRIVACY.md), [IP and brand usage notice](legal/IP-BRAND.md), [third-party notices](legal/THIRD-PARTY.md), and [legal-review notes](legal/LEGAL-REVIEW.md). The app is personal organisation and wellbeing software, not medical or professional advice.

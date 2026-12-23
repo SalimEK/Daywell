@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 // Regenerate the release's embedded Becoming modules without changing the existing app shell.
 const fs=require('node:fs'), path=require('node:path');
 const root=path.resolve(__dirname,'..'), file=path.join(root,'app.js');

@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 /* Becoming: Nutrition. Offline food reference: USDA ARS FoodData Central, SR Legacy April 2018.
    https://fdc.nal.usda.gov/download-datasets/ – CC0 1.0. Values per 100 g; unreported values omitted.
    Data subset extracted by FDC ID from original food.csv and food_nutrient.csv. */

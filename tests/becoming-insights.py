@@ -2,6 +2,7 @@
 import functools,http.server,threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
 threading.Thread(target=srv.serve_forever,daemon=True).start()
@@ -9,7 +10,7 @@ with sync_playwright() as p:
  b=p.webkit.launch();ctx=b.new_context(**p.devices['iPhone 15 Pro Max']);page=ctx.new_page()
  page.add_init_script("localStorage.setItem('praxis_tour_seen_v1','1')")
  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- page.goto(f'http://127.0.0.1:{srv.server_port}/')
+ goto_accepted(page, f'http://127.0.0.1:{srv.server_port}/')
  page.locator('.becoming-entry').evaluate('(e)=>e.click()')
  page.evaluate("()=>{let d=bCopy();d.records.meditation=[{id:'test-practice',date:bNow(),title:'Quiet meditation',practice:'quiet',kind:'Meditation',minutes:5,notes:'',loggedAt:new Date().toISOString()}];bWrite(d);render()}")
  page.locator('[data-baction="insights"]').evaluate('(e)=>e.click()')

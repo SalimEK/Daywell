@@ -2,6 +2,7 @@
 import functools, http.server, json, os, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
@@ -23,7 +24,7 @@ with sync_playwright() as p:
     q.on('pageerror',lambda e:errors.append(e))
     q.clock.install(time='2026-12-19T12:00:00Z')
     q.add_init_script(script="if(!localStorage.getItem('daywell_v4'))localStorage.setItem('daywell_v4', JSON.stringify("+json.dumps(data)+"))")
-    q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url,wait_until='load')
+    q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(q, url,wait_until='load')
 
     def role(name,page=q):return page.get_by_role('button',name=name,exact=True)
     def go(k,page=q):page.locator(f'[data-go="{k}"]').first.click()
@@ -194,7 +195,7 @@ with sync_playwright() as p:
         assert exported['data']['lists']['Medicine']==read()
         restored=b.new_context(**device).new_page()
         restored.clock.install(time='2026-12-19T12:00:00Z')
-        restored.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");restored.goto(url,wait_until='load')
+        restored.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(restored, url,wait_until='load')
         restored.on('dialog', lambda dialog: dialog.accept())
         go('Settings',restored)
         restored.locator('#restore').set_input_files(path)

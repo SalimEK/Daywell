@@ -2,6 +2,7 @@
 import functools,http.server,os,threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from praxis_test_acceptance import goto_accepted
 host=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=Path(__file__).resolve().parents[1]))
 threading.Thread(target=host.serve_forever,daemon=True).start()
 url=os.getenv('PRAXIS_VERIFY_URL') or f'http://127.0.0.1:{host.server_port}/'
@@ -10,7 +11,7 @@ with sync_playwright() as pw:
     with browser.new_context(**pw.devices['iPhone 15 Pro Max']) as ctx:
         page=ctx.new_page()
         page.add_init_script("try {localStorage.setItem('praxis_tour_seen_v1','1')}catch(e){}")
-        page.goto(url)
+        goto_accepted(page, url)
         page.get_by_role('heading',name='Praxis',exact=True).wait_for()
         page.evaluate("""()=>{HS.lists.Groceries.push({id:'test-keep',name:'Apples',quantity:'2 bags',done:false});if(!hsave())throw Error('fixture save failed');}""")
         raw=page.evaluate("localStorage.getItem('daywell_v4')")

@@ -6,7 +6,7 @@ const { createHash } = require('node:crypto');
 const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
 const html = read('index.html');
 const worker = read('sw.js');
-for (const name of ['app.js', 'styles.css']) {
+for (const name of ['app.js', 'styles.css', 'legal.js', 'legal-texts.js']) {
   const tag = html.match(new RegExp('(\\./' + name.replace('.', '\\.') + '\\?v=\\d+)'))?.[1];
   assert.ok(tag, name + ' is versioned in the app shell');
   assert.ok(worker.includes("'" + tag + "'"), name + ' matches worker asset version');
@@ -40,4 +40,6 @@ for (const url of [mark,touchIcon,...manifest.icons.map(x => x.src)]) {
     assert.equal(bytes.readUInt32BE(20), n);
   }
 }
+assert.ok(worker.includes('./assets/Praxis-Legal-Package.pdf'), 'the legal PDF is cached offline');
+assert.ok(read('.github/workflows/pages.yml').includes('assets/Praxis-Legal-Package.pdf'), 'the legal PDF is published');
 console.log('PASS: versions, scope and startup content policy match the release');

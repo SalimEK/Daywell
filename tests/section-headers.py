@@ -2,6 +2,7 @@
 import functools,http.server,threading,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from praxis_test_acceptance import goto_accepted
 base=Path(__file__).resolve().parents[1]
 httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=base))
 threading.Thread(target=httpd.serve_forever,daemon=True).start()
@@ -10,7 +11,7 @@ with sync_playwright() as p:
  b=p.webkit.launch()
  c=b.new_context(**{**p.devices['iPhone 15 Pro Max'],'viewport':{'width':430,'height':932},'device_scale_factor':2})
  page=c.new_page()
- page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='load')
+ page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url,wait_until='load')
  page.get_by_role('heading',name='Praxis',exact=True).wait_for()
  page.evaluate("()=>{demoMode=true;addSampleItems();demoMode=false;if(!hsave())throw Error(storageIssue);render()}")
  home=lambda:page.get_by_role('button',name='Home',exact=True)

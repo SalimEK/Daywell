@@ -1,3 +1,4 @@
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 /* Becoming · Meditation & Mindfulness
  * Original offline practices, foreground timer, and a locally stored session journal.
  * Original spoken guidance embedded in the offline release; foreground only.

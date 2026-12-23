@@ -5,6 +5,7 @@ import http.server
 import pathlib
 import threading
 from playwright.sync_api import sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 root = pathlib.Path(__file__).resolve().parents[1]
 httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=root))
@@ -15,7 +16,7 @@ with sync_playwright() as p:
     for width in (320, 375, 430):
         context = browser.new_context(**{**p.devices['iPhone 15 Pro Max'], 'viewport': {'width':width,'height':932}})
         page = context.new_page()
-        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url)
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url)
         page.evaluate("""() => {
             ['To-do','Events','Medicine','Groceries','Notes'].forEach((k, j) => {
                 HS.lists[k] = Array.from({length:5}, (_, i) => ({id:'fixture-'+j+'-'+i, name:k+' example '+i, date:'',time:k==='Events'&&i>0?'10:00':'',dose:'QA dose'}))

@@ -2,6 +2,7 @@
 import functools, http.server, json, os, threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from praxis_test_acceptance import goto_accepted
 
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
@@ -27,7 +28,7 @@ with sync_playwright() as p:
         c=b.new_context(**screen); q=c.new_page()
         q.clock.install(time='2026-12-20T08:00:00Z')
         q.add_init_script("if(!localStorage.getItem('daywell_v4'))localStorage.setItem('daywell_v4',"+json.dumps(json.dumps(data))+")")
-        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");q.goto(url,wait_until='load')
+        q.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(q, url,wait_until='load')
         habit_row=q.get_by_role('button',name='Toggle '+multi,exact=True)
         expect(habit_row.locator('em')).to_have_text('Morning +2')
         expect(q.get_by_role('button',name='Toggle Exact habit',exact=True).locator('em')).to_have_text('8:30 AM')

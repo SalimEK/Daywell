@@ -2,6 +2,7 @@
 import functools,http.server,threading,tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
+from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -11,7 +12,7 @@ with sync_playwright() as p:
     for width in (320,430):
         with browser.new_context(**{**p.devices['iPhone 15 Pro Max'],'viewport':{'width':width,'height':900}},accept_downloads=True) as ctx:
             page=ctx.new_page();page.add_init_script("try{localStorage.setItem('praxis_tour_seen_v1','1');Object.defineProperty(navigator,'canShare',{value:()=>false})}catch(e){}")
-            page.goto(url)
+            goto_accepted(page, url)
             page.evaluate("HS.lists.Notes.push({id:'old',name:'Old note',body:'Keep original',done:false});hsave()")
             page.locator('.notes-card .hd').click()
             def click(name):page.get_by_role('button',name=name,exact=True).click()

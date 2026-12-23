@@ -2,6 +2,7 @@
 import functools, http.server, json, os, threading
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root))
 threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -16,7 +17,7 @@ with sync_playwright() as p:
         ctx=browser.new_context(**dict(p.devices['iPhone 15 Pro Max'],viewport={'width':width,'height':932}))
         page=ctx.new_page()
         page.add_init_script("if(!localStorage.getItem('daywell_v4'))localStorage.setItem('daywell_v4',"+json.dumps(json.dumps(fixture))+")")
-        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");page.goto(url,wait_until='load')
+        page.add_init_script("try { localStorage.setItem('praxis_tour_seen_v1','1') } catch (e) {}");goto_accepted(page, url,wait_until='load')
         page.wait_for_function('window.__praxisStarted')
         page.evaluate('navigator.serviceWorker.ready.then(()=>true)')
         page.reload(wait_until='load')
