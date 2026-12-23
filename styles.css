@@ -1613,3 +1613,29 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .praxis-pdf-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#e7edf6;padding:8px}
 .praxis-pdf-scroll img{display:block;width:100%;max-width:none;height:auto;background:white;margin:auto}
 .praxis-pdf-scroll img.praxis-pdf-zoomed{width:200%;max-width:none;margin:0}
+
+.praxis-acceptance-entry{padding:11px 12px;margin:8px 0;border:1px solid #c1d4ed;border-radius:9px;background:#fff}.praxis-acceptance-entry p{margin:4px 0 0;color:#52627d;font-size:13px}
+
+
+/* Shared legal-screen template: app identity, document heading and notice cards. */
+.praxis-legal-page{background:#edf4fe;padding:14px;border-color:#c3d7ee}
+.praxis-legal-page.praxis-legal:is(dialog){width:min(96vw,48rem);max-height:94dvh}
+.praxis-legal-brand{display:flex;align-items:center;gap:12px;padding:16px;border-radius:14px;background:linear-gradient(145deg,#365c88,#224365);color:#fff;margin:0 0 12px}
+.praxis-legal-brand img{width:52px;height:52px;flex:none}
+.praxis-legal-brand strong{display:block;font:700 29px Georgia,serif;letter-spacing:.015em;color:#fff}
+.praxis-legal-brand p{margin:3px 0 0;font-size:13px;color:#e0edfc}
+.praxis-legal-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#edf4fe;padding:7px 0 9px;position:sticky;top:0;z-index:2}
+.praxis-legal-heading h1{font-size:22px;margin:0;line-height:1.2}
+.praxis-legal-heading button{flex:none}
+.praxis-legal-page>.praxis-acceptance-history{margin:14px 0}
+.praxis-legal-document{margin:20px 0!important}
+.praxis-legal-document>h2{font-size:20px;margin:0 0 10px}
+.praxis-legal-document .praxis-legal-card{background:#fff;border:1px solid #c7d9ee;border-top:3px solid #6d91be;border-radius:12px;padding:13px;margin:8px 0;overflow-wrap:anywhere}
+.praxis-legal-card h3{font-size:16px;margin:0 0 8px;color:#233e68;line-height:1.3}
+.praxis-legal-card p,.praxis-legal-card li{font-size:14px;line-height:1.5;margin:7px 0}
+.praxis-legal-card ul{padding-left:20px;margin:7px 0}
+.praxis-legal-page>button:not(.praxis-legal-heading button){width:100%;margin:6px 0}
+@media(max-width:380px){.praxis-legal-page{padding:10px}.praxis-legal-heading h1{font-size:20px}}
+
+@media(max-width:680px){.praxis-legal-page.praxis-legal:is(dialog){width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+.praxis-legal-page button.praxis-legal-jump{color:#274b83;background:#fff;border:1px solid #adc9ee}

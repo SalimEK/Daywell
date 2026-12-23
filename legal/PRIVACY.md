@@ -1,6 +1,6 @@
 # Praxis — Privacy Notice
 
-Version 1.0 • Effective 23 December 2026
+Version 1.1 • Effective 23 December 2026
 
 Praxis (formerly Daywell), including Becoming, is provided by Salim El Khoury. Its current design keeps personal app records locally on the device rather than in a Praxis cloud account. This notice explains both that design and its limitations.
 
@@ -34,7 +34,7 @@ Opening an outside link (including a reference to a food database or supporting 
 
 ## 5. Demonstration mode and local acceptance
 
-Demonstration mode is intended to use fictional, isolated example records. Demo changes should not be treated as personal data or a recoverable backup. Reloading or exiting demo may reset them. Do not enter genuine sensitive information in demo mode. The acceptance record for the current licence version, document fingerprint and date/time is held locally rather than uploaded or tied to a verified identity. You may choose to download a receipt and share it yourself. It is not tamper-proof, identity verification or a certified digital signature. It may need to be recreated after storage is cleared, a different browser is used, or terms materially change.
+Demonstration mode is intended to use fictional, isolated example records. Demo changes should not be treated as personal data or a recoverable backup. Reloading or exiting demo may reset them. Do not enter genuine sensitive information in demo mode. The acceptance record for the current licence version, document fingerprint and date/time is held locally rather than uploaded or tied to a verified identity. You can review the local acceptance history, including each version and date/time, on this device. It is not tamper-proof evidence, identity verification or a certified digital signature. It may need to be recreated after storage is cleared, a different browser is used, or terms materially change.
 
 ## 6. Security, retention, access and deletion
 

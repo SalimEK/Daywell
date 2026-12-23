@@ -30,6 +30,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.goto(url,wait_until='domcontentloaded')
     page.get_by_role('heading',name='Review the Praxis terms').wait_for()
     assert not app_loads
+    if os.getenv('PRAXIS_LEGAL_PREVIEW'):page.screenshot(path=os.getenv('PRAXIS_LEGAL_PREVIEW')+'/Praxis-Legal-First-Use.png',animations='disabled')
     button=page.get_by_role('button',name='Accept and open Praxis')
     assert button.is_disabled()
     assert page.get_by_role('button',name='Download existing data recovery copy').count()==0
@@ -57,9 +58,9 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     live=json.loads(page.evaluate("localStorage.getItem('praxis_legal_acceptance_v1')"))
     assert len(live)==1 and live[0]['accepted']
     page.get_by_role('button',name='Settings',exact=True).first.click()
-    page.get_by_role('button',name='Legal documents & receipts').click()
+    page.get_by_role('button',name='Legal documents & acceptance history').click()
     reader()
-    assert page.get_by_role('heading',name='Legal documents & receipts').is_visible()
+    assert page.get_by_role('heading',name='Legal documents & acceptance history').is_visible()
     page.get_by_role('button',name='Open legal package (PDF)').click()
     page.locator('.praxis-pdf-reader').get_by_role('button',name='Save PDF').wait_for()
     page.wait_for_function("!document.querySelector('.praxis-pdf-reader .praxis-pdf-tools button:last-child').disabled")
@@ -67,9 +68,10 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
         page.get_by_role('button',name='Save PDF').click()
     assert pathlib.Path(pdf.value.path()).read_bytes()==(root/'assets/Praxis-Legal-Package.pdf').read_bytes()
     page.get_by_role('button',name='Close PDF').click()
-    with page.expect_download() as info:
-        page.get_by_role('button',name='Download receipt').click()
-    assert json.loads(pathlib.Path(info.value.path()).read_text())==live[0]
+    assert page.get_by_role('heading',name='Acceptance history',exact=True).is_visible()
+    assert 'Version 1.1 · Current terms' in page.locator('.praxis-acceptance-history').inner_text()
+    assert page.get_by_role('button',name='Download receipt').count()==0
+    assert json.loads(page.evaluate("localStorage.getItem('praxis_legal_acceptance_v1')"))==live
     page.get_by_role('button',name='Close',exact=True).click()
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
     page.reload()
@@ -86,5 +88,12 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as server, sync_
     page.locator('#praxis-accept-terms').check()
     page.get_by_role('button',name='Accept and open Praxis').click()
     wait('window.__praxisStarted')
+    page.get_by_role('button',name='Settings',exact=True).first.click()
+    page.get_by_role('button',name='Legal documents & acceptance history').click()
+    if os.getenv('PRAXIS_LEGAL_PREVIEW'):page.screenshot(path=os.getenv('PRAXIS_LEGAL_PREVIEW')+'/Praxis-Legal-Acceptance-History.png',animations='disabled')
+    assert page.locator('.praxis-acceptance-entry').count()==2
+    assert 'Version 0.9' in page.locator('.praxis-acceptance-history').inner_text()
+    assert 'Version 1.1 · Current terms' in page.locator('.praxis-acceptance-history').inner_text()
+    assert page.get_by_role('button',name='Download receipt').count()==0
     browser.close()
-print('PASS: first-use block before app.js, downloaded receipt, and changed-license acceptance offline')
+print('PASS: first-use block before app.js, read-only history, PDF download, and changed-license acceptance offline')

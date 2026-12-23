@@ -14,7 +14,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether
 ROOT=Path(__file__).resolve().parents[1]
 FILES=['EULA.md','PRIVACY.md','IP-BRAND.md','THIRD-PARTY.md','LEGAL-REVIEW.md']
-VERSION='1.0'
+VERSION='1.1'
 DATE='23 December 2026'
 INK=colors.HexColor('#213b53')
 MID=colors.HexColor('#4d687d')

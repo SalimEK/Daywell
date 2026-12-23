@@ -2441,7 +2441,7 @@ function placeholder(k){
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
  if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
    '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div>'+praxisTourSettings()+'</div>';
- return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+praxisTourSettings()+'<div class="wc"><h3>Legal</h3><button type="button" class="settings-action" data-praxis-legal>Legal documents &amp; receipts</button></div><div class="wc praxis-update-settings" data-praxis-update-settings></div>'+
+ return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+praxisTourSettings()+'<div class="wc"><h3>Legal</h3><button type="button" class="settings-action" data-praxis-legal>Legal documents &amp; acceptance history</button></div><div class="wc praxis-update-settings" data-praxis-update-settings></div>'+
    (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div>'+lookupSettings()+calCleanupSettings()+'</div>')
 }
 function downloadFile(data,name){

@@ -1,6 +1,6 @@
 # Praxis — Proprietary End-User Licence Agreement
 
-Version 1.0 • Effective 23 December 2026
+Version 1.1 • Effective 23 December 2026
 
 Copyright © 2026 Salim El Khoury. All rights in the proprietary portions reserved.
 
@@ -12,7 +12,7 @@ This agreement is between Salim El Khoury (the proprietor, or "we") and the indi
 
 By selecting the affirmative acceptance control after an opportunity to read this agreement, you agree to these terms. If you do not agree, do not use Praxis; you may still attempt to recover a copy of your own stored records, if they are available, as described below. You must be at least 18 years of age and have legal capacity to enter this agreement. The application is designed for personal adult use.
 
-Acceptance is recorded locally, including the accepted document version, document fingerprint and date/time. A downloadable receipt may be saved or shared by your choice. The local receipt is not a tamper-proof record, identity verification or certified digital signature. No contract can displace rights that the law makes mandatory.
+Acceptance is recorded locally, including the accepted document version, document fingerprint and date/time. Your acceptance history, including the version and date/time, can be reviewed on this device. The local acceptance record is not tamper-proof evidence, identity verification or a certified digital signature. No contract can displace rights that the law makes mandatory.
 
 ## 2. Limited licence for personal use
 

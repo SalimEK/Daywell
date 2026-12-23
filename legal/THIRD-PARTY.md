@@ -1,6 +1,6 @@
 # Praxis — Third-Party Notices
 
-Version 1.0 • Effective 23 December 2026
+Version 1.1 • Effective 23 December 2026
 
 The Praxis proprietary licence does not replace, narrow or claim ownership of the following independent materials and rights. The applicable upstream terms prevail for third-party components.
 

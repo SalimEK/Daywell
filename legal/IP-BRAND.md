@@ -1,6 +1,6 @@
 # Praxis — Copyright, Intellectual Property and Brand Notice
 
-Version 1.0 • Effective 23 December 2026
+Version 1.1 • Effective 23 December 2026
 
 Copyright © 2026 Salim El Khoury. All rights in the proprietary portions reserved.
 

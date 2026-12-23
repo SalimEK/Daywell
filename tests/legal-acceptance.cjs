@@ -25,7 +25,7 @@ function boot(store, { changed=false, blocked=false } = {}) {
   controller.dataset.appSrc='./app.js?v=72';
   const listeners={};
   const document={ currentScript:controller, body, getElementById:()=>app,
-    createElement:t=>new Elem(t), addEventListener:(n,f)=>listeners[n]=f };
+    createElement:t=>new Elem(t),createTextNode:t=>t, addEventListener:(n,f)=>listeners[n]=f };
   const window={};
   const env={window, document, navigator:{}, Blob: class { constructor(parts) { this.parts=parts; } },
     URL:{ createObjectURL(blob){ downloads.push(JSON.parse(blob.parts[0])); return 'blob:fixture'; }, revokeObjectURL(){} }, URLSearchParams, location:{search:''}, setTimeout() {},
@@ -56,7 +56,7 @@ const initial = new Map([['daywell_v4','private-data-fixture'],['daywell_v4_back
 let run = boot(initial);
 assert.equal(run.window.__praxisWaitingForAcceptance,true);
 assert.equal(run.body.children.length,0);
-assert.equal(run.app.children[0].children.filter(x=>x.tag==='details').length,4);
+assert.equal(run.app.children[0].children.filter(x=>x.className==='praxis-legal-document').length,4);
 assert.ok(run.app.children[0].children.some(x=>x.tag==='button'&&x.textContent==='Open legal package (PDF)'));
 assert.ok(!run.app.children[0].children.some(x=>x.href==='./assets/Praxis-Legal-Package.pdf'));
 const brandNew=boot(new Map());assert.ok(!brandNew.app.children[0].children.some(x=>x.textContent==='Download existing data recovery copy'));
@@ -67,11 +67,16 @@ const [receipt]=JSON.parse(initial.get(key));
 assert.equal(receipt.accepted,true);
 assert.ok(Number.isFinite(Date.parse(receipt.acceptedAt)));
 assert.match(receipt.fingerprint,/^[a-f0-9]{64}$/);
-assert.equal(receipt.version,'1.0');
+assert.equal(receipt.version,'1.1');
 run=boot(initial);
 assert.equal(run.body.children[0].id,'praxis-app-script');
 run.listeners.click({target:{closest:()=>true}});
 assert.equal(run.body.children.at(-1).open,true);
+const history=run.body.children.at(-1).children.find(x=>x.className==='praxis-acceptance-history');
+assert.ok(history);assert.equal(history.children[0].textContent,'Acceptance history');
+assert.equal(history.children[1].children[0].textContent,'Version 1.1 · Current terms');
+assert(!history.children.some(x=>x.tag==='button'));
+assert.equal(run.downloads.length,0);
 run=boot(initial,{changed:true});
 assert.equal(run.body.children.length,0);
 run.accept();

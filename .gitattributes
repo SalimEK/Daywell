@@ -1,0 +1,2 @@
+# PDF documents are binary; preserve exact bytes.
+*.pdf binary
