@@ -41,7 +41,7 @@ with sync_playwright() as p:
           const g=canvas.getContext('2d');g.drawImage(image,0,0);
           return [2,17,33,36,40,49].map(off=>[...g.getImageData(1,image.height-off,1,1).data].slice(0,3))
         }""",encoded)
-        assert max(abs(x-y) for pixel in pixels for x,y in zip(pixel,[238,243,249])) <= 8, (label,pixels)
+        assert max(abs(x-y) for pixel in pixels for x,y in zip(pixel,([246,238,224] if label=='Becoming' else [238,243,249]))) <= 8, (label,pixels)
         assert max(abs(x-y) for a,b in zip(pixels,pixels[1:]) for x,y in zip(a,b)) <= 5,(label,pixels)
 
     def go(name):

@@ -243,7 +243,7 @@ function bInsights(){
     '<div class="b-actions">'+bButton('Manage goals','journeys','class="b-primary"')+'</div>');
   output+=bCard('My growth · progress by section','<div class="bi-ring-grid">'+modules.map(m=>{var g=biGoalSummary(targets.filter(t=>t.o.source===m.k));return biRingTile(bModuleName(m.k),g.measured?g.ratio:m.days/period,g.measured?'Goal progress · '+g.reached+' / '+g.measured+' reached':m.days+' / '+period+' days logged',m.k,g.measured?'gold':'green',(g.measured?m.days+' / '+period+' days logged':'No active targets')+(cfg.disabled.includes(m.k)?' · Hidden':''))}).join('')+
     biRingTile('Goals & Journeys',goal.ratio,goal.measured?goal.reached+' / '+goal.measured+' targets reached':'No measurable targets','goals','gold',goal.unlinked?goal.unlinked+' unlinked target(s)':'Current goal windows')+
-    biRingTile('Weekly reflection',weeks?Math.min(1,reviews.length/weeks):null,reviews.length+' / '+weeks+' weeks reviewed','reflection','green','Week starts in this period')+'</div><p class="b-muted bi-note">Gold rings show progress toward your own active targets. Green rings show the proportion of days with entries when no target is set. Neither is a rating of your health or ability. Hidden pillars retain their history.</p>');
+    biRingTile('Weekly reflection',weeks?Math.min(1,reviews.length/weeks):null,reviews.length+' / '+weeks+' weeks reviewed','reflection','green','Week starts in this period')+'</div><p class="b-muted bi-note">Gold rings show progress toward your own active targets. Burgundy rings show the proportion of days with entries when no target is set. Neither is a rating of your health or ability. Hidden pillars retain their history.</p>');
   output+=biDetails('overall','Activity trends',biChart('Log entries over time',combined,bins,r=>r.length,'',0)+'<p class="b-muted">Logged time adds session durations; overlapping sessions may count separately.</p>'+modules.map(m=>'<div class="b-row"><strong>'+esc(bModuleName(m.k))+'</strong><span>'+m.n+' entries</span></div>').join(''));
   var med=logs.meditation;
   output+=biCard('meditation',biMetrics([[med.length,'Sessions'],[biDays(med),'Practice days'],[biFmt(biTime(med),' min'),'Practice time'],[biFmt(biMean(med,r=>r.minutes),' min'),'Average recorded session']])+
@@ -2891,6 +2891,7 @@ function render(){
   fitWideScreen();
   if(view==='home')refreshHomeOverflow();
   else document.querySelectorAll('.list, .home-tail').forEach(upd);
+  document.querySelector?.('meta[name=theme-color]')?.setAttribute?.('content',view==='Becoming'?'#f8f3e9':'#dceaff');
   document.title=view==='home'?'Praxis':'Praxis · '+(listEditorOpen?listEditorTitle(view):sectionTitle(view))}
 function renderAtTop(){
   var currentView=view,currentStep=wst,active=document.activeElement;

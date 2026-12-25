@@ -31,3 +31,5 @@ Build 97 opens the legal PDF inside Praxis as an offline reader with page naviga
 Build 98 replaces acceptance-receipt downloads with a read-only history of dates and license versions. Legal package 1.1 changes only the receipt-related wording and requests renewed acceptance, preserving prior records; the full legal PDF remains downloadable. Previous legal version 1.0 remains recoverable from Git history.
 
 Shared legal UI standard: branded header and separate readable notice cards; full downloadable legal PDF with an in-app return path; explicit first-use acceptance and renewed consent for changed terms; local-only, read-only version/date history without a receipt download; safe recovery for existing records when relevant. Legal disclosures and protections remain specific to each application.
+
+Build 99 applies the approved ivory, burgundy and gold theme to Becoming, its growth sections, Reflection and Progress Dashboard. The organiser Home, records and legal package remain unchanged.

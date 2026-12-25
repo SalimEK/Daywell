@@ -1,15 +1,16 @@
 """Check the compact growth dashboard on installed iPhone-sized viewports."""
-import functools,http.server,threading
+import functools,http.server,threading,os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from praxis_test_acceptance import goto_accepted
 root=Path(__file__).resolve().parents[1]
 s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=root));threading.Thread(target=s.serve_forever,daemon=True).start()
 with sync_playwright() as p:
- b=p.webkit.launch()
+ chromium=os.getenv("PRAXIS_TEST_CHROMIUM")
+ b=p.chromium.launch(executable_path=chromium,args=["--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--single-process"]) if chromium else p.webkit.launch()
  ctx=b.new_context(**{**p.devices['iPhone 15 Pro Max'],'viewport':{'width':430,'height':932}})
  page=ctx.new_page();page.add_init_script("localStorage.setItem('praxis_tour_seen_v1','1')")
- goto_accepted(page, f'http://127.0.0.1:{s.server_port}/')
+ page.goto(f'http://127.0.0.1:{s.server_port}/');page.locator('#praxis-accept-terms').check();page.get_by_role('button',name='Accept and open Praxis').click();page.locator('.becoming-launch').wait_for()
  page.locator('.becoming-launch').evaluate('(e)=>e.click()')
  page.evaluate("""()=>{const css=[...document.styleSheets].find(s=>s.href?.includes('styles.css'));for(const r of css.cssRules){if(r.media?.mediaText.includes('display-mode: standalone'))r.media.mediaText='all';}document.documentElement.style.setProperty('--praxis-safe-top','59px');document.documentElement.style.setProperty('--praxis-safe-bottom','34px');}""")
  def metrics():
@@ -19,7 +20,7 @@ with sync_playwright() as p:
  assert len(m['tiles'])==8 and all(t['height']>=44 for t in m['tiles']),m
  assert m['tools']<=898 and m['footer']<=898,m
  assert m['scrollWidth']<=m['width'],m
- # Approved Forest Green (mockup 2), not the superseded burgundy palette.
+ # Approved Pipe Curator-inspired theme.
  def palette():
   return page.evaluate('''()=>{const get=s=>getComputedStyle(document.querySelector(s));return {
     accent:get('.becoming').getPropertyValue('--bc').trim(),
@@ -27,9 +28,9 @@ with sync_playwright() as p:
     hero:get('.b-intro').backgroundImage,
     borders:[...document.querySelectorAll('.b-growth-grid .b-tile')].map(e=>getComputedStyle(e).borderTopColor)
   }}''')
- green=palette();assert green['accent']=='#719b83' and green['dark']=='#285a42',green
- assert 'rgb(36, 86, 69)' in green['hero'] and 'rgb(66, 120, 94)' in green['hero'],green
- assert len(green['borders'])==8 and all(c=='rgb(113, 155, 131)' for c in green['borders']),green
+ curator=palette();assert curator['accent']=='#912040' and curator['dark']=='#581128',curator
+ assert 'rgb(78, 7, 28)' in curator['hero'] and 'rgb(126, 20, 52)' in curator['hero'],curator
+ assert len(curator['borders'])==8 and all(c=='rgb(201, 163, 95)' for c in curator['borders']),curator
  page.screenshot(path='/tmp/becoming-fit.png',animations='disabled')
  page.locator('button[data-baction="reflection"]').evaluate('(e)=>e.click()');page.wait_for_selector('.rv-card')
  review=page.evaluate('''()=>{const get=s=>getComputedStyle(document.querySelector(s));return {
@@ -39,8 +40,8 @@ with sync_playwright() as p:
    header:document.querySelector('.section-header').getBoundingClientRect().top,
    width:innerWidth,scrollWidth:document.documentElement.scrollWidth
  }}''')
- assert review['accent']=='#719b83' and review['card']=='rgb(113, 155, 131)' and review['title']=='rgb(40, 90, 66)' and review['textarea']=='rgb(113, 155, 131)',review
- assert 'rgb(113, 155, 131)' in review['save'] and 'rgb(40, 90, 66)' in review['save'],review
+ assert review['accent']=='#912040' and review['card']=='rgb(201, 163, 95)' and review['title']=='rgb(76, 16, 36)' and review['textarea']=='rgb(216, 195, 160)',review
+ assert 'rgb(127, 23, 54)' in review['save'] and 'rgb(84, 11, 36)' in review['save'],review
  assert 85<=review['header']<=100 and review['scrollWidth']<=review['width'],review
  page.screenshot(path='/tmp/becoming-reflection-fit.png',animations='disabled')
  page.locator('button[data-baction="b-back"]').evaluate('(e)=>e.click()');page.wait_for_selector('.b-dashboard')

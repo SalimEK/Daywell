@@ -1,6 +1,6 @@
 # Becoming — Praxis personal growth
 
-Becoming is a modular second dashboard inside Praxis, accessible through the Becoming footer below Notes on Home (the progress capsule remains a shortcut). The six organiser modules and their layout are unchanged. The Forest Green growth dashboard fits all eight destinations with compact shortcuts for Dashboard, Reflection and Personalise; the Goals & Journeys tile opens the full journey list.
+Becoming is a modular second dashboard inside Praxis, accessible through the Becoming footer below Notes on Home (the progress capsule remains a shortcut). The six organiser modules and their layout are unchanged. The ivory, burgundy and gold growth dashboard fits all eight destinations with compact shortcuts for Dashboard, Reflection and Personalise; the Goals & Journeys tile opens the full journey list.
 
 ## Pillars
 - Meditation & Mindfulness: original ten-lesson introduction, rotating daily practices, theory readings, short everyday moments, spoken and written guidance with an introduction at the start of each practice, foreground timer with optional chimes, manual/completed session journal.
