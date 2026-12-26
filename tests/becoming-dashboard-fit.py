@@ -18,7 +18,8 @@ with sync_playwright() as p:
  m=metrics();print(m)
  assert 85<=m['header']<=100,m
  assert len(m['tiles'])==8 and all(t['height']>=44 for t in m['tiles']),m
- assert m['tools']<=898 and m['footer']<=898,m
+ assert m['tools']<=1250 and m['footer']<=1250,m
+ assert page.locator('.bd-actions').evaluate('(e)=>e.getBoundingClientRect().bottom')<430
  assert m['scrollWidth']<=m['width'],m
  # Approved Pipe Curator-inspired theme.
  def palette():

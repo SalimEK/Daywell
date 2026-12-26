@@ -69,10 +69,11 @@
       return '<div class="b-row"><span>'+esc(B,niceDate(w.begin).replace(/ \d{4}$/,''))+' – '+esc(B,niceDate(w.finish).replace(/ \d{4}$/,''))+'</span><strong>'+fmt(w.minutes)+' min · '+w.count+'</strong></div><progress value="'+w.minutes+'" max="'+mx+'" aria-label="'+esc(B,fmt(w.minutes)+' minutes')+'" style="width:100%;accent-color:var(--bc)"></progress>'
     }).join(''))
   }
+  const FIT_WEEKDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   function plans(B){
     var ps=records(B,'plan');
     return card(B,'Workout plans','<p class="b-muted">Save routines and start a workout without re-entering every exercise.</p><div class="b-actions">'+primary(B,'New plan','fit-new-plan')+'</div>'+
-      (ps.length?ps.map(function(p){return '<div class="b-card"><strong>'+esc(B,p.title)+'</strong><p class="b-muted">'+(p.rows||[]).length+' exercises · '+(p.rows||[]).reduce(function(n,r){return n+r.sets},0)+' sets planned</p><p>'+esc(B,(p.rows||[]).map(function(r){return r.exercise}).join(' · '))+'</p><div class="b-actions">'+primaryWithId(B,'Start','fit-start-plan',p.id)+btn(B,'Edit','fit-edit-plan',id(B,p.id))+btn(B,'Delete','fit-remove',id(B,p.id))+'</div></div>'}).join(''):'<p>No saved plans yet.</p>'))+
+      (ps.length?ps.map(function(p){return '<div class="b-card"><strong>'+esc(B,p.title)+'</strong><p class="b-muted">'+(p.rows||[]).length+' exercises · '+(p.rows||[]).reduce(function(n,r){return n+r.sets},0)+' sets planned</p><p class="b-muted">'+esc(B,p.weekdays?.length?'Scheduled: '+p.weekdays.map(n=>FIT_WEEKDAYS[n]).join(' · '):'No weekly schedule')+'</p><p>'+esc(B,(p.rows||[]).map(function(r){return r.exercise}).join(' · '))+'</p><div class="b-actions">'+primaryWithId(B,'Start','fit-start-plan',p.id)+btn(B,'Edit','fit-edit-plan',id(B,p.id))+btn(B,'Delete','fit-remove',id(B,p.id))+'</div></div>'}).join(''):'<p>No saved plans yet.</p>'))+
       card(B,'Start with a template','<p>Choose a Push, Pull, Legs, Upper/Lower, Full body or Home routine. Adjust the exercises, sets and loads to suit you before saving.</p><div class="b-actions">'+Object.entries(TEMPLATES).map(function(kv){return btn(B,kv[1][0],'fit-template',id(B,kv[0]))}).join('')+'</div>')+nav(B,'plans')
   }
   function primaryWithId(B,label,a,rid){return '<button type="button" class="b-btn b-primary" data-baction="'+esc(B,a)+'"'+id(B,rid)+'>'+esc(B,label)+'</button>'}
@@ -81,7 +82,7 @@
     B.state.page='session';B.state.draft={kind:'session',activity:'strength',title:p.title,date:B.today(),minutes:'',distance:'',notes:'',sets:sets,planId:p.id,startedAt:Date.now()};B.refresh()
   }
   function newPlan(B,t){
-    B.state.page='plan';B.state.draft={kind:'plan',title:t?t[0]:'',date:B.today(),defaultMinutes:'',notes:'',rows:t?t[1].map(function(e){return Object.assign({},DEFAULT_ROW,{exercise:e})}):[copy(DEFAULT_ROW)]};B.refresh()
+    B.state.page='plan';B.state.draft={kind:'plan',title:t?t[0]:'',date:B.today(),defaultMinutes:'',notes:'',weekdays:[],rows:t?t[1].map(function(e){return Object.assign({},DEFAULT_ROW,{exercise:e})}):[copy(DEFAULT_ROW)]};B.refresh()
   }
   function newSession(B,type){
     var strength=type==='strength';
@@ -89,7 +90,7 @@
   }
   function formBack(B){return '<div class="b-actions">'+btn(B,'‹ Back','fit-cancel')+'</div>'}
   function planEditor(B,d){
-    return formBack(B)+card(B,d.id?'Edit workout plan':'New workout plan',txt(B,'Plan name','title',d.title)+num(B,'Typical duration (min)','defaultMinutes',d.defaultMinutes,1,1440,1)+textarea(B,'Plan notes','notes',d.notes)+
+    return formBack(B)+card(B,d.id?'Edit workout plan':'New workout plan',txt(B,'Plan name','title',d.title)+num(B,'Typical duration (min)','defaultMinutes',d.defaultMinutes,1,1440,1)+textarea(B,'Plan notes','notes',d.notes)+ '<h3>Weekly schedule (optional)</h3><p class="b-muted">Tap the days this routine is normally planned. Leave blank for flexible training.</p><div class="fit-weekdays">'+[1,2,3,4,5,6,0].map(n=>'<label><input type="checkbox" data-fit-weekday="'+n+'"'+(d.weekdays?.includes(n)?' checked':'')+'><span>'+FIT_WEEKDAYS[n]+'</span></label>').join('')+'</div>'+
       '<h3>Exercises</h3><p class="b-muted">Choose sets, a repetition target or range, rest interval, and weight (kg). Leave weight blank for bodyweight or when not decided.</p>'+
       d.rows.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Exercise '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+'<div class="b-grid"><div>'+num(B,'Sets','sets-'+i,r.sets,1,50,1)+'</div><div>'+num(B,'Reps / set','reps-'+i,r.reps,1,1000,1)+'</div><div>'+num(B,'Max reps (range)','repsMax-'+i,r.repsMax??'',1,1000,1)+'</div><div>'+num(B,'Rest (seconds)','rest-'+i,r.restSeconds??90,10,900,1)+'</div><div>'+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div></div>'}).join('')+
       '<div class="b-actions">'+btn(B,'+ Add exercise','fit-add-row')+'</div>'+picker(B)+'<div class="b-actions">'+primary(B,'Save plan','fit-save-plan')+'</div>')
@@ -189,7 +190,7 @@
     if(!d)return;
     d.title=val(B,'title');d.notes=val(B,'notes');
     if(d.kind==='plan'){
-      d.defaultMinutes=val(B,'defaultMinutes');
+      d.defaultMinutes=val(B,'defaultMinutes');d.weekdays=Array.from(document.querySelectorAll('[data-fit-weekday]:checked'),el=>Number(el.dataset.fitWeekday)).sort((a,b)=>a-b);
       d.rows.forEach(function(r,i){r.exercise=val(B,'name-'+i);r.sets=val(B,'sets-'+i);r.reps=val(B,'reps-'+i);r.repsMax=val(B,'repsMax-'+i);r.restSeconds=val(B,'rest-'+i);r.weight=val(B,'weight-'+i)})
     }else if(d.kind==='session'){
       d.date=val(B,'date');d.minutes=val(B,'minutes');
@@ -217,7 +218,7 @@
     if(d.kind==='plan'){
       var rows=normalizeRows(B,d.rows,true);if(!rows)return;var duration=d.defaultMinutes===''?'':valnum(d.defaultMinutes,1,1440,true);
       if(duration===null){B.notice('Use a valid duration or leave it blank.');return}
-      save(B,'plans',{id:d.id,kind:'plan',title:d.title,date:d.date,notes:d.notes,defaultMinutes:duration,rows:rows})
+      save(B,'plans',{id:d.id,kind:'plan',title:d.title,date:d.date,notes:d.notes,defaultMinutes:duration,weekdays:d.weekdays||[],rows:rows})
     }else if(d.kind==='session'){
       if(val(B,'type')!==d.activity){B.notice('Choose your activity type again before saving.');return}
       if(!validDate(d.date)||d.date>B.today()){B.notice('Choose today or a past date.');return}
@@ -305,6 +306,7 @@
     if(r.kind==='exercise')return str(r.title,100)&&str(r.group??'',80)&&str(r.equipment??'',80);
     var isPlan=r.kind==='plan',rows=isPlan?r.rows:r.sets;
     if(!Array.isArray(rows)||rows.length>200)return false;
+    if(isPlan&&r.weekdays!==undefined&&(!Array.isArray(r.weekdays)||r.weekdays.length>7||new Set(r.weekdays).size!==r.weekdays.length||!r.weekdays.every(n=>Number.isInteger(n)&&n>=0&&n<=6)))return false;
     if(isPlan&&(!rows.length||!(r.defaultMinutes===''||n(r.defaultMinutes,1,1440,true))))return false;
     if(!isPlan){
       if(!['session','recovery'].includes(r.kind)||!Object.prototype.hasOwnProperty.call(TYPES,r.activity)||((r.kind==='recovery')!==(r.activity==='recovery'))||!n(r.minutes,r.kind==='recovery'?0:1,1440,true)||!(r.distance===''||n(r.distance,0,2000,false)))return false;

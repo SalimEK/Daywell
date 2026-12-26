@@ -106,16 +106,7 @@ function bIcon(k){
   var paths={meditation:'<circle cx="12" cy="7" r="2.2"/><path d="M7 13c2-4 8-4 10 0M5 16c3-1 5 0 7 3 2-3 4-4 7-3M7 19h10"/>',fitness:'<path d="M2 9v6M5 6v12M8 12h8M16 6v12M19 9v6"/>',nutrition:'<path d="M12 8c-5-4-10-1-9 4 1 7 6 10 9 7 3 3 8 0 9-7 1-5-4-8-9-4zM12 8c0-3 2-5 5-5M12 7c-2-2-3-3-5-3"/>',wellbeing:'<path d="M3 12h4l2-4 3 9 2-5h7M12 21C4 17 1 11 4 7c2-3 6-3 8 0 2-3 6-3 8 0 3 4 0 10-8 14z"/>',development:'<path d="M12 5v15M12 6C8 3 4 4 3 5v13c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 1z"/>',relationships:'<path d="M12 20 4 13C-1 7 7 2 12 8c5-6 13-1 8 5z"/><path d="M7 12h2m6 0h2"/>',cognition:'<path d="M12 4c-5-4-9 1-7 5-4 4-1 9 3 9 0 4 4 4 4 1V4zm0 0c5-4 9 1 7 5 4 4 1 9-3 9 0 4-4 4-4 1M5 9c3-1 5 1 5 3m9-3c-3-1-5 1-5 3"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3m-4 0h4v4"/>'};
   return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[k]+'</svg>'
 }
-function bDashboard(){
-  var cfg=bData(),active=cfg.journeys.filter(j=>!j.archived),check=bRecords('wellbeing').some(r=>r.kind==='checkin'&&r.date===bNow());
-  var todayCount=B_KEYS.reduce((n,k)=>n+bSessions(k).filter(r=>r.date===bNow()).length,0);
-  var prompts='<div class="b-intro"><span class="b-eyebrow">LIVE DELIBERATELY</span><h2>Become who you choose to be.</h2><p>Small actions. Meaningful progress.</p></div>';
-  var brief={meditation:'Calm & awareness',fitness:'Strength & movement',nutrition:'Food & hydration',wellbeing:'Sleep, energy & health',development:'Learning & wisdom',relationships:'Connection & purpose',cognition:'Reasoning, memory & focus'};
-  var tiles=B_KEYS.filter(k=>!cfg.disabled.includes(k)&&BECOMING_MODULES[k]).map(k=>{var m=BECOMING_MODULES[k],n=bSessions(k).filter(x=>x.date>=bRange(7)&&x.date<=bNow()).length;return '<button type="button" class="b-tile b-tone-'+k+'" data-baction="open-'+k+'"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(m.title)+'</strong><span>'+brief[k]+'</span><small>'+n+' '+(n===1?'activity':'activities')+' · 7 days</small></button>'}).join('')+'<button type="button" class="b-tile b-tone-goals" data-baction="journeys"><span class="b-icon">'+bIcon('goals')+'</span><strong>Goals & Journeys</strong><span>Direction & progress</span><small>'+active.length+' active</small></button>';
-  return prompts+'<section class="b-card b-today"><div class="b-today-title"><h2>Today</h2><span>'+todayCount+' '+(todayCount===1?'activity':'activities')+' logged</span></div><div class="b-actions">'+bButton('Today’s journal','journal','class="b-primary"')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div></section>'+
-    '<h2 class="b-section-title">My Growth</h2><div class="b-grid b-growth-grid">'+tiles+'</div>'+
-    '<nav class="b-dashboard-tools" aria-label="Becoming tools">'+bButton('Progress Dashboard','insights')+bButton('Personalise','personalise')+'</nav>';
-}
+function bDashboard(){return bdDashboard()}
 function bJourneyForm(j){
   var duration=j?Math.round((pd(j.end)-pd(j.start))/86400000)+1:30;
   return bCard(j?'Edit journey':'New journey',
@@ -852,10 +843,11 @@ function bDemoData(day){
       return '<div class="b-row"><span>'+esc(B,niceDate(w.begin).replace(/ \d{4}$/,''))+' – '+esc(B,niceDate(w.finish).replace(/ \d{4}$/,''))+'</span><strong>'+fmt(w.minutes)+' min · '+w.count+'</strong></div><progress value="'+w.minutes+'" max="'+mx+'" aria-label="'+esc(B,fmt(w.minutes)+' minutes')+'" style="width:100%;accent-color:var(--bc)"></progress>'
     }).join(''))
   }
+  const FIT_WEEKDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   function plans(B){
     var ps=records(B,'plan');
     return card(B,'Workout plans','<p class="b-muted">Save routines and start a workout without re-entering every exercise.</p><div class="b-actions">'+primary(B,'New plan','fit-new-plan')+'</div>'+
-      (ps.length?ps.map(function(p){return '<div class="b-card"><strong>'+esc(B,p.title)+'</strong><p class="b-muted">'+(p.rows||[]).length+' exercises · '+(p.rows||[]).reduce(function(n,r){return n+r.sets},0)+' sets planned</p><p>'+esc(B,(p.rows||[]).map(function(r){return r.exercise}).join(' · '))+'</p><div class="b-actions">'+primaryWithId(B,'Start','fit-start-plan',p.id)+btn(B,'Edit','fit-edit-plan',id(B,p.id))+btn(B,'Delete','fit-remove',id(B,p.id))+'</div></div>'}).join(''):'<p>No saved plans yet.</p>'))+
+      (ps.length?ps.map(function(p){return '<div class="b-card"><strong>'+esc(B,p.title)+'</strong><p class="b-muted">'+(p.rows||[]).length+' exercises · '+(p.rows||[]).reduce(function(n,r){return n+r.sets},0)+' sets planned</p><p class="b-muted">'+esc(B,p.weekdays?.length?'Scheduled: '+p.weekdays.map(n=>FIT_WEEKDAYS[n]).join(' · '):'No weekly schedule')+'</p><p>'+esc(B,(p.rows||[]).map(function(r){return r.exercise}).join(' · '))+'</p><div class="b-actions">'+primaryWithId(B,'Start','fit-start-plan',p.id)+btn(B,'Edit','fit-edit-plan',id(B,p.id))+btn(B,'Delete','fit-remove',id(B,p.id))+'</div></div>'}).join(''):'<p>No saved plans yet.</p>'))+
       card(B,'Start with a template','<p>Choose a Push, Pull, Legs, Upper/Lower, Full body or Home routine. Adjust the exercises, sets and loads to suit you before saving.</p><div class="b-actions">'+Object.entries(TEMPLATES).map(function(kv){return btn(B,kv[1][0],'fit-template',id(B,kv[0]))}).join('')+'</div>')+nav(B,'plans')
   }
   function primaryWithId(B,label,a,rid){return '<button type="button" class="b-btn b-primary" data-baction="'+esc(B,a)+'"'+id(B,rid)+'>'+esc(B,label)+'</button>'}
@@ -864,7 +856,7 @@ function bDemoData(day){
     B.state.page='session';B.state.draft={kind:'session',activity:'strength',title:p.title,date:B.today(),minutes:'',distance:'',notes:'',sets:sets,planId:p.id,startedAt:Date.now()};B.refresh()
   }
   function newPlan(B,t){
-    B.state.page='plan';B.state.draft={kind:'plan',title:t?t[0]:'',date:B.today(),defaultMinutes:'',notes:'',rows:t?t[1].map(function(e){return Object.assign({},DEFAULT_ROW,{exercise:e})}):[copy(DEFAULT_ROW)]};B.refresh()
+    B.state.page='plan';B.state.draft={kind:'plan',title:t?t[0]:'',date:B.today(),defaultMinutes:'',notes:'',weekdays:[],rows:t?t[1].map(function(e){return Object.assign({},DEFAULT_ROW,{exercise:e})}):[copy(DEFAULT_ROW)]};B.refresh()
   }
   function newSession(B,type){
     var strength=type==='strength';
@@ -872,7 +864,7 @@ function bDemoData(day){
   }
   function formBack(B){return '<div class="b-actions">'+btn(B,'‹ Back','fit-cancel')+'</div>'}
   function planEditor(B,d){
-    return formBack(B)+card(B,d.id?'Edit workout plan':'New workout plan',txt(B,'Plan name','title',d.title)+num(B,'Typical duration (min)','defaultMinutes',d.defaultMinutes,1,1440,1)+textarea(B,'Plan notes','notes',d.notes)+
+    return formBack(B)+card(B,d.id?'Edit workout plan':'New workout plan',txt(B,'Plan name','title',d.title)+num(B,'Typical duration (min)','defaultMinutes',d.defaultMinutes,1,1440,1)+textarea(B,'Plan notes','notes',d.notes)+ '<h3>Weekly schedule (optional)</h3><p class="b-muted">Tap the days this routine is normally planned. Leave blank for flexible training.</p><div class="fit-weekdays">'+[1,2,3,4,5,6,0].map(n=>'<label><input type="checkbox" data-fit-weekday="'+n+'"'+(d.weekdays?.includes(n)?' checked':'')+'><span>'+FIT_WEEKDAYS[n]+'</span></label>').join('')+'</div>'+
       '<h3>Exercises</h3><p class="b-muted">Choose sets, a repetition target or range, rest interval, and weight (kg). Leave weight blank for bodyweight or when not decided.</p>'+
       d.rows.map(function(r,i){return '<div class="b-card"><div class="b-row"><strong>Exercise '+(i+1)+'</strong>'+btn(B,'Remove','fit-remove-row',id(B,i))+'</div>'+txt(B,'Exercise','name-'+i,r.exercise,100)+'<div class="b-grid"><div>'+num(B,'Sets','sets-'+i,r.sets,1,50,1)+'</div><div>'+num(B,'Reps / set','reps-'+i,r.reps,1,1000,1)+'</div><div>'+num(B,'Max reps (range)','repsMax-'+i,r.repsMax??'',1,1000,1)+'</div><div>'+num(B,'Rest (seconds)','rest-'+i,r.restSeconds??90,10,900,1)+'</div><div>'+num(B,'Weight (kg)','weight-'+i,r.weight,0,2000,0.25)+'</div></div></div>'}).join('')+
       '<div class="b-actions">'+btn(B,'+ Add exercise','fit-add-row')+'</div>'+picker(B)+'<div class="b-actions">'+primary(B,'Save plan','fit-save-plan')+'</div>')
@@ -972,7 +964,7 @@ function bDemoData(day){
     if(!d)return;
     d.title=val(B,'title');d.notes=val(B,'notes');
     if(d.kind==='plan'){
-      d.defaultMinutes=val(B,'defaultMinutes');
+      d.defaultMinutes=val(B,'defaultMinutes');d.weekdays=Array.from(document.querySelectorAll('[data-fit-weekday]:checked'),el=>Number(el.dataset.fitWeekday)).sort((a,b)=>a-b);
       d.rows.forEach(function(r,i){r.exercise=val(B,'name-'+i);r.sets=val(B,'sets-'+i);r.reps=val(B,'reps-'+i);r.repsMax=val(B,'repsMax-'+i);r.restSeconds=val(B,'rest-'+i);r.weight=val(B,'weight-'+i)})
     }else if(d.kind==='session'){
       d.date=val(B,'date');d.minutes=val(B,'minutes');
@@ -1000,7 +992,7 @@ function bDemoData(day){
     if(d.kind==='plan'){
       var rows=normalizeRows(B,d.rows,true);if(!rows)return;var duration=d.defaultMinutes===''?'':valnum(d.defaultMinutes,1,1440,true);
       if(duration===null){B.notice('Use a valid duration or leave it blank.');return}
-      save(B,'plans',{id:d.id,kind:'plan',title:d.title,date:d.date,notes:d.notes,defaultMinutes:duration,rows:rows})
+      save(B,'plans',{id:d.id,kind:'plan',title:d.title,date:d.date,notes:d.notes,defaultMinutes:duration,weekdays:d.weekdays||[],rows:rows})
     }else if(d.kind==='session'){
       if(val(B,'type')!==d.activity){B.notice('Choose your activity type again before saving.');return}
       if(!validDate(d.date)||d.date>B.today()){B.notice('Choose today or a past date.');return}
@@ -1088,6 +1080,7 @@ function bDemoData(day){
     if(r.kind==='exercise')return str(r.title,100)&&str(r.group??'',80)&&str(r.equipment??'',80);
     var isPlan=r.kind==='plan',rows=isPlan?r.rows:r.sets;
     if(!Array.isArray(rows)||rows.length>200)return false;
+    if(isPlan&&r.weekdays!==undefined&&(!Array.isArray(r.weekdays)||r.weekdays.length>7||new Set(r.weekdays).size!==r.weekdays.length||!r.weekdays.every(n=>Number.isInteger(n)&&n>=0&&n<=6)))return false;
     if(isPlan&&(!rows.length||!(r.defaultMinutes===''||n(r.defaultMinutes,1,1440,true))))return false;
     if(!isPlan){
       if(!['session','recovery'].includes(r.kind)||!Object.prototype.hasOwnProperty.call(TYPES,r.activity)||((r.kind==='recovery')!==(r.activity==='recovery'))||!n(r.minutes,r.kind==='recovery'?0:1,1440,true)||!(r.distance===''||n(r.distance,0,2000,false)))return false;
@@ -2687,6 +2680,82 @@ document.addEventListener('input',function(e){
 document.addEventListener('visibilitychange',function(){
  if(document.visibilityState==='hidden'&&typeof view!=='undefined'&&view==='Becoming'&&bPage==='journal'&&!privacyHidden)bjPersistCurrent();
 });
+;
+/* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights prevail. */
+function bdToday(day=bNow()){
+ const cfg=bData(),logs=Object.fromEntries(B_KEYS.map(k=>[k,bRecords(k).filter(r=>biSelect(k,r)&&r.date===day)])),
+  med=logs.meditation,work=logs.fitness.filter(r=>r.kind==='session'&&r.activity!=='recovery'),rest=logs.fitness.filter(r=>r.kind==='recovery'||r.activity==='recovery'),
+  weekday=pd(day).getDay(),plans=bRecords('fitness').filter(r=>r.kind==='plan'&&r.weekdays?.includes(weekday)),completedPlans=plans.filter(p=>work.some(r=>r.planId===p.id)),
+  foods=logs.nutrition.filter(r=>r.kind==='intake'),water=logs.nutrition.filter(r=>r.kind==='water'),target=bRecords('nutrition').find(r=>r.kind==='target')||{},
+  nutrients=Object.fromEntries(['kcal','protein','carbs','fat'].map(k=>{const known=foods.filter(r=>biNumber(r.nutrients?.[k]));return [k,{value:biSum(known,r=>r.nutrients[k]),target:target.nutrients?.[k],partial:known.length>0&&known.length<foods.length}]})),
+  wellbeing=logs.wellbeing[0]||{},learning=logs.development,study=learning.filter(r=>r.kind==='session'),cog=logs.cognition.filter(r=>r.kind==='session'),rel=logs.relationships,
+  goals=cfg.journeys.filter(j=>!j.archived&&j.start<=day&&j.end>=day),goal=biGoalSummary(goals.flatMap(j=>j.objectives.map(o=>({o,p:bObjective(j,o)})))),
+  visible=B_KEYS.filter(k=>!cfg.disabled.includes(k));
+ const medGroups=[...new Set(med.map(r=>r.kind))].map(k=>({name:k,minutes:biTime(med.filter(r=>r.kind===k))||0}));
+ return {day,logs,visible,active:visible.filter(k=>logs[k].length).length,entries:visible.reduce((n,k)=>n+logs[k].length,0),med,medGroups,work,rest,plans,completedPlans,foods,water,waterTarget:target.water,nutrients,wellbeing,learning,study,cog,rel,goals,goal};
+}
+function bdMetric(label,value,extra=''){
+ return '<span class="bd-metric"><span class="bd-label">'+esc(label)+'</span><strong>'+esc(value)+'</strong>'+(extra||'')+'</span>'
+}
+function bdBar(value,target,label){
+ if(!biNumber(value)||!biNumber(target)||target<=0)return '';
+ const pct=Math.min(100,Math.max(0,value/target*100));return '<span class="bd-mini-track" role="img" aria-label="'+esc(label+' '+biFmt(value)+' of '+biFmt(target))+'"><i style="width:'+pct+'%"></i></span>'
+}
+// The ring is a distribution of actual practice minutes, not a fabricated daily target.
+function bdMeditationRing(groups,total){
+ let position=0;const palette=['#821735','#b48339','#725342','#c4a260','#aa6b7d'];
+ return '<svg class="bd-mini-ring" viewBox="0 0 68 68" role="img" aria-label="'+esc('Logged practice minutes: '+(total??0))+'"><circle cx="34" cy="34" r="27" stroke="#e6d6bd" stroke-width="7" fill="none"/>'+
+ (total>0?groups.filter(g=>g.minutes>0).map((g,i)=>{const part=100*g.minutes/total,off=-position;position+=part;return '<circle cx="34" cy="34" r="27" pathLength="100" fill="none" stroke="'+palette[i%palette.length]+'" stroke-width="7" stroke-dasharray="'+part+' '+(100-part)+'" stroke-dashoffset="'+off+'" transform="rotate(-90 34 34)"/>'}).join(''):'')+
+ '<text x="34" y="32" text-anchor="middle" font-size="18" font-weight="600" fill="#390613">'+esc(biFmt(total??0,'',1))+'</text><text x="34" y="45" text-anchor="middle" font-size="9" fill="#725342">min logged</text></svg>'
+}
+function bdTitle(k,short,html){
+ const action=k==='goals'?'journeys':'open-'+k;
+ return '<button type="button" class="b-tile bd-daily-tile b-tone-'+k+'" data-baction="'+action+'"><span class="bd-tile-head"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(short)+'</strong><span class="bd-chevron" aria-hidden="true">›</span></span><span class="bd-tile-data">'+html+'</span></button>'
+}
+function bdTodayTile(k,s){
+ if(k==='meditation'){
+  const total=biTime(s.med);return bdTitle(k,'Meditation','<span class="bd-ring-row">'+bdMeditationRing(s.medGroups,total)+'<span><strong>'+s.med.length+' '+(s.med.length===1?'session':'sessions')+'</strong><small>'+esc(s.med.length?(s.med[0].title||s.med[0].kind):'No practice yet')+'</small></span></span>')
+ }
+ if(k==='fitness'){
+  const active=s.work.length>0,trained=biTime(s.work),sets=s.work.reduce((n,r)=>n+(r.sets?.length||0),0),names=[...new Set(s.work.map(r=>r.title).filter(Boolean))],due=s.plans.map(x=>x.title);
+  const mark=active?'✓ Logged':s.rest.length?'Recovery logged':due.length?'Planned today':'Not yet logged';
+  return bdTitle(k,'Exercise','<span class="bd-status '+(active?'bd-done':'')+'">'+esc(mark)+'</span><span class="bd-metrics">'+bdMetric('Minutes',biFmt(trained,'',0))+bdMetric('Sets',sets)+'</span>'+
+   (names.length?'<small class="bd-name"><b>Done:</b> '+esc(names.join(' · '))+'</small>':'')+(due.length?'<small class="bd-name"><b>Plan:</b> '+esc(due.join(' · '))+'</small>'+bdBar(s.completedPlans.length,due.length,'Scheduled plans with logged workouts'):'<small>No scheduled plan</small>'))
+ }
+ if(k==='nutrition'){
+  const n=s.nutrients,unit=(u,x)=>biNumber(x.value)?biFmt(x.value,'',0)+(x.partial?'*':'')+(biNumber(x.target)&&x.target>0?' / '+biFmt(x.target,'',0):'')+u:'—';
+  const metric=(label,k,u)=>bdMetric(label,unit(u,n[k]),bdBar(n[k].value,n[k].target,label));
+  const water=biSum(s.water,r=>r.ml),partial=Object.values(n).some(x=>x.partial);
+  return bdTitle(k,'Nutrition','<span class="bd-metrics">'+metric('Calories','kcal','')+metric('Protein (g)','protein','')+metric('Carbs (g)','carbs','')+metric('Fat (g)','fat','')+'</span><small>Water: '+esc(biFmt(water,' ml',0))+(biNumber(s.waterTarget)&&s.waterTarget>0?' / '+esc(biFmt(s.waterTarget,' ml',0)):'')+'</small>'+bdBar(water,s.waterTarget,'Water')+(partial?'<small>* Partial food data</small>':''))
+ }
+ if(k==='wellbeing'){
+  const w=s.wellbeing,scale=['Very low','Low','Moderate','High','Very high'],mood=['Very low','Low','Neutral','Good','Very good'];
+  return bdTitle(k,'Wellbeing','<span class="bd-metrics">'+bdMetric('Sleep',biFmt(w.sleep,' h'))+bdMetric('Mood',mood[w.mood-1]||'—')+bdMetric('Energy',scale[w.energy-1]||'—')+bdMetric('Stress',scale[w.stress-1]||'—')+'</span><small>'+ (s.logs.wellbeing.length?'✓ Check-in recorded':'No check-in yet')+'</small>')
+ }
+ if(k==='development'){
+  const classic=s.learning.filter(r=>r.kind==='classic-day').length,insights=s.learning.filter(r=>r.kind==='insight').length,review=s.learning.filter(r=>r.kind==='insight-review').length;
+  return bdTitle(k,'Self-Development','<span class="bd-metrics">'+bdMetric('Learning min',biFmt(biTime(s.study),'',0))+bdMetric('Pages logged',biFmt(biSum(s.study,r=>r.pages),'',0))+bdMetric('Classics',classic)+bdMetric('Insights',insights)+'</span><small>'+review+' '+(review===1?'review':'reviews')+' · '+s.learning.filter(r=>r.kind==='reflection'||r.kind==='wisdom').length+' notes</small>')
+ }
+ if(k==='cognition'){
+  const accuracy=biAccuracy(s.cog);
+  return bdTitle(k,'Cognitive Fitness','<span class="bd-metrics">'+bdMetric('Practice min',biFmt(biTime(s.cog),'',0))+bdMetric('Sessions',s.cog.length)+bdMetric('Practice accuracy',biFmt(accuracy,'%',0),biNumber(accuracy)?bdBar(accuracy,100,'Answered practice accuracy'):'')+'</span><small>'+ (s.cog.length?s.cog[0].title||'Practice logged':'No practice yet')+'</small>')
+ }
+ if(k==='relationships'){
+  const a=s.rel.filter(r=>r.kind==='session'),g=s.rel.filter(r=>r.kind==='gratitude'),r=s.rel.filter(r=>r.kind==='reflection');
+  return bdTitle(k,'Relationships','<span class="bd-metrics">'+bdMetric('Moments',a.length)+bdMetric('Time (min)',biFmt(biTime(a),'',0))+bdMetric('Gratitude',g.length)+bdMetric('Reflections',r.length)+'</span><small>'+esc(g.length?'Gratitude recorded':a.length?'Connection recorded':'No moments logged')+'</small>')
+ }
+ if(k==='goals'){
+  return bdTitle(k,'Goals & Journeys','<span class="bd-ring-row">'+biRing(s.goal.ratio,'Current target progress','gold')+'<span><strong>'+s.goals.length+' active</strong><small>'+s.goal.reached+' / '+s.goal.measured+' targets reached</small></span></span><small>Current goal progress</small>')
+ }
+ return ''
+}
+function bdDashboard(){
+ const s=bdToday(),written=!!bjData().daily[s.day],total=s.visible.length;
+ return '<div class="b-intro bd-hero"><span class="b-eyebrow">LIVE DELIBERATELY</span><h2>Today in Becoming</h2><p>'+esc(pd(s.day).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))+'</p><div class="bd-overview"><span><strong>'+s.active+' / '+total+'</strong><small>pillars recorded</small></span><span><strong>'+s.entries+'</strong><small>activities logged</small></span><span><strong>'+(written?'✓':'—')+'</strong><small>daily journal</small></span></div></div>'+
+ '<nav class="bd-actions" aria-label="Daily actions">'+bButton('Today’s journal','journal','class="b-primary"')+bButton('Progress Dashboard','insights')+'</nav>'+
+ '<h2 class="b-section-title">Today’s progress</h2><div class="b-grid b-growth-grid">'+s.visible.map(k=>bdTodayTile(k,s)).join('')+bdTodayTile('goals',s)+'</div>'+
+ '<nav class="b-dashboard-tools bd-bottom" aria-label="Becoming tools">'+bButton('Personalise','personalise')+'</nav>';
+}
 /* END GENERATED BECOMING MODULES */
 /* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
 /* BEGIN OFFLINE MEDITATION AUDIO */

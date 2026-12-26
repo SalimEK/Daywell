@@ -105,16 +105,7 @@ function bIcon(k){
   var paths={meditation:'<circle cx="12" cy="7" r="2.2"/><path d="M7 13c2-4 8-4 10 0M5 16c3-1 5 0 7 3 2-3 4-4 7-3M7 19h10"/>',fitness:'<path d="M2 9v6M5 6v12M8 12h8M16 6v12M19 9v6"/>',nutrition:'<path d="M12 8c-5-4-10-1-9 4 1 7 6 10 9 7 3 3 8 0 9-7 1-5-4-8-9-4zM12 8c0-3 2-5 5-5M12 7c-2-2-3-3-5-3"/>',wellbeing:'<path d="M3 12h4l2-4 3 9 2-5h7M12 21C4 17 1 11 4 7c2-3 6-3 8 0 2-3 6-3 8 0 3 4 0 10-8 14z"/>',development:'<path d="M12 5v15M12 6C8 3 4 4 3 5v13c3-1 6-1 9 2 3-3 6-3 9-2V5c-3-1-6-1-9 1z"/>',relationships:'<path d="M12 20 4 13C-1 7 7 2 12 8c5-6 13-1 8 5z"/><path d="M7 12h2m6 0h2"/>',cognition:'<path d="M12 4c-5-4-9 1-7 5-4 4-1 9 3 9 0 4 4 4 4 1V4zm0 0c5-4 9 1 7 5 4 4 1 9-3 9 0 4-4 4-4 1M5 9c3-1 5 1 5 3m9-3c-3-1-5 1-5 3"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3m-4 0h4v4"/>'};
   return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[k]+'</svg>'
 }
-function bDashboard(){
-  var cfg=bData(),active=cfg.journeys.filter(j=>!j.archived),check=bRecords('wellbeing').some(r=>r.kind==='checkin'&&r.date===bNow());
-  var todayCount=B_KEYS.reduce((n,k)=>n+bSessions(k).filter(r=>r.date===bNow()).length,0);
-  var prompts='<div class="b-intro"><span class="b-eyebrow">LIVE DELIBERATELY</span><h2>Become who you choose to be.</h2><p>Small actions. Meaningful progress.</p></div>';
-  var brief={meditation:'Calm & awareness',fitness:'Strength & movement',nutrition:'Food & hydration',wellbeing:'Sleep, energy & health',development:'Learning & wisdom',relationships:'Connection & purpose',cognition:'Reasoning, memory & focus'};
-  var tiles=B_KEYS.filter(k=>!cfg.disabled.includes(k)&&BECOMING_MODULES[k]).map(k=>{var m=BECOMING_MODULES[k],n=bSessions(k).filter(x=>x.date>=bRange(7)&&x.date<=bNow()).length;return '<button type="button" class="b-tile b-tone-'+k+'" data-baction="open-'+k+'"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(m.title)+'</strong><span>'+brief[k]+'</span><small>'+n+' '+(n===1?'activity':'activities')+' · 7 days</small></button>'}).join('')+'<button type="button" class="b-tile b-tone-goals" data-baction="journeys"><span class="b-icon">'+bIcon('goals')+'</span><strong>Goals & Journeys</strong><span>Direction & progress</span><small>'+active.length+' active</small></button>';
-  return prompts+'<section class="b-card b-today"><div class="b-today-title"><h2>Today</h2><span>'+todayCount+' '+(todayCount===1?'activity':'activities')+' logged</span></div><div class="b-actions">'+bButton('Today’s journal','journal','class="b-primary"')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div></section>'+
-    '<h2 class="b-section-title">My Growth</h2><div class="b-grid b-growth-grid">'+tiles+'</div>'+
-    '<nav class="b-dashboard-tools" aria-label="Becoming tools">'+bButton('Progress Dashboard','insights')+bButton('Personalise','personalise')+'</nav>';
-}
+function bDashboard(){return bdDashboard()}
 function bJourneyForm(j){
   var duration=j?Math.round((pd(j.end)-pd(j.start))/86400000)+1:30;
   return bCard(j?'Edit journey':'New journey',

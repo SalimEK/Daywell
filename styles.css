@@ -1757,3 +1757,50 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .bj-date-nav+.bj-part summary{margin:3px 0!important}
 
 .bj-book{display:grid;gap:11px;min-width:0}
+
+/* Build 102: a concise daily overview using real logged values rather than generic seven-day counts. */
+.b-dashboard .bd-hero{padding:11px 13px}
+.b-dashboard .bd-hero h2{font-size:22px;margin:2px 0}
+.b-dashboard .bd-hero p{font-size:12px;margin:2px 0 8px}
+.bd-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;text-align:center}
+.bd-overview>span{display:block;background:#390613;border:1px solid #c99b51;border-radius:8px;padding:6px 3px;min-width:0}
+.bd-overview strong{display:block;font:600 17px Georgia,serif;color:#fff5dc}
+.b-dashboard .bd-overview small{display:block;font-size:10px;color:#edce90;white-space:normal}
+.bd-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.bd-actions .b-btn{min-height:44px;font-size:12px;padding:7px 5px}
+.b-dashboard .bd-daily-tile{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:7px;min-height:124px;padding:9px 9px 8px;overflow:hidden;text-align:left}
+.bd-tile-head{display:grid;grid-template-columns:25px minmax(0,1fr) 8px;align-items:center;gap:5px}
+.b-dashboard .bd-daily-tile .bd-tile-head .b-icon{display:grid;place-items:center;width:22px;height:22px;padding:1px}
+.bd-tile-head .b-icon svg{width:19px;height:19px}
+.b-dashboard .bd-daily-tile .bd-tile-head strong{font-size:13.5px;line-height:1.12;color:#390613}
+.b-dashboard .bd-daily-tile .bd-chevron{font-size:18px;color:#a67c35;justify-self:end}
+.bd-tile-data{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bd-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 6px}
+.bd-metric{display:flex!important;flex-direction:column;gap:2px;min-width:0}
+.b-dashboard .bd-metric .bd-label{font-size:10px;color:#725342;line-height:1.18}
+.b-dashboard .bd-metric strong{font:600 14px Georgia,serif;color:#390613;overflow-wrap:anywhere;line-height:1.12}
+.b-dashboard .bd-tile-data small{display:block;font-size:10.5px;line-height:1.2;color:#725342;margin:0}
+.bd-mini-track{height:4px;background:#e6d6bd;border-radius:3px;display:block!important;overflow:hidden}
+.bd-mini-track i{display:block;height:100%;background:#821735;border-radius:3px}
+.bd-ring-row{display:flex!important;align-items:center;gap:5px;min-width:0}
+.bd-ring-row .bd-mini-ring,.bd-ring-row .bi-ring{width:57px;height:57px;flex:none}
+.b-dashboard .bd-ring-row strong{font:600 14px Georgia,serif;display:block}
+.b-dashboard .bd-ring-row>span{min-width:0;flex:1;overflow-wrap:anywhere}
+.bd-status{display:block!important;color:#725342;font-size:11px;font-weight:600}
+.b-dashboard .bd-status.bd-done{color:#476543}
+.bd-name{overflow:hidden;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.bd-bottom{grid-template-columns:1fr}
+.fit-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 10px}
+.fit-weekdays label{margin:0!important;display:flex!important;flex-direction:column;align-items:center;gap:4px;padding:5px 0;border:1px solid #c99b51;border-radius:8px;background:#fff5dc;font-size:11px!important;cursor:pointer}
+.fit-weekdays label:has(input:checked){background:#821735;color:#fff5dc!important}
+.fit-weekdays input{width:17px;height:17px;margin:0}
+@media(max-width:360px){.b-dashboard .bd-daily-tile{padding:8px 6px;min-height:118px}.bd-tile-head{grid-template-columns:22px minmax(0,1fr) 7px;gap:3px}.b-dashboard .bd-daily-tile .bd-tile-head strong{font-size:12px}.b-dashboard .bd-metric strong{font-size:13px}.bd-ring-row .bd-mini-ring,.bd-ring-row .bi-ring{width:50px;height:50px}}
+/* Override the old tile's direct-child grid rules for the nested metric cards. */
+.b-dashboard .bd-daily-tile span:not(.b-icon),
+.b-dashboard .bd-daily-tile strong,
+.b-dashboard .bd-daily-tile small,
+.b-dashboard .bd-daily-tile .b-icon{grid-column:auto;grid-row:auto}
+.b-dashboard .bd-daily-tile .bd-tile-head .b-icon{align-self:center}
+.b-dashboard .bd-daily-tile .bd-metrics>.bd-metric{grid-column:auto;grid-row:auto}
+.b-dashboard .bd-daily-tile .bd-tile-head strong{align-self:center}
+.b-dashboard .bd-daily-tile .bd-chevron{align-self:center}
