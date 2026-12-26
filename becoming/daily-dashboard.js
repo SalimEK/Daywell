@@ -80,7 +80,7 @@ function bdTodayTile(k,s){
   return bdTitle(k,'Relationships',bdPair(bdDonut(s.rel.length,'entries',[a.length,g.length,r.length,s.rel.length-a.length-g.length-r.length],'Moments '+a.length+', gratitude '+g.length+', reflections '+r.length),'<strong>'+a.length+' moments</strong>'+bdSmall(biFmt(biTime(a),' min',0))+bdSmall(g.length+' gratitude')+bdSmall(r.length+' '+(r.length===1?'reflection':'reflections'))))
  }
  if(k==='goals'){
-  return bdTitle(k,'Goals & Journeys',bdPair(biRing(s.goal.ratio,'Current target progress','gold'),'<strong>'+s.goals.length+' active</strong>'+bdSmall(s.goal.reached+' / '+s.goal.measured+' targets reached')))
+  return bdTitle(k,'Goals & Journeys',bdPair(biRing(s.goal.ratio,'Current target progress','gold'),'<strong>'+s.goals.length+' active</strong>'+bdSmall(s.goal.reached+'/'+s.goal.measured+' targets reached')))
  }
  return ''
 }

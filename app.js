@@ -2763,7 +2763,7 @@ function bdTodayTile(k,s){
   return bdTitle(k,'Relationships',bdPair(bdDonut(s.rel.length,'entries',[a.length,g.length,r.length,s.rel.length-a.length-g.length-r.length],'Moments '+a.length+', gratitude '+g.length+', reflections '+r.length),'<strong>'+a.length+' moments</strong>'+bdSmall(biFmt(biTime(a),' min',0))+bdSmall(g.length+' gratitude')+bdSmall(r.length+' '+(r.length===1?'reflection':'reflections'))))
  }
  if(k==='goals'){
-  return bdTitle(k,'Goals & Journeys',bdPair(biRing(s.goal.ratio,'Current target progress','gold'),'<strong>'+s.goals.length+' active</strong>'+bdSmall(s.goal.reached+' / '+s.goal.measured+' targets reached')))
+  return bdTitle(k,'Goals & Journeys',bdPair(biRing(s.goal.ratio,'Current target progress','gold'),'<strong>'+s.goals.length+' active</strong>'+bdSmall(s.goal.reached+'/'+s.goal.measured+' targets reached')))
  }
  return ''
 }
@@ -2798,7 +2798,7 @@ function purchaseTypeFields(x,editing){
   }).join('')+'</select>'
 }
 var D={Habits:[], 'To-do':[], Events:[], Medicine:[], Groceries:[], Notes:[]};
-var today=mid(new Date()),sel=today,view='home',medHidden=true;
+var today=mid(new Date()),sel=today,view='home',medHidden=true,settingsReturnBecoming=false;
 // Only the launch preference is persisted. Demo has its own in-memory store.
 var privacyKey='praxis_launch_view',privateLaunch=false,privacyMessage='';
 var pageQuery=typeof location==='undefined'?null:new URLSearchParams(location.search);
@@ -2934,10 +2934,14 @@ function home(){
   '<div class="home-card-spacer" aria-hidden="true"></div>'+wide('Groceries')+wide('Notes')+'<button type="button" class="becoming-launch" data-go="Becoming" aria-label="Becoming, personal growth"'+(privacyHidden?' disabled title="Reveal personal details on Home first"':'')+'><span class="becoming-launch-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8M12 13c-6 0-8-4-8-8 5 0 8 3 8 8zm0 4c5 0 8-3 8-8-5 0-8 3-8 8zM7 21h10"/><path d="m12 3 .7 1.7L14.4 5.4l-1.7.7L12 7.8l-.7-1.7-1.7-.7 1.7-.7z"/></svg></span><span class="becoming-launch-text"><strong>Becoming</strong><small>Become who you choose to be.</small></span><span class="becoming-launch-arrow" aria-hidden="true">'+(privacyHidden?'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>':'<svg class="becoming-chevron" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l6 7-6 7"/></svg>')+'</span></button>'}
 var sectionChart='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>';
 function sectionHeader(title,subtitle,bubble){
-  return '<div class="hh section-header"><h1>'+esc(title)+'</h1>'+
-    '<button type="button" class="section-home" data-go="Home" aria-label="Home" title="Home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.3 12 3.5l8.5 6.8M5.5 9.1v10a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-10M10 20.1v-5.2h4v5.2"/></svg></button>'+
+  var home='<button type="button" class="section-home" data-go="Home" aria-label="Home" title="Home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.3 12 3.5l8.5 6.8M5.5 9.1v10a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-10M10 20.1v-5.2h4v5.2"/></svg></button>';
+  var controls=view==='Becoming'
+    ?'<div class="becoming-header-tools"><button type="button" class="section-home becoming-settings" data-go="Settings" aria-label="Settings" title="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h5l.6 2.8 1.5.9 2.6-.9 2.5 4.3-2.1 1.8v1.4l2.1 1.8-2.5 4.3-2.6-.9-1.5.9-.6 2.8h-5l-.6-2.8-1.5-.9-2.6.9-2.5-4.3 2.1-1.8v-1.4L2.3 9.6l2.5-4.3 2.6.9 1.5-.9z"/><circle cx="12" cy="12" r="3.3"/></svg></button>'+home+'</div>'
+    :home;
+  return '<div class="hh section-header"><h1>'+esc(title)+'</h1>'+controls+
     '<p class="tag section-subtitle">'+esc(subtitle)+'</p>'+(bubble||'')+'</div>';
 }
+function settingsReturnButton(){return settingsReturnBecoming&&!privacyHidden?'<button type="button" class="bk becoming-return" data-return-becoming>‹ Back to Becoming</button>':''}
 function sectionProgress(label,done,total){
   return '<div class="hcap section-progress" role="group" aria-label="'+esc(label+': '+done+' of '+total)+'">'+
     '<span>'+sectionChart+esc(label)+' · '+done+'/'+total+'</span><div class="bar" aria-hidden="true"><i style="width:'+(total?100*done/total:0)+'%"></i></div></div>';
@@ -2954,9 +2958,9 @@ function listSectionProgress(k,records,now){
 function placeholder(k){
  if(k==='Custom lists')return lookupPage();
  if(k!=='Settings')return '<div class="ph"><h1>'+esc(k)+'</h1><button data-go="Home">Back to Home</button></div>';
- if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+
+ if(demoMode)return '<div class="sv settings-page">'+sectionHeader('Settings','Demo mode · Sample data only.')+settingsReturnButton()+
    '<div class="wc"><h3>Demo mode</h3><p class="hp">Personal data and backups aren’t available here.</p><button type="button" class="settings-action" data-demo-exit>Exit demo</button></div>'+praxisTourSettings()+'</div>';
- return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+privacySettings()+praxisTourSettings()+'<div class="wc"><h3>Legal</h3><button type="button" class="settings-action" data-praxis-legal>Legal documents &amp; acceptance history</button></div><div class="wc praxis-update-settings" data-praxis-update-settings></div>'+
+ return '<div class="sv settings-page">'+sectionHeader('Settings','Your Praxis data and preferences.')+settingsReturnButton()+privacySettings()+praxisTourSettings()+'<div class="wc"><h3>Legal</h3><button type="button" class="settings-action" data-praxis-legal>Legal documents &amp; acceptance history</button></div><div class="wc praxis-update-settings" data-praxis-update-settings></div>'+
    (privacyHidden?'<div class="wc"><p class="hp">Reveal on Home to access personal settings and backups.</p></div></div>':'<div class="wc">'+backupSettings()+'</div><div class="wc"><h3>Storage</h3>'+storageSettings()+'</div>'+lookupSettings()+calCleanupSettings()+'</div>')
 }
 function downloadFile(data,name){
@@ -3260,7 +3264,7 @@ function settingsAct(a){
   if(a==='privacy-demo'){switchDemo(true);return}
   if(a==='privacy-standard'||a==='privacy-private'){
     var next=a==='privacy-private';
-    try{localStorage.setItem(privacyKey,next?'private':'standard');privateLaunch=next;privacyHidden=next;medHidden=true;privacyMessage=''}
+    try{localStorage.setItem(privacyKey,next?'private':'standard');privateLaunch=next;privacyHidden=next;medHidden=true;privacyMessage='';if(next)settingsReturnBecoming=false}
     catch(ignore){privacyMessage='Couldn’t save the launch view on this device.'}
     render();document.querySelector('[data-a="'+a+'"]')?.focus({preventScroll:true});return
   }
@@ -3434,7 +3438,8 @@ document.addEventListener('click',function(e){
   if(d.demoExit!==undefined&&demoMode){switchDemo(false);return}
   if(d.privacyEye!==undefined&&view==='home'&&!demoMode){togglePrivacy();return}
   if(privacyHidden&&d.go&&d.go!=='Home'&&d.go!=='Settings')return;
-  if(d.go){if(view==='Notes'||d.go==='Notes')noteResetView();if(view==='Custom lists'||d.go==='Custom lists'){lookupMerge=null;lookupOpen=''}if(view==='Becoming'&&!bLeave())return;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0;bReset()}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
+  if(d.returnBecoming!==undefined&&view==='Settings'&&settingsReturnBecoming&&!privacyHidden){settingsReturnBecoming=false;view='Becoming';renderAtTop();return}
+  if(d.go){if(view==='Notes'||d.go==='Notes')noteResetView();if(view==='Custom lists'||d.go==='Custom lists'){lookupMerge=null;lookupOpen=''}if(view==='Becoming'&&!bLeave())return;if(d.go==='Settings'&&view==='Becoming')settingsReturnBecoming=true;else if(d.go!=='Settings'&&d.go!=='Custom lists')settingsReturnBecoming=false;if(d.go==='Becoming'){reviewMessage='';reviewOffset=0;bReset()}editListId=null;listEditorOpen=false;view=d.go==='Home'?'home':d.go;medScreen='today';medLogDraft=null;render();window.scrollTo(0,0)}
   else if(d.step){sel=addD(sel,+d.step);render()}
   else if(d.day!==undefined){sel=addD(addD(sel,-((sel.getDay()+6)%7)),+d.day);render()}
   else if(d.today){today=mid(new Date());sel=today;render()}
