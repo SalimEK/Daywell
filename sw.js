@@ -4,7 +4,7 @@
 // A complete, coherent release waits until all old windows close OR a user
 // explicitly requests activation from the only open Praxis window.
 // Match these versioned asset URLs to index.html.
-const RELEASE = '99';
+const RELEASE = '100';
 const scope = new URL(self.registration.scope);
 const asset = path => new URL(path, scope).href;
 // Keep the original cache prefix so this release can retire the previous cache.
@@ -12,12 +12,13 @@ const PREFIX = 'daywell-shell:' + scope.href + ':';
 const CACHE = PREFIX + RELEASE;
 const HOME = asset('./');
 const INDEX = asset('./index.html');
-const CSS = asset('./styles.css?v=99');
-const APP = asset('./app.js?v=99');
+const CSS = asset('./styles.css?v=100');
+const APP = asset('./app.js?v=100');
 const LEGAL = asset('./legal.js?v=98');
 const TEXTS = asset('./legal-texts.js?v=98');
 const LEGAL_PDF = asset('./assets/Praxis-Legal-Package.pdf');
-const ASSETS = new Set([CSS, APP, LEGAL, TEXTS, LEGAL_PDF, asset('./manifest.webmanifest'), asset('./assets/praxis-wordmark.ttf'),
+const CLASSICS=asset('./assets/praxis-classics.js?v=100');
+const ASSETS = new Set([CLASSICS, CSS, APP, LEGAL, TEXTS, LEGAL_PDF, asset('./manifest.webmanifest'), asset('./assets/praxis-wordmark.ttf'),
   asset('./assets/praxis-circle-mark.svg'), asset('./assets/praxis-circle-icon-180.png'), asset('./assets/praxis-circle-icon-192.png'), asset('./assets/praxis-circle-icon-512.png')]);
 
 self.addEventListener('install', event => {
@@ -27,11 +28,11 @@ self.addEventListener('install', event => {
       await cache.addAll([HOME, INDEX, ...ASSETS].map(url => new Request(url, { cache: 'reload' })));
       for (const url of [HOME, INDEX]) {
         const html = await (await cache.match(url)).text();
-        if (!html.includes('./styles.css?v=99') || !html.includes('./app.js?v=99') || !html.includes('./legal.js?v=98') || !html.includes('./legal-texts.js?v=98') || !html.includes('name="praxis-build" content="'+RELEASE+'"')) {
+        if (!html.includes('./assets/praxis-classics.js?v=100') || !html.includes('./styles.css?v=100') || !html.includes('./app.js?v=100') || !html.includes('./legal.js?v=98') || !html.includes('./legal-texts.js?v=98') || !html.includes('name="praxis-build" content="'+RELEASE+'"')) {
           throw new Error('Praxis release has not finished propagating.');
         }
       }
-      for (const [url, type] of [[APP, /javascript/i], [LEGAL, /javascript/i], [TEXTS, /javascript/i], [LEGAL_PDF, /application\/pdf/i], [CSS, /text\/css/i]]) {
+      for (const [url, type] of [[CLASSICS, /javascript/i], [APP, /javascript/i], [LEGAL, /javascript/i], [TEXTS, /javascript/i], [LEGAL_PDF, /application\/pdf/i], [CSS, /text\/css/i]]) {
         if (!type.test((await cache.match(url)).headers.get('Content-Type') || '')) {
           throw new Error('Praxis release contains an unexpected asset type.');
         }

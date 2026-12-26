@@ -33,3 +33,5 @@ Build 98 replaces acceptance-receipt downloads with a read-only history of dates
 Shared legal UI standard: branded header and separate readable notice cards; full downloadable legal PDF with an in-app return path; explicit first-use acceptance and renewed consent for changed terms; local-only, read-only version/date history without a receipt download; safe recovery for existing records when relevant. Legal disclosures and protections remain specific to each application.
 
 Build 99 applies the approved ivory, burgundy and gold theme to Becoming, its growth sections, Reflection and Progress Dashboard. The organiser Home, records and legal package remain unchanged.
+
+Build 100 adds Wisdom & Learning and Reading & Reflection inside Self-Development, including original micro-lessons, recall reviews, the complete historical English texts of Meditations and Moral Letters to Lucilius in offline daily reading schedules, and paperback completion controls. No existing records or legal acceptance are changed.

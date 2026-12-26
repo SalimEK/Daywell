@@ -12,7 +12,7 @@ function bNow(){return dk(new Date())}
 function bModuleName(k){return BECOMING_MODULES[k]?.title||k}
 function bRecords(k){return bData().records[k]||[]}
 function bSessions(k){return bRecords(k).filter(bIsActivity)}
-function bIsActivity(r){return ['session','checkin','intake','meal','water','practice','entry','reflection','gratitude','kindness','experience','reading','learning','activity','workout','cardio','Meditation','Breathing','Stoic reflection','Buddhist-inspired'].includes(r.kind)}
+function bIsActivity(r){return ['session','checkin','intake','meal','water','practice','entry','reflection','gratitude','kindness','experience','reading','learning','activity','workout','cardio','Meditation','Breathing','Stoic reflection','Buddhist-inspired','insight','insight-review','classic-day'].includes(r.kind)}
 function bButton(label,action,extra=''){var cls='b-btn';extra=extra.replace(/class="([^"]*)"/g,(_,v)=>{cls+=' '+v;return ''});return '<button type="button" class="'+esc(cls)+'" data-baction="'+esc(action)+'" '+extra+'>'+esc(label)+'</button>'}
 function bCard(title,html){return '<section class="b-card"><h2>'+esc(title)+'</h2>'+html+'</section>'}
 function bField(label,id,type,value,attrs=''){return '<label for="'+esc(id)+'">'+esc(label)+'</label><input id="'+esc(id)+'" type="'+esc(type)+'" value="'+esc(value??'')+'" '+attrs+'>'}
@@ -69,7 +69,7 @@ function bForgetCredit(h,day){
   delete data.credits[key];(data.suppressed||(data.suppressed={}))[key]=true;Object.values(data.records).forEach(records=>records.forEach(r=>{if(r.habitCredit===key)delete r.habitCredit}));
 }
 function bAPI(k){
-  return {records:()=>bRecords(k),save:r=>bSave(k,r),remove:id=>bRemove(k,id),refresh:bRefresh,
+  return {records:()=>bRecords(k),save:r=>bSave(k,r),remove:id=>bRemove(k,id),refresh:bRefresh,top:renderAtTop,
     state:bStates[k]||(bStates[k]={}),escape:esc,today:bNow,card:bCard,button:bButton,field:bField,value:bValue,notice:bNotice};
 }
 function bOpt(value,label,selected){return '<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(label)+'</option>'}
@@ -165,7 +165,7 @@ function biSelect(k,r){
   if(k==='fitness')return ['session','recovery'].includes(r.kind);
   if(k==='nutrition')return ['intake','water'].includes(r.kind);
   if(k==='wellbeing')return r.kind==='checkin';
-  if(k==='development')return ['session','wisdom','reflection'].includes(r.kind);
+  if(k==='development')return ['session','wisdom','reflection','insight','insight-review','classic-day'].includes(r.kind);
   if(k==='relationships')return ['session','gratitude','reflection'].includes(r.kind);
   if(k==='cognition')return ['session','checkin'].includes(r.kind);
   return false
@@ -262,7 +262,7 @@ function bInsights(){
     (measures.some(([k])=>biLatest(well,k))?'<h3>Latest measurements in this period</h3>'+measures.map(([k,name,u])=>{var r=biLatest(well,k);return r?'<div class="b-row"><div>'+esc(name)+'<br><small>'+esc(r.date)+'</small></div><strong>'+esc(biFmt(r[k],u))+'</strong></div>':''}).join(''):'')+
     '<details><summary>More wellbeing charts</summary>'+biChart('Average reported mood',well,bins,r=>biMean(r,x=>x.mood),'/5',1,5)+biChart('Average reported stress',well,bins,r=>biMean(r,x=>x.stress),'/5',1,5)+biChart('Average sleep quality',well,bins,r=>biMean(r,x=>x.sleepQuality),'/5',1,5)+measures.filter(([k])=>biLatest(well,k)).map(([k,name,u])=>biChart('Average '+name.toLowerCase(),well,bins,r=>biMean(r,x=>x[k]),u)).join('')+'</details><p class="b-muted">Self-reported observations only; averages exclude unrecorded values.</p>');
   var dev=logs.development,learn=dev.filter(r=>r.kind==='session'),reading=learn.filter(r=>r.activity==='Reading'),books=all.development.filter(r=>r.kind==='book'),milestones=all.development.filter(r=>r.kind==='milestone'),skills=all.development.filter(r=>r.kind==='skill');
-  output+=biCard('development',biMetrics([[learn.length,'Learning sessions'],[biFmt(biTime(learn),' min'),'Learning minutes'],[biFmt(biTime(reading),' min'),'Reading time'],[biFmt(biSum(reading,r=>r.pages),' pages',0),'Pages logged'],[dev.filter(r=>r.kind==='wisdom').length,'Wisdom notes'],[dev.filter(r=>r.kind==='reflection').length,'Reflections']])+biChart('Time spent learning',learn,bins,biTime,' min')+
+  output+=biCard('development',biMetrics([[learn.length,'Learning sessions'],[biFmt(biTime(learn),' min'),'Learning minutes'],[biFmt(biTime(reading),' min'),'Reading time'],[biFmt(biSum(reading,r=>r.pages),' pages',0),'Pages logged'],[dev.filter(r=>r.kind==='wisdom').length,'Wisdom notes'],[dev.filter(r=>r.kind==='reflection').length,'Reflections'],[dev.filter(r=>r.kind==='insight').length,'Insights completed'],[dev.filter(r=>r.kind==='insight-review').length,'Insight reviews'],[dev.filter(r=>r.kind==='classic-day').length,'Classic reading days']])+biChart('Time spent learning',learn,bins,biTime,' min')+biChart('Insights and classic readings',dev.filter(r=>['insight','insight-review','classic-day'].includes(r.kind)),bins,r=>r.length,'',0)+
     '<h3>My library · current status</h3><p class="b-muted">'+books.filter(r=>r.status==='Finished').length+' of '+books.length+' books marked finished · '+skills.length+' skills · '+milestones.filter(r=>r.done).length+' of '+milestones.length+' milestones marked complete.</p>');
   var rel=logs.relationships,moments=rel.filter(r=>r.kind==='session'),grat=rel.filter(r=>r.kind==='gratitude'),purposes=all.relationships.filter(r=>r.kind==='purpose'&&r.next);
   output+=biCard('relationships',biMetrics([[moments.length,'Meaningful activities'],[biDays(rel),'Days recorded'],[biFmt(biTime(moments),' min'),'Intentional time logged'],[grat.length,'Gratitude entries'],[rel.filter(r=>r.kind==='reflection').length,'Reflections'],[purposes.filter(r=>r.done).length+' / '+purposes.length,'Purpose actions complete now']])+biChart('Moments and reflections',rel,bins,r=>r.length,'',0)+'<p class="b-muted">These are records of your intentions, not ratings of relationships.</p>');
@@ -1544,7 +1544,7 @@ BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hyd
    No external services, accounts, or copied commercial course content. */
 (function () {
   'use strict';
-  const kinds = { book: 'Book', skill: 'Skill', session: 'Practice session', milestone: 'Milestone', wisdom: 'Wisdom note', reflection: 'Reflection' };
+  const kinds = { book: 'Book', skill: 'Skill', session: 'Practice session', milestone: 'Milestone', wisdom: 'Wisdom note', reflection: 'Reflection', insight:'Insight completed', 'insight-review':'Insight review', 'classic-day':'Classic reading day' };
   const virtues = ['Wisdom', 'Courage', 'Justice', 'Temperance'];
   const prompts = {
     Wisdom: 'What did I learn today? What assumption deserves to be tested?',
@@ -1615,8 +1615,8 @@ BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hyd
     return (total ? pages + ' / ' + total + ' pages' : pages + ' pages logged') + ' · ' + sum(logs, 'minutes') + ' min';
   }
   function tabs(B) {
-    const active = B.state.tab || 'dashboard';
-    return '<div class="b-actions">' + [['dashboard','Overview'],['books','Reading'],['skills','Skills'],['wisdom','Wisdom'],['history','History']].map(([key,label]) =>
+    const active = B.state.tab==='classics'?'books':B.state.tab || 'dashboard';
+    return '<div class="b-actions">' + [['dashboard','Overview'],['books','Reading & Reflection'],['skills','Skills'],['wisdom','Wisdom & Learning'],['history','History']].map(([key,label]) =>
       B.button(label, 'tab', ' data-btab="' + key + '" aria-pressed="' + (key === active) + '"')).join('') + '</div>';
   }
   function list(B, rs, empty, formatter) {
@@ -1635,15 +1635,15 @@ BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hyd
       '<div><strong>' + sum(month,'minutes') + ' min</strong><br><span class="b-muted">Learning in 30 days</span></div>' +
       '<div><strong>' + books.length + ' books · ' + milestones.length + ' milestones</strong><br><span class="b-muted">Completed</span></div></div>') +
       B.card('Take one step today', '<div class="b-actions">' + btn(B,'Log a session','new-session',null,'b-primary') +
-        btn(B,'Add book','new-book') + btn(B,'Add skill','new-skill') + btn(B,'Reflect','new-reflection') + '</div>') +
-      B.card('Recently learned', list(B, rs.filter(r=>['session','wisdom','reflection'].includes(r.kind)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),'Your activity will appear here.',r=>formatEntry(B,r,rs)));
+        btn(B,'Add book','new-book') + btn(B,'Add skill','new-skill') + btn(B,'Reflect','new-reflection') + B.button('Wisdom & Learning','tab',' data-btab="wisdom"') + B.button('Reading & Reflection','tab',' data-btab="books"') + '</div>') +
+      B.card('Recently learned', list(B, rs.filter(r=>['session','wisdom','reflection','insight','insight-review','classic-day'].includes(r.kind)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),'Your activity will appear here.',r=>formatEntry(B,r,rs)));
   }
   function books(B, rs) {
     const sessions = rs.filter(r=>r.kind==='session');
-    return B.card('My books', '<div class="b-actions">' + btn(B,'Add book','new-book',null,'b-primary') + btn(B,'Log reading','new-reading') + '</div>' +
+    return B.card('Reflections in Words','<p class="b-muted">Read the complete Meditations and Moral Letters to Lucilius in daily portions, with private reflections and independent reading progress.</p>'+B.button('Open Reflections in Words','tab',' data-btab="classics" class="b-primary"'))+B.card('My Books', '<div class="b-actions">' + btn(B,'Add book','new-book',null,'b-primary') + btn(B,'Log reading','new-reading') + '</div>' +
       list(B,rs.filter(r=>r.kind==='book'),'Add a book to begin your reading journey.',r =>
       row(B,r.title,[r.author,r.status,bookProgress(B,r,sessions)].filter(Boolean).join(' · '),
-      actions(B,r,btn(B,'Log reading','link-reading',r.id)))));
+      actions(B,r,btn(B,'Log reading','link-reading',r.id)+(r.status==='Finished'?'':btn(B,'Mark finished','finish-book',r.id))))+(r.notes?'<p class="b-muted">'+B.escape(r.notes)+'</p>':'')));
   }
   function skills(B, rs) {
     const sessions = rs.filter(r=>r.kind==='session');
@@ -1661,7 +1661,8 @@ BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hyd
   }
   function wisdom(B, rs) {
     const month = span(B, rs.filter(r=>r.kind==='reflection'),30);
-    return B.card('The four Stoic virtues','<p class="b-muted">Reflection is a practice, not a score. Choose a virtue and consider how to apply it.</p>'+
+    if(B.state.insight)return insightDetail(B,rs);
+    return insightPicker(B,rs) + B.card('The four Stoic virtues','<p class="b-muted">Reflection is a practice, not a score. Choose a virtue and consider how to apply it.</p>'+
       virtues.map(v=>'<div class="b-row"><div><strong>'+v+'</strong><p class="b-muted">'+B.escape(prompts[v])+'</p></div>'+B.button('Reflect','virtue',' data-bvirtue="'+v+'"')+'</div>').join('')+
       '<p class="b-muted">'+month.length+' reflections in the last 30 days.</p>') +
       B.card('Wisdom library','<div class="b-actions">'+btn(B,'Add idea or quotation','new-wisdom',null,'b-primary')+btn(B,'Personal reflection','new-reflection')+'</div>'+
@@ -1669,17 +1670,17 @@ BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hyd
   }
   function formatEntry(B,r,rs){
     const linked = rs.find(x=>x.id===r.parentId);
-    let details=[r.date,kinds[r.kind],r.activity,r.minutes!=null?r.minutes+' min':'',r.pages!=null?r.pages+' pages':'',linked?.title||r.parentTitle,r.virtue].filter(Boolean).join(' · ');
+    let details=[r.date,kinds[r.kind],r.activity,r.minutes!=null?r.minutes+' min':'',r.pages!=null?r.pages+' pages':'',linked?.title||r.parentTitle,r.virtue,r.recall==='again'?'Recall again':r.recall==='known'?'Recalled well':''].filter(Boolean).join(' · ');
     let more='';
     for (const [label, value] of [['Source',r.source],['Idea',r.idea],['Reflection',r.notes],['Next action',r.next],['Reason',r.reason]]) {
       if(value)more += '<p><strong>'+label+':</strong> '+B.escape(value)+'</p>';
     }
-    return '<div class="b-row"><div><strong>'+B.escape(r.title)+'</strong><div class="b-muted">'+B.escape(details)+'</div>'+more+'</div>'+actions(B,r)+'</div>';
+    return '<div class="b-row"><div><strong>'+B.escape(r.title)+'</strong><div class="b-muted">'+B.escape(details)+'</div>'+more+'</div>'+(['insight','insight-review','classic-day'].includes(r.kind)?'<div class="b-actions">'+(r.kind==='classic-day'?btn(B,'Open reading','classic-history',r.id):btn(B,'Open insight','insight-open',r.lessonId))+btn(B,'Delete','delete',r.id)+'</div>':actions(B,r))+'</div>';
   }
   function history(B,rs){
     const filter = B.state.filter || 'all';
-    const entries = rs.filter(r=>filter === 'all' ? ['session','wisdom','reflection','milestone'].includes(r.kind) : r.kind===filter);
-    return B.card('Activity history','<div class="b-actions">'+[['all','All'],['session','Sessions'],['wisdom','Ideas'],['reflection','Reflections'],['milestone','Milestones']].map(([k,t])=>B.button(t,'filter',' data-bfilter="'+k+'" aria-pressed="'+(k===filter)+'"')).join('')+'</div>'+
+    const entries = rs.filter(r=>filter === 'all' ? ['session','wisdom','reflection','milestone','insight','insight-review','classic-day'].includes(r.kind) : r.kind===filter);
+    return B.card('Activity history','<div class="b-actions">'+[['all','All'],['session','Sessions'],['wisdom','Ideas'],['reflection','Reflections'],['milestone','Milestones'],['insight','Insights'],['insight-review','Reviews'],['classic-day','Classic readings']].map(([k,t])=>B.button(t,'filter',' data-bfilter="'+k+'" aria-pressed="'+(k===filter)+'"')).join('')+'</div>'+
       list(B,entries,'Nothing logged yet.',r=>formatEntry(B,r,rs)));
   }
   function form(B,rs){
@@ -1738,6 +1739,103 @@ BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hyd
     if(!B.save(entry)){B.state.form=entry; B.refresh();return;}
     B.notice('Saved.');
   }
+  // Original short lessons; no commercial summaries or copyrighted course text.
+  const insights = [
+    ['control','Stoicism','What is yours to choose?','You cannot guarantee the outcome of your effort. You can decide how carefully and honestly you act. Let your attention follow your choices, not the uncontrollable result.','Which concern today lies outside my direct control?','Write two columns: what is mine to do, and what is not. Do one item from the first.'],
+    ['impressions','Stoicism','Examine the first impression','The first explanation that comes to mind may be incomplete. Distinguish an event from your immediate interpretation of it before deciding how to respond.','What am I assuming about another person’s intentions?','Describe one frustrating event in neutral, observable language.'],
+    ['time','Stoicism','Spend time intentionally','Time is a resource that cannot be recovered. A busy day is not necessarily a well-spent day. Choose one action worth your attention.','What would make today meaningful even if nothing else got done?','Protect fifteen minutes for that action.'],
+    ['virtue','Stoicism','Character before applause','Approval is pleasant but unreliable. When you choose an action because it is right even when nobody sees it, you practise integrity.','Would I make the same choice if nobody knew?','Do one quiet act of fairness or generosity.'],
+    ['obstacle','Stoicism','Work with the obstacle','A setback reveals a constraint, sometimes a skill worth developing. Acceptance is not surrender: it means responding to reality rather than wishing it away.','What can this constraint teach me?','Name one next step possible under the actual conditions.'],
+    ['mortality','Stoicism','Value the finite','Remembering that opportunities and relationships are finite can clarify priorities without making life grim. What matters deserves attention now.','What am I postponing without good reason?','Reach out to someone or finish a small meaningful task.'],
+    ['restraint','Stoicism','Leave room for restraint','A desire can be acknowledged without obeying it. Practising moderation is not a rejection of pleasure; it protects your freedom to choose.','Which desire is making my choices for me?','Delay one unnecessary purchase or indulgence and observe the urge.'],
+    ['courage','Stoicism','Act before fear disappears','Courage does not require certainty or comfort. It means taking a worthwhile action while recognizing what you fear.','What good action am I avoiding because it is uncomfortable?','Take a small reversible step toward it.'],
+    ['justice','Stoicism','Give each person their due','Fairness requires looking beyond your own convenience. Treat the interests of others as real even when they conflict with yours.','Whose perspective is missing from my decision?','Ask for or consider that perspective before deciding.'],
+    ['patience','Stoicism','Do not borrow trouble','Planning for a difficulty is useful; repeatedly living through it in imagination may not be. Make a plan and return to the present.','Am I preparing or merely rehearsing worry?','Write one practical contingency and then return to your task.'],
+    ['reputation','Stoicism','Choose what deserves respect','Reputation belongs partly to other people’s judgment. Focus on being reliable rather than managing every impression.','Have I confused appearing competent with acting competently?','Correct something quietly even if no one will notice.'],
+    ['proportion','Stoicism','Change your scale','A small incident can occupy the whole mind when viewed too closely. Widen the frame without dismissing real concerns.','How much will this matter in a month?','Describe the incident in the context of your larger priorities.'],
+    ['speech','Stoicism','Let speech serve a purpose','Words can clarify or inflame. Before speaking, decide whether your contribution is useful, truthful and considerate.','What am I hoping to achieve by saying this?','Pause before replying to a message that irritates you.'],
+    ['fortune','Stoicism','Enjoy without clinging','External goods may be welcome but not guaranteed. Appreciate what you have without demanding that it remain unchanged.','What gift am I treating as an entitlement?','Notice something pleasant and appreciate it without planning to possess more.'],
+    ['mistake','Stoicism','Correct rather than conceal','A mistake is an occasion to improve your judgment. Concealing it to protect pride can make the original problem larger.','What error could I acknowledge more readily?','Make one correction without excuses.'],
+    ['service','Stoicism','Work for more than yourself','A person’s actions affect the people around them. Consider how your daily responsibilities contribute to a shared life.','Who benefits when I do my work carefully?','Do one ordinary duty with deliberate care.'],
+    ['practice-virtue','Stoicism','Practise philosophy in ordinary life','Knowing a principle is easier than applying it under pressure. Test your values in small everyday decisions.','Where will I meet a chance to practise today?','Choose one virtue and one concrete situation.'],
+    ['attention-stoic','Stoicism','Return to the task at hand','Many things compete for your attention. Give the present responsibility a fair share before imagining the next one.','What is the most appropriate action right now?','Complete one task without switching to another.'],
+    ['anger','Stoicism','Leave a gap before reaction','Anger may signal a concern, but the first impulse need not dictate the response. Consider the facts and the consequence of your action.','What would be a constructive response to this concern?','Wait a moment, then write the response you actually want to make.'],
+    ['comparison','Stoicism','Compare conduct, not possessions','Another person’s fortune is not a measure of your character. Judge your decisions by the standards you choose for yourself.','Am I comparing outcomes that depend on different circumstances?','Notice one improvement in your own conduct.'],
+    ['enough','Stoicism','Know what is enough','More can be useful, but endless accumulation can obscure what it is for. Define the point at which a resource serves its purpose.','What would be sufficient in this situation?','Write a modest criterion for enough.'],
+    ['learning-humility','Stoicism','Keep the mind teachable','A fixed view of your own wisdom makes correction difficult. Treat disagreement as an opportunity to examine your reasons.','Where might my confidence exceed my understanding?','Ask one question you genuinely do not know the answer to.'],
+    ['consent','Stoicism','Choose assent carefully','A thought can be present without being true. You can suspend judgment while gathering enough information to decide.','Which claim have I accepted too quickly?','Separate what you observed from what you inferred.'],
+    ['evening','Stoicism','Review without condemnation','The evening is a chance to see choices clearly, not to punish yourself for imperfection. Keep what worked and learn from what did not.','What did I do well, and what will I change tomorrow?','Write one of each, then let the day end.'],
+    ['uncertainty','Reasoning','Confidence is not evidence','Feeling certain is different from having good evidence. A useful conclusion includes a sense of what could prove it wrong.','What evidence would change my mind?','Identify one plausible alternative and one observation that could distinguish it.'],
+    ['steelman','Reasoning','Understand before disagreeing','A disagreement is easier to evaluate when you can explain the strongest version of the other side. This does not require accepting it.','Could I describe their position in terms they would accept?','Summarize a competing view without sarcasm.'],
+    ['base','Reasoning','Start with the usual case','An unusual detail attracts attention, but context matters. Ask how common the possible explanations are before treating the most dramatic as most likely.','Am I ignoring the ordinary explanation?','List three explanations from ordinary to unusual.'],
+    ['tradeoff','Reasoning','Every choice has a cost','Choosing one option uses time, attention or resources that cannot be used elsewhere. Comparison matters more than asking whether an option is simply good.','What am I giving up by choosing this?','Compare two options using the same three criteria.'],
+    ['models','Reasoning','The map is not the territory','A model is a simplification, helpful because it leaves things out. Remember which assumptions it makes and where it might fail.','What is my current explanation leaving out?','Name one boundary condition of a model you use.'],
+    ['reverse','Reasoning','Look for ways to fail','Thinking about plausible failure can reveal overlooked requirements. The purpose is preparation, not pessimism.','If this plan failed, what would be a likely reason?','Add one small safeguard against that reason.'],
+    ['recall','Learning','Recall before rereading','Recognizing an idea when you see it is not the same as being able to explain it. Try retrieving it first, then compare with the source.','Can I explain yesterday’s idea without looking?','Close the text and summarize it in one sentence.'],
+    ['spacing','Learning','Return after a pause','Reviewing a concept later gives you a chance to notice what you actually retained. Revisit important ideas at increasing intervals.','Which idea is worth returning to?','Review one idea from several days ago.'],
+    ['teach','Learning','Teach the simple version','Explaining an idea in plain words exposes gaps that sophisticated vocabulary may hide. Simplify without distorting.','Which part is still unclear to me?','Explain one concept as if to a curious beginner.'],
+    ['practice','Learning','Practise the difficult part','Repeating a familiar routine may be comforting. Focus some practice on the specific step where your performance breaks down.','Where exactly do I struggle?','Isolate and practise that step for five minutes.'],
+    ['feedback','Learning','Use feedback as information','Separate the quality of a decision from your identity. Specific feedback gives you something to improve rather than something to defend.','What useful information can I extract from criticism?','Ask one focused question about how to improve.'],
+    ['transfer','Learning','Connect knowledge to another context','An idea is more useful when you can recognize situations in which it applies. Look for similarities and important differences.','Where else might this idea be useful?','Write down a new example from your work or home.'],
+    ['attention','Mindfulness','Notice the urge','An urge can appear before you have decided to act on it. Noticing it gives you room to choose rather than respond automatically.','Which impulse tends to take over my attention?','Pause for three comfortable breaths before acting on one impulse.'],
+    ['begin','Mindfulness','Begin again','Distraction is not failure. When you notice attention wandering, you have an opportunity to gently return to what you intended.','How do I react when I lose focus?','Practise returning to your chosen task without self-criticism.'],
+    ['change','Mindfulness','Notice change','Feelings and experiences fluctuate. Observing a change rather than treating a feeling as permanent can make room for perspective.','What has shifted since this morning?','Observe a sensation for a short time without trying to alter it.'],
+    ['kindness','Mindfulness','Kindness starts in the response','A difficult moment need not become a harsh judgment of yourself or someone else. Acknowledge the difficulty and choose a considerate response.','What would a kind but honest response sound like?','Offer yourself or someone else one respectful sentence.'],
+    ['small','Habits','Make the first step easy','An ambitious intention can be hard to begin. A small, clearly defined first step reduces the effort of starting.','What is the smallest meaningful version of this habit?','Set up the first two minutes of a task.'],
+    ['cue','Habits','Attach a cue to a practice','A routine can be easier to remember when it follows a stable event in your day. Use a cue that actually occurs regularly.','Which existing routine could anchor a new one?','Choose a cue and a tiny action that follows it.'],
+    ['environment','Habits','Shape your surroundings','The layout of a space influences what is convenient. Rather than relying only on willpower, make helpful actions easier and distractions less convenient.','What object makes an unhelpful choice easy?','Move one helpful item into view and one distraction out of reach.'],
+    ['identity','Habits','Keep promises proportionate','Consistency is built on promises you can realistically fulfil. Adjust a plan to match your circumstances without abandoning its purpose.','What promise could I keep even on a busy day?','Choose a minimum practice for difficult days.'],
+    ['repair','Relationships','Repair rather than win','In a disagreement, being right about a detail does not necessarily repair a relationship. Acknowledge your part, clarify the issue, and listen.','What matters more than winning this argument?','Ask a sincere question and listen without interrupting.'],
+    ['gratitude','Relationships','Make gratitude specific','Noticing a concrete act of care is more meaningful than a generic compliment. Express what someone did and why it mattered.','Who made my day a little better?','Thank that person specifically.'],
+    ['boundaries','Relationships','A clear boundary can be kind','Agreeing to everything may lead to resentment. A respectful limit can preserve both honesty and trust.','Where am I saying yes when I mean no?','Practise a clear, courteous response.'],
+    ['presence','Relationships','Give someone your full attention','Being together and being attentive are different. A few minutes of genuine attention can matter more than a long distracted conversation.','Who could use my undivided attention today?','Put your phone away for one conversation.']
+  ].map(([id,topic,title,idea,prompt,practice])=>({id,topic,title,idea,prompt,practice}));
+  const insightById=id=>insights.find(x=>x.id===id);
+  const lessonRecord=(rs,id)=>rs.find(r=>r.kind==='insight'&&r.lessonId===id);
+  const reviewRecords=(rs,id)=>sorted(rs.filter(r=>r.kind==='insight-review'&&r.lessonId===id));
+  function reviewDue(rs,id) {
+    const r=lessonRecord(rs,id);if(!r)return null;
+    const last=reviewRecords(rs,id)[0];
+    return dayBefore(last?.date||r.date,-(last?.interval||1));
+  }
+  function insightPicker(B,rs) {
+    const topic=B.state.topic||'All', topics=['All',...new Set(insights.map(x=>x.topic))];
+    const learned=rs.filter(r=>r.kind==='insight').length;
+    const due=insights.filter(x=>reviewDue(rs,x.id)&&reviewDue(rs,x.id)<=B.today());
+    const index=Math.floor(Date.parse(B.today()+'T00:00:00Z')/86400000)%insights.length;
+    const daily=insights[index], stoics=insights.filter(x=>x.topic==='Stoicism');
+    const stoic=stoics[Math.floor(Date.parse(B.today()+'T00:00:00Z')/86400000)%stoics.length];
+    return B.card('Daily insight','<p class="b-muted">'+B.escape(daily.topic)+' · 3–5 min · Original Praxis lesson</p><h3>'+B.escape(daily.title)+'</h3><p>'+B.escape(daily.idea)+'</p><div class="b-actions">'+btn(B,lessonRecord(rs,daily.id)?'Revisit insight':'Explore & practise','insight-open',daily.id,'b-primary')+'</div>')+
+      B.card('Daily Stoic practice','<p class="b-muted">An original reflection, not the commercial Daily Stoic book.</p><h3>'+B.escape(stoic.title)+'</h3><p>'+B.escape(stoic.prompt)+'</p>'+btn(B,'Reflect & practise','insight-open',stoic.id))+
+      B.card('Keep what you learn','<div class="b-grid"><div><strong>'+learned+' / '+insights.length+'</strong><br><small>Insights completed</small></div><div><strong>'+due.length+'</strong><br><small>Reviews due</small></div></div><p class="b-muted">Recall an idea before revealing it. Reviews are scheduled after 1, 3, 7, 14 and 30 days based on your own recall.</p>'+ (due.length?btn(B,'Review next','insight-review',due[0].id,'b-primary'):'<p class="b-muted">No reviews due today.</p>')+
+      '<details><summary>Completed insights & review history</summary>'+list(B,rs.filter(r=>['insight','insight-review'].includes(r.kind)),'Nothing completed yet.',r=>formatEntry(B,r,rs))+'</details>')+
+      B.card('Explore the library','<div class="b-actions">'+topics.map(t=>B.button(t,'insight-topic',' data-topic="'+B.escape(t)+'" aria-pressed="'+(topic===t)+'"')).join('')+'</div>'+insights.filter(x=>topic==='All'||x.topic===topic).map(x=>row(B,x.title,x.topic+' · '+(lessonRecord(rs,x.id)?'Completed':'Not yet completed'),btn(B,'Open','insight-open',x.id))).join(''));
+  }
+  function insightDetail(B,rs) {
+    const x=insightById(B.state.insight);if(!x){B.state.insight=null;return insightPicker(B,rs)}
+    const r=lessonRecord(rs,x.id), reviewing=B.state.review, reveal=B.state.reveal;
+    if(reviewing) return B.card('Recall · '+x.title,'<p>Explain the main idea in your own words before revealing it.</p>'+(!reveal?btn(B,'Reveal idea','insight-reveal',null,'b-primary'):'<p>'+B.escape(x.idea)+'</p><p class="b-muted">How well did you recall it?</p><div class="b-actions">'+btn(B,'Again tomorrow','insight-again',x.id)+btn(B,'Recalled well','insight-known',x.id,'b-primary')+'</div>')+btn(B,'‹ Back','insight-back'));
+    return B.card(x.title,'<p class="b-muted">'+B.escape(x.topic)+' · Original Praxis lesson</p><p>'+B.escape(x.idea)+'</p><h3>Reflect</h3><p>'+B.escape(x.prompt)+'</p><h3>Put it into practice</h3><p>'+B.escape(x.practice)+'</p>'+area(B,'Your reflection (optional)','bd-insight-notes',r?.notes)+area(B,'Your next action (optional)','bd-insight-next',r?.next,500)+'<div class="b-actions">'+btn(B,'‹ Back','insight-back')+btn(B,r?'Save reflection':'Mark completed','insight-complete',x.id,'b-primary')+(r?btn(B,'Review now','insight-review',x.id):'')+'</div>'+(r?'<p class="b-muted">Completed '+B.escape(r.date)+' · Next review '+B.escape(reviewDue(rs,x.id))+'</p>':''));
+  }
+  function classics(B,rs) {
+    if(typeof PRAXIS_CLASSICS==='undefined')return B.card('Reflections in Words','<p>The reading library could not load. Reopen Praxis online to finish the update.</p>');
+    const books=PRAXIS_CLASSICS, key=books[B.state.classicBook]?B.state.classicBook:'marcus', book=books[key];
+    function done(k,i){return rs.find(r=>r.kind==='classic-day'&&r.bookId===k&&r.day===i+1)}
+    const first=book.days.findIndex((_,i)=>!done(key,i));
+    const pos=Math.max(0,Math.min(book.days.length-1,B.state.classicDay??(first<0?book.days.length-1:first)));
+    const day=book.days[pos],saved=done(key,pos);
+    let label='';
+    const body=day.blocks.map(([heading,p])=>{let h=label===heading?'':'<h3>'+B.escape(heading)+'</h3>';label=heading;return h+'<p>'+B.escape(p)+'</p>'}).join('');
+    const selector='<div class="b-actions">'+Object.entries(books).map(([k,v])=>B.button(v.title,'classic-book',' data-book="'+k+'" aria-pressed="'+(k===key)+'"')).join('')+'</div>';
+    const summary=Object.entries(books).map(([k,v])=>{const n=v.days.filter((_,i)=>done(k,i)).length;return '<div><strong>'+B.escape(v.title)+'</strong><p class="b-muted">'+n+' / '+v.days.length+' days · '+Math.round(100*n/v.days.length)+'%</p><progress max="'+v.days.length+'" value="'+n+'" style="width:100%" aria-label="'+B.escape(v.title)+' progress"></progress></div>'}).join('');
+    const nav='<div class="b-actions">'+(pos>0?btn(B,'‹ Previous day','classic-prev'):'')+(pos<book.days.length-1?btn(B,'Next day ›','classic-next',null,'b-primary'):'')+btn(B,'Resume unfinished','classic-resume')+'</div>';
+    return B.card('Reflections in Words',B.button('‹ My Books','tab',' data-btab="books"')+'<p class="b-muted">Two complete English classics, one reading at a time. Read ahead or revisit any day at your own pace. Each book has its own completion record.</p><div class="b-grid">'+summary+'</div>'+selector)+
+      B.card(book.title,'<p class="b-muted">'+B.escape(book.author)+' · '+B.escape(book.edition)+'</p><p class="b-muted">Day '+(pos+1)+' of '+book.days.length+' · '+day.words+' words · '+(saved?'✓ completed '+B.escape(saved.date):'Not completed')+'</p>'+nav+B.field('Jump to day','bd-classic-day','number',pos+1,'min="1" max="'+book.days.length+'" inputmode="numeric"')+btn(B,'Go to day','classic-jump')+'<div class="b-classic-text">'+body+'</div>'+
+      (day.notes.length?'<details><summary>Translator’s notes</summary>'+day.notes.map(([n,text])=>'<p><strong>['+B.escape(n)+']</strong> '+B.escape(text)+'</p>').join('')+'</details>':'')+
+      '<h3>Personal reflection</h3>'+area(B,'What stands out? (optional)','bd-classic-notes',saved?.notes)+area(B,'What will I put into practice? (optional)','bd-classic-next',saved?.next,500)+'<div class="b-actions">'+btn(B,saved?'Save reflection':'Mark day completed','classic-complete',null,'b-primary')+(saved?btn(B,'Undo completion','classic-undo',saved.id):'')+'</div>'+nav+
+      '<details><summary>Edition and source</summary><p>Complete author text in English; not a summary or a modern translation. Reading day boundaries are added by Praxis. Original editorial notes are available above when present. Introductory essays and publisher front matter are not part of the daily readings.</p><p>Text: <a href="'+B.escape(book.url)+'" target="_blank" rel="noopener noreferrer">Standard Ebooks</a>. Historical translation; transcription contributions dedicated under CC0 1.0. No ownership claim over these texts.</p></details>');
+  }
+
   // Restore validation mirrors the editor's allowed kinds, values and limits.
   function validateRecord(r) {
     if (!r || !Object.prototype.hasOwnProperty.call(kinds,r.kind) || typeof r.title !== 'string' || !r.title.trim() || r.title.length>120) return false;
@@ -1748,6 +1846,12 @@ BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hyd
     if(r.activity!==undefined&&!learningTypes.includes(r.activity))return false;
     if(r.virtue!==undefined&&r.virtue!==''&&!virtues.includes(r.virtue))return false;
     if(r.done!==undefined&&typeof r.done!=='boolean')return false;
+    if(r.kind==='insight'||r.kind==='insight-review'){
+      if(!insightById(r.lessonId))return false;
+      if(r.kind==='insight')return r.id==='bd-insight-'+r.lessonId;
+      return r.id==='bd-review-'+r.lessonId+'-'+r.date&&[1,3,7,14,30].includes(r.interval)&&['again','known'].includes(r.recall);
+    }
+    if(r.kind==='classic-day')return ['marcus','seneca'].includes(r.bookId)&&Number.isInteger(r.day)&&r.day>=1&&r.day<=({marcus:77,seneca:355}[r.bookId])&&r.id==='bd-classic-'+r.bookId+'-'+r.day;
     if(r.kind==='book')return readStatuses.includes(r.status)&&(!r.totalPages||!r.startPage||r.startPage<=r.totalPages);
     if(r.kind==='skill')return statuses.includes(r.status);
     if(r.kind==='session')return typeof r.minutes==='number'&&r.minutes>0&&learningTypes.includes(r.activity);
@@ -1762,16 +1866,50 @@ BECOMING_MODULES.nutrition={title:'Nutrition',icon:'◉',description:'Meals, hyd
       const rs=B.records();
       if(B.state.form)return form(B,rs);
       const tab=B.state.tab||'dashboard';
-      return tabs(B)+({dashboard:overview,books,skills,wisdom,history}[tab]||overview)(B,rs);
+      return tabs(B)+({dashboard:overview,books,skills,wisdom,classics,history}[tab]||overview)(B,rs);
     },
     action(B,a,button){
       const rs=B.records(),id=button.dataset.bid,r=rs.find(x=>x.id===id);
       try{
-        if(a==='tab'){B.state.form=null;B.state.tab=button.dataset.btab;B.refresh();return;}
+        if(a==='tab'){B.state.form=null;B.state.insight=null;B.state.tab=button.dataset.btab;B.top();return;}
+        if(a==='insight-topic'){B.state.topic=button.dataset.topic;B.refresh();return;}
+        if(a==='insight-open'||a==='insight-review'){
+          if(!insightById(id))return;
+          B.state.tab='wisdom';B.state.insight=id;B.state.review=a==='insight-review'&&!!lessonRecord(rs,id);B.state.reveal=false;B.refresh();return;
+        }
+        if(a==='insight-back'){B.state.insight=null;B.state.review=false;B.refresh();return;}
+        if(a==='insight-reveal'){B.state.reveal=true;B.refresh();return;}
+        if(a==='insight-complete'){
+          const x=insightById(id);if(!x)return;const old=lessonRecord(rs,id);
+          B.save({id:'bd-insight-'+id,kind:'insight',lessonId:id,title:x.title,date:old?.date||B.today(),notes:text(B,'bd-insight-notes',2000),next:text(B,'bd-insight-next',500)});return;
+        }
+        if(a==='insight-known'||a==='insight-again'){
+          if(!B.state.reveal||!lessonRecord(rs,id))return;
+          const x=insightById(id), old=reviewRecords(rs,id).filter(r=>r.date<B.today())[0];
+          const intervals=[1,3,7,14,30],interval=a==='insight-again'?1:intervals[Math.min(intervals.indexOf(old?.interval||1)+1,4)];
+          if(B.save({id:'bd-review-'+id+'-'+B.today(),kind:'insight-review',lessonId:id,title:x.title,date:B.today(),interval,recall:a==='insight-again'?'again':'known'})){B.state.insight=null;B.state.review=false;B.refresh();}return;
+        }
+        if(a.startsWith('classic-')&&typeof PRAXIS_CLASSICS!=='undefined'){
+          const books=PRAXIS_CLASSICS,key=books[B.state.classicBook]?B.state.classicBook:'marcus',book=books[key];
+          const first=book.days.findIndex((_,i)=>!rs.some(r=>r.kind==='classic-day'&&r.bookId===key&&r.day===i+1));
+          const pos=B.state.classicDay??(first<0?book.days.length-1:first);
+          if(a==='classic-book'&&books[button.dataset.book]){B.state.classicBook=button.dataset.book;delete B.state.classicDay;}
+          else if(a==='classic-history'&&r?.kind==='classic-day'){B.state.tab='classics';B.state.classicBook=r.bookId;B.state.classicDay=r.day-1;}
+          else if(a==='classic-prev')B.state.classicDay=Math.max(0,pos-1);
+          else if(a==='classic-next')B.state.classicDay=Math.min(book.days.length-1,pos+1);
+          else if(a==='classic-resume')delete B.state.classicDay;
+          else if(a==='classic-jump'){const n=Number(B.value('bd-classic-day'));if(!Number.isInteger(n)||n<1||n>book.days.length)throw new Error('Choose a day from 1 to '+book.days.length+'.');B.state.classicDay=n-1;}
+          else if(a==='classic-complete'){
+            const rid='bd-classic-'+key+'-'+(pos+1),old=rs.find(x=>x.id===rid);B.state.classicDay=pos;
+            B.save({id:rid,kind:'classic-day',bookId:key,day:pos+1,title:book.title+' · Day '+(pos+1),date:old?.date||B.today(),notes:text(B,'bd-classic-notes',2000),next:text(B,'bd-classic-next',500)});return;
+          }else if(a==='classic-undo'&&r?.kind==='classic-day'){B.state.classicDay=pos;B.remove(r.id);return;}
+          B.top();return;
+        }
         if(a==='filter'){B.state.filter=button.dataset.bfilter;B.refresh();return;}
         if(a==='cancel'){B.state.form=null;B.refresh();return;}
         if(a==='edit'&&r){edit(B,r);return;}
         if(a==='delete'&&r){B.remove(id);return;}
+        if(a==='finish-book'&&r?.kind==='book'){B.save(Object.assign({},r,{status:'Finished'}));return;}
         if(a==='toggle'&&r&&r.kind==='milestone'){B.save(Object.assign({},r,{done:!r.done}));return;}
         if(a==='save'){save(B,rs);return;}
         const defaults={date:B.today(),title:''};

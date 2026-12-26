@@ -11,7 +11,7 @@ function bNow(){return dk(new Date())}
 function bModuleName(k){return BECOMING_MODULES[k]?.title||k}
 function bRecords(k){return bData().records[k]||[]}
 function bSessions(k){return bRecords(k).filter(bIsActivity)}
-function bIsActivity(r){return ['session','checkin','intake','meal','water','practice','entry','reflection','gratitude','kindness','experience','reading','learning','activity','workout','cardio','Meditation','Breathing','Stoic reflection','Buddhist-inspired'].includes(r.kind)}
+function bIsActivity(r){return ['session','checkin','intake','meal','water','practice','entry','reflection','gratitude','kindness','experience','reading','learning','activity','workout','cardio','Meditation','Breathing','Stoic reflection','Buddhist-inspired','insight','insight-review','classic-day'].includes(r.kind)}
 function bButton(label,action,extra=''){var cls='b-btn';extra=extra.replace(/class="([^"]*)"/g,(_,v)=>{cls+=' '+v;return ''});return '<button type="button" class="'+esc(cls)+'" data-baction="'+esc(action)+'" '+extra+'>'+esc(label)+'</button>'}
 function bCard(title,html){return '<section class="b-card"><h2>'+esc(title)+'</h2>'+html+'</section>'}
 function bField(label,id,type,value,attrs=''){return '<label for="'+esc(id)+'">'+esc(label)+'</label><input id="'+esc(id)+'" type="'+esc(type)+'" value="'+esc(value??'')+'" '+attrs+'>'}
@@ -68,7 +68,7 @@ function bForgetCredit(h,day){
   delete data.credits[key];(data.suppressed||(data.suppressed={}))[key]=true;Object.values(data.records).forEach(records=>records.forEach(r=>{if(r.habitCredit===key)delete r.habitCredit}));
 }
 function bAPI(k){
-  return {records:()=>bRecords(k),save:r=>bSave(k,r),remove:id=>bRemove(k,id),refresh:bRefresh,
+  return {records:()=>bRecords(k),save:r=>bSave(k,r),remove:id=>bRemove(k,id),refresh:bRefresh,top:renderAtTop,
     state:bStates[k]||(bStates[k]={}),escape:esc,today:bNow,card:bCard,button:bButton,field:bField,value:bValue,notice:bNotice};
 }
 function bOpt(value,label,selected){return '<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(label)+'</option>'}
@@ -164,7 +164,7 @@ function biSelect(k,r){
   if(k==='fitness')return ['session','recovery'].includes(r.kind);
   if(k==='nutrition')return ['intake','water'].includes(r.kind);
   if(k==='wellbeing')return r.kind==='checkin';
-  if(k==='development')return ['session','wisdom','reflection'].includes(r.kind);
+  if(k==='development')return ['session','wisdom','reflection','insight','insight-review','classic-day'].includes(r.kind);
   if(k==='relationships')return ['session','gratitude','reflection'].includes(r.kind);
   if(k==='cognition')return ['session','checkin'].includes(r.kind);
   return false
@@ -261,7 +261,7 @@ function bInsights(){
     (measures.some(([k])=>biLatest(well,k))?'<h3>Latest measurements in this period</h3>'+measures.map(([k,name,u])=>{var r=biLatest(well,k);return r?'<div class="b-row"><div>'+esc(name)+'<br><small>'+esc(r.date)+'</small></div><strong>'+esc(biFmt(r[k],u))+'</strong></div>':''}).join(''):'')+
     '<details><summary>More wellbeing charts</summary>'+biChart('Average reported mood',well,bins,r=>biMean(r,x=>x.mood),'/5',1,5)+biChart('Average reported stress',well,bins,r=>biMean(r,x=>x.stress),'/5',1,5)+biChart('Average sleep quality',well,bins,r=>biMean(r,x=>x.sleepQuality),'/5',1,5)+measures.filter(([k])=>biLatest(well,k)).map(([k,name,u])=>biChart('Average '+name.toLowerCase(),well,bins,r=>biMean(r,x=>x[k]),u)).join('')+'</details><p class="b-muted">Self-reported observations only; averages exclude unrecorded values.</p>');
   var dev=logs.development,learn=dev.filter(r=>r.kind==='session'),reading=learn.filter(r=>r.activity==='Reading'),books=all.development.filter(r=>r.kind==='book'),milestones=all.development.filter(r=>r.kind==='milestone'),skills=all.development.filter(r=>r.kind==='skill');
-  output+=biCard('development',biMetrics([[learn.length,'Learning sessions'],[biFmt(biTime(learn),' min'),'Learning minutes'],[biFmt(biTime(reading),' min'),'Reading time'],[biFmt(biSum(reading,r=>r.pages),' pages',0),'Pages logged'],[dev.filter(r=>r.kind==='wisdom').length,'Wisdom notes'],[dev.filter(r=>r.kind==='reflection').length,'Reflections']])+biChart('Time spent learning',learn,bins,biTime,' min')+
+  output+=biCard('development',biMetrics([[learn.length,'Learning sessions'],[biFmt(biTime(learn),' min'),'Learning minutes'],[biFmt(biTime(reading),' min'),'Reading time'],[biFmt(biSum(reading,r=>r.pages),' pages',0),'Pages logged'],[dev.filter(r=>r.kind==='wisdom').length,'Wisdom notes'],[dev.filter(r=>r.kind==='reflection').length,'Reflections'],[dev.filter(r=>r.kind==='insight').length,'Insights completed'],[dev.filter(r=>r.kind==='insight-review').length,'Insight reviews'],[dev.filter(r=>r.kind==='classic-day').length,'Classic reading days']])+biChart('Time spent learning',learn,bins,biTime,' min')+biChart('Insights and classic readings',dev.filter(r=>['insight','insight-review','classic-day'].includes(r.kind)),bins,r=>r.length,'',0)+
     '<h3>My library · current status</h3><p class="b-muted">'+books.filter(r=>r.status==='Finished').length+' of '+books.length+' books marked finished · '+skills.length+' skills · '+milestones.filter(r=>r.done).length+' of '+milestones.length+' milestones marked complete.</p>');
   var rel=logs.relationships,moments=rel.filter(r=>r.kind==='session'),grat=rel.filter(r=>r.kind==='gratitude'),purposes=all.relationships.filter(r=>r.kind==='purpose'&&r.next);
   output+=biCard('relationships',biMetrics([[moments.length,'Meaningful activities'],[biDays(rel),'Days recorded'],[biFmt(biTime(moments),' min'),'Intentional time logged'],[grat.length,'Gratitude entries'],[rel.filter(r=>r.kind==='reflection').length,'Reflections'],[purposes.filter(r=>r.done).length+' / '+purposes.length,'Purpose actions complete now']])+biChart('Moments and reflections',rel,bins,r=>r.length,'',0)+'<p class="b-muted">These are records of your intentions, not ratings of relationships.</p>');

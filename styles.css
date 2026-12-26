@@ -1698,3 +1698,9 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 .becoming .rv-actions .pr{color:#fff2da}
 .b-page table :is(th,td){border-bottom-color:#dec7a0}
 .b-page [aria-label="Minutes practised each of the past seven days"] [style*="background:#edf1f5"]{background:#eadcc5!important}
+
+/* Reflections in Words: comfortable, book-like typesetting within the existing curator theme. */
+.b-classic-text{margin:18px 0;padding:6px 0;border-top:1px solid #dec7a0;border-bottom:1px solid #dec7a0;color:#43231e}
+.b-card .b-classic-text p{font-family:Georgia,"Times New Roman",serif;font-size:18px;line-height:1.75;margin:1em 0;white-space:normal}
+.b-card .b-classic-text h3{font-family:Georgia,"Times New Roman",serif;color:var(--bd);font-size:21px;margin:22px 0 12px}
+.b-card progress{accent-color:var(--bc);height:10px}
