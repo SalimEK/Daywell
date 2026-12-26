@@ -381,8 +381,143 @@ function bDemoPresentationData(day){
   {id:'bdemo-reflection',date:day,kind:'reflection',title:'Being present',notes:'Listened without distractions.',next:'Make time again this week.'});
  r.meditation.push({id:'bdemo-breathing-yesterday',date:y,title:'Quiet meditation',practice:'quiet',kind:'Meditation',minutes:10,notes:'Sample practice.',loggedAt:stamp});
  d.journal={daily:{[day]:{morning:'Choose what matters over what is urgent.',intention:'Take an unhurried walk.',wentWell:'Completed a workout and made time to read.',gratitude:'A conversation with a friend.',wisdom:4,courage:3,justice:4,temperance:4},[y]:{observation:'A few minutes of quiet helped me reset.',wisdom:3,temperance:4}},monthly:{},yearly:{}};
- // A reached target plus a developing target demonstrate the goal ring.
- return validBecoming(d)?d:bDemoData(day)
+ // Full fictional history activates all major views and periods.
+ const enriched=bDemoHistory(d,day);return validBecoming(enriched)?enriched:bDemoData(day)
+}
+
+// Full illustrative history, generated relative to the date the demo is opened.
+// This is not personal data or health/fitness advice. Every entry is validated
+// through the same schema and the same charts as an ordinary saved record.
+function bDemoHistory(d,day){
+ const r=d.records,ago=n=>dk(addD(pd(day),-n)),iso=x=>x+'T09:00:00.000Z',add=(k,id,date,fields)=>r[k].push(JSON.parse(JSON.stringify({id:'bdemo-'+id,date,...fields}))) ;
+ const offsets=[...Array.from({length:21},(_,i)=>i+1),...Array.from({length:23},(_,i)=>24+3*i),...Array.from({length:20},(_,i)=>98+14*i)];
+ const practices=[
+  ['quiet','Quiet meditation','Meditation'],['breath','Calm breathing','Breathing'],['control','Focus on what you can control','Stoic reflection'],['awareness','Mindful awareness','Buddhist-inspired'],['body','Body awareness','Meditation'],['kindness','Loving-kindness','Buddhist-inspired'],['morning','Prepare for the day','Stoic reflection'],['evening','Evening reflection','Stoic reflection'],['moment-walking','Mindful walk','Meditation'],['moment-response','Before responding','Meditation']
+ ];
+ const lifts=[
+  [['Goblet squat',12,12],['Dumbbell bench press',10,10],['One-arm dumbbell row',12,10]],
+  [['Dumbbell shoulder press',10,8],['Push-up',12,0],['One-arm dumbbell row',10,12]],
+  [['Goblet squat',12,14],['Romanian deadlift',10,20],['Calf raise',15,10]]
+ ];
+ const planNames=['Full body','Upper body','Lower body'],planIds=['bdemo-plan','bdemo-plan-upper','bdemo-plan-legs'],dayOfWeek=pd(day).getDay();
+ // Reuse canonical exercise catalogue names so exercise-specific history is populated.
+ for(const rec of r.fitness)for(const set of rec.rows||rec.sets||[])set.exercise=({'Goblet Squat':'Goblet squat','Dumbbell Bench Press':'Dumbbell bench press','Dumbbell Row':'One-arm dumbbell row'})[set.exercise]||set.exercise;
+ for(let i=1;i<3;i++)add('fitness','plan-'+['','upper','legs'][i],ago(35),{
+  kind:'plan',title:planNames[i],defaultMinutes:40+i*5,weekdays:[(dayOfWeek+i*2)%7],notes:'Illustrative routine',
+  rows:lifts[i].map(([exercise,reps,weight])=>({exercise,reps,weight,sets:3,repsMax:reps+2,restSeconds:90}))
+ });
+ add('fitness','custom-exercise',ago(40),{kind:'exercise',title:'Resistance-band row',group:'Back',equipment:'Resistance band',notes:'Sample custom exercise'});
+ const meals=[
+  ['Breakfast','Oats with yogurt and fruit',{kcal:418,protein:24,carbs:54,fat:12,fibre:7,sugar:15,satfat:3,calcium:285,iron:2.6,magnesium:87,potassium:440,sodium:135,zinc:2.2,vitA:95,vitD:1.1,vitC:12,vitB12:.8,folate:45}],
+  ['Lunch','Lentils, rice and salad',{kcal:620,protein:32,carbs:83,fat:19,fibre:15,sugar:8,satfat:3,calcium:160,iron:5.5,magnesium:125,potassium:780,sodium:510,zinc:3.4,vitA:300,vitD:.2,vitC:28,vitB12:.3,folate:175}],
+  ['Dinner','Baked fish, potatoes and vegetables',{kcal:590,protein:43,carbs:58,fat:20,fibre:8,sugar:7,satfat:4,calcium:120,iron:2.4,magnesium:88,potassium:950,sodium:440,zinc:2.6,vitA:410,vitD:3.2,vitC:32,vitB12:2.1,folate:85}],
+  ['Snack','Apple, nuts and yogurt',{kcal:255,protein:10,carbs:27,fat:12,fibre:5,sugar:15,satfat:2.5,calcium:115,iron:1.1,magnesium:58,potassium:300,sodium:52,zinc:1.1,vitA:35,vitD:.3,vitC:7,vitB12:.4,folate:21}]
+ ];
+ const round=(n,p=1)=>Number(n.toFixed(p));
+ const scale=(obj,n)=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,round(v*n,2)]));
+ add('fitness','sample-sport',ago(5),{kind:'session',activity:'sport',title:'Friendly tennis match',minutes:45,distance:'',sets:[],notes:'Enjoyable recreational activity.',created:iso(ago(5))});
+ const currentFood=r.nutrition.filter(x=>x.kind==='intake'&&x.date===day);currentFood.forEach((x,i)=>{const base=meals[i===2?3:i][2];for(const [key,value] of Object.entries(base))if(!(key in x.nutrients))x.nutrients[key]=value});
+ Object.assign(r.nutrition.find(x=>x.kind==='target').nutrients,{fibre:30,calcium:1000,iron:12,magnesium:350,vitC:90});
+ add('nutrition','food-custom',ago(45),{kind:'food',title:'Homemade labneh',nutrients:{kcal:145,protein:8,carbs:5,fat:10,calcium:130,sodium:160}});
+ add('nutrition','fav-custom',ago(33),{kind:'favourite',title:'Homemade labneh',foodId:'bdemo-food-custom'});
+ add('nutrition','fav-almond',ago(33),{kind:'favourite',title:'Almonds',foodId:'fdc-170567'});
+ const ingredients=[
+  {title:'Cooked lentils',quantity:400,sourceNutrients:{kcal:116,protein:9,carbs:20,fat:.4,fibre:7.9,iron:3.3}},
+  {title:'Cooked brown rice',quantity:300,sourceNutrients:{kcal:123,protein:2.7,carbs:25.6,fat:.9,fibre:1.6}},
+  {title:'Onions',quantity:120,sourceNutrients:{kcal:40,protein:1.1,carbs:9.3,fat:.1,fibre:1.7}},
+  {title:'Olive oil',quantity:25,sourceNutrients:{kcal:884,protein:0,carbs:0,fat:100,fibre:0}}
+ ].map(x=>({...x,nutrients:scale(x.sourceNutrients,x.quantity/100)}));
+ const recipeN=Object.fromEntries(['kcal','protein','carbs','fat','fibre'].map(k=>[k,round(ingredients.reduce((n,i)=>n+i.nutrients[k],0)/3,2)]));
+ add('nutrition','recipe-mujaddara',ago(35),{kind:'recipe',title:'Mujaddara · homemade',servings:3,ingredients,nutrients:recipeN,notes:'Illustrative saved recipe'});
+ add('nutrition','recipe-log',ago(2),{kind:'intake',title:'Mujaddara · homemade',recipeRef:'bdemo-recipe-mujaddara',sourceNutrients:recipeN,nutrients:recipeN,quantity:1,unit:'servings',meal:'Lunch',notes:'Logged from saved recipe'});
+ add('nutrition','food-log',ago(3),{kind:'intake',title:'Homemade labneh',foodRef:'bdemo-food-custom',sourceNutrients:{kcal:145,protein:8,carbs:5,fat:10,calcium:130,sodium:160},nutrients:{kcal:145,protein:8,carbs:5,fat:10,calcium:130,sodium:160},quantity:100,unit:'g',meal:'Breakfast',notes:'Logged from custom food'});
+ const well=r.wellbeing.find(x=>x.date===day);
+ Object.assign(well,{sleepQuality:4,weight:72.8,waist:84.5,hips:96.0,custom:[{name:'Resting heart rate',unit:'bpm',value:62},{name:'Steps',unit:'steps',value:7800}]});
+ const modes=[['reasoning','Reasoning practice'],['memory','Recall practice'],['attention','Attention practice'],['speed','Mental agility'],['endurance','Focus block']];
+ const moments=[['Quality time','Coffee with a friend'],['Kindness','Helped a neighbour'],['Community & service','Volunteered with a local group'],['Hobbies & passions','Played chess'],['Meaningful experience','Walked in nature'],['Connection','Called a relative'],['Other','Enjoyed an unhurried evening']];
+ const learningTypes=['Reading','Study','Skill practice','Course'];
+ const virtues=['Wisdom','Courage','Justice','Temperance'];
+ const dailyPrompts=['Pause before reacting.','Protect time for meaningful work.','Notice what is within my control.','Make room for others.'];
+ for(let [idx,n] of offsets.entries()){
+  const date=ago(n),p=practices[idx%practices.length],phase=Math.round((364-n)/90),variation=idx%4;
+  if(idx%5!==4||n<=7)add('meditation','history-med-'+n,date,{kind:p[2],practice:p[0],title:p[1],minutes:5+phase+variation*2,loggedAt:iso(date),notes:dailyPrompts[idx%4]});
+  const activity=idx%5;
+  if(n!==1&&activity<=1){
+   const plan=idx%3,weightChange=Math.min(4,phase),sets=lifts[plan].flatMap(([exercise,reps,weight])=>Array.from({length:2+(idx%2)},(_,i)=>({exercise,reps:reps-(i===2?1:0),weight:weight?weight+weightChange:0})));
+   add('fitness','history-fit-'+n,date,{kind:'session',activity:'strength',title:planNames[plan],planId:planIds[plan],minutes:32+variation*5,distance:'',sets,notes:'Sample strength session',created:iso(date)});
+  }else if(n!==1&&activity===2)add('fitness','history-fit-'+n,date,{kind:'session',activity:'cardio',title:'Brisk walking',minutes:24+variation*7,distance:round(2+variation*.6),sets:[],notes:'Outdoor activity',created:iso(date)});
+  else if(n!==1&&activity===3)add('fitness','history-fit-'+n,date,{kind:'session',activity:'mobility',title:'Mobility and stretching',minutes:12+variation*3,distance:'',sets:[],notes:'Light mobility session',created:iso(date)});
+  else if(n!==1)add('fitness','history-fit-'+n,date,{kind:'recovery',activity:'recovery',title:'Rest & recovery',minutes:0,distance:'',sets:[],notes:'Rest day',created:iso(date)});
+  if(n<=30||idx%3!==0){
+   for(let [i,[meal,title,base]] of meals.entries()){
+    if(n===1&&meal==='Lunch'||n===2&&meal==='Lunch'||n===3&&meal==='Breakfast')continue;
+    if(i===3&&idx%5===0)continue;
+    let nutrients=scale(base,.86+(idx+i)%6*.065);
+    // A few partially recorded historical meals demonstrate missing nutrient coverage.
+    if(idx%11===9&&i===2)nutrients={kcal:nutrients.kcal,protein:nutrients.protein};
+    add('nutrition','history-food-'+n+'-'+i,date,{kind:'intake',title,quantity:1,unit:'servings',meal,nutrients,notes:'Illustrative meal entry'});
+   }
+   add('nutrition','history-water-'+n,date,{kind:'water',title:'Water',ml:1300+variation*250+phase*100});
+  }
+  add('wellbeing','history-well-'+n,date,{kind:'checkin',title:'Daily check-in',sleep:round(6.4+variation*.35+phase*.15),sleepQuality:2+(idx+phase)%4,weight:round(76.2-(364-n)*.009+(idx%5-2)*.12),waist:round(88-(364-n)*.009),hips:round(98-(364-n)*.004),energy:2+(idx+phase)%4,mood:2+(idx+1)%4,stress:1+(idx%4),notes:dailyPrompts[(idx+1)%4],custom:[{name:'Resting heart rate',unit:'bpm',value:64+(idx%5)-phase},{name:'Steps',unit:'steps',value:4500+variation*1100+phase*250}]});
+  if(idx%4!==3){
+   const activityType=learningTypes[idx%learningTypes.length],parentId=activityType==='Reading'?(n>45?'bdemo-finished-book':'bdemo-book'):activityType==='Skill practice'?'bdemo-skill-language':activityType==='Study'?'bdemo-skill-analysis':'bdemo-skill-language';
+   add('development','history-learn-'+n,date,{kind:'session',title:activityType==='Reading'?'Reading session':activityType==='Study'?'Study notes':activityType==='Course'?'Language course':'Conversation practice',activity:activityType,minutes:15+variation*8,pages:activityType==='Reading'?6+variation*3:undefined,parentId,notes:'Sample learning session'});
+  }
+  if(idx%5===0)add('development','history-virtue-'+n,date,{kind:'reflection',title:virtues[idx%4]+' in practice',virtue:virtues[idx%4],notes:dailyPrompts[idx%4],next:'Repeat this practice tomorrow.'});
+  const mode=modes[idx%modes.length],score=Math.min(5,2+phase+idx%2),fatigue=idx%7===0?4:idx%4===0?5:1+idx%3;
+  if(mode[0]==='endurance')add('cognition','history-cog-'+n,date,{kind:'session',title:mode[1],domain:mode[0],minutes:15+variation*5,seconds:(15+variation*5)*60,time:'10:30',fatigue,energy:4,fatigueAfter:Math.min(5,fatigue+1),notes:'Sample focus block.'});
+  else add('cognition','history-cog-'+n,date,{kind:'session',title:mode[1],domain:mode[0],minutes:3+variation,seconds:(3+variation)*60,time:'09:30',level:Math.min(5,1+phase),score,total:5,accuracy:score*20,fatigue,energy:4,fatigueAfter:Math.min(5,fatigue+1),notes:'Illustrative practice score.'});
+  if(idx%6===0)add('cognition','history-energy-'+n,date,{kind:'checkin',title:'Mental energy check-in',time:'14:00',fatigue:2+variation%3,energy:3+variation%2,notes:'Took a short break.'});
+  if(idx%3!==2){const m=moments[idx%moments.length];add('relationships','history-rel-'+n,date,{kind:'session',title:m[1],activity:m[0],minutes:15+variation*15,notes:'A moment of connection or meaning.'})}
+  if(idx%3===0)add('relationships','history-grat-'+n,date,{kind:'gratitude',title:'Gratitude',gratitude:'An ordinary moment worth appreciating.',notes:'Sample gratitude entry.'});
+  if(idx%5===0)add('relationships','history-reflect-'+n,date,{kind:'reflection',title:'Looking back',notes:'I made time to listen and be present.',next:'Make another small effort this week.'});
+  if(!d.journal.daily[date]&&(idx%3!==2||n<7))d.journal.daily[date]={morning:dailyPrompts[idx%4],intention:'Choose one achievable action.',passage:'A reminder to act deliberately.',lesson:'Notice the difference between intention and outcome.',wentWell:'Made time for a useful habit.',reacted:'Rushed through a conversation.',different:'Pause and listen before replying.',gratitude:'Time with people I care about.',wisdom:2+(idx%4),courage:2+((idx+1)%4),justice:3+(idx%3),temperance:2+((idx+2)%4)};
+ }
+ // Specific completed Foundation lessons and everyday exercises make their progress visible.
+ for(let i=0;i<6;i++){const date=ago(10-i),titles=['Begin with attention','The senses','Meeting distraction','Thoughts as events','Allowing emotions','Open awareness'];add('meditation','course-'+i,date,{kind:'Meditation',practice:'foundation-'+(i+1),title:titles[i],minutes:7+i%4,loggedAt:iso(date),notes:'Sample foundation lesson completed.'})}
+ for(const [i,practice,title] of [[1,'moment-transition','Between activities'],[2,'moment-listening','Listen fully'],[3,'moment-appreciation','Notice something good']]){const date=ago(i+1);add('meditation','moment-'+i,date,{kind:'Meditation',practice,title,minutes:2,loggedAt:iso(date),notes:'Short practice in daily life.'})}
+ // Paperback statuses, custom skill milestones, original insights and both public-domain books.
+ for(const [id,title,author,status,totalPages,startPage,days] of [
+  ['finished-book','Letters from a Stoic','Seneca','Finished',250,250,130],['next-book','Walden','Henry David Thoreau','Want to read',320,0,20],['paused-book','The Art of War','Sun Tzu','On hold',160,48,75]
+ ])add('development',id,ago(days),{kind:'book',title,author,status,totalPages,startPage,notes:'Sample paperback record.'});
+ for(const [id,title,status,targetHours] of [['skill-language','Conversational Italian','In progress',30],['skill-analysis','Critical thinking','Completed',12],['skill-music','Piano basics','Not started',20]])
+  add('development',id,ago(120),{kind:'skill',title,status,targetHours,notes:'Sample personal learning objective.'});
+ for(const [i,parentId,title,done] of [[1,'bdemo-skill-language','Learn everyday greetings',true],[2,'bdemo-skill-language','Hold a short conversation',false],[3,'bdemo-skill-analysis','Complete a reasoning course',true]])
+  add('development','milestone-'+i,ago(15+i),{kind:'milestone',title,parentId,done,notes:'Sample milestone.'});
+ for(let i=0;i<4;i++)add('development','wisdom-'+i,ago(2+i),{kind:'wisdom',title:virtues[i]+' note',virtue:virtues[i],idea:dailyPrompts[i],source:'Personal reflection',notes:'Sample wisdom practice.'});
+ const classics=r.development.find(x=>x.kind==='classic-day'&&x.bookId==='marcus');
+ classics.id='bd-classic-marcus-9';classics.day=9;classics.title='Meditations · Day 9';
+ for(const [book,total,title] of [['marcus',8,'Meditations'],['seneca',6,'Moral Letters to Lucilius']])for(let i=1;i<=total;i++)r.development.push({id:'bd-classic-'+book+'-'+i,date:ago(total-i+1),kind:'classic-day',bookId:book,day:i,title:title+' · Day '+i,notes:'Consider the practical lesson.',next:'Read the next portion.'});
+ const insights=[['impressions','Examine the first impression'],['virtue','Character before applause'],['obstacle','Work with the obstacle'],['courage','Act before fear disappears'],['justice','Give each person their due'],['patience','Do not borrow trouble']];
+ for(let i=0;i<insights.length;i++){const [lessonId,title]=insights[i],n=24-i*3,date=ago(n);r.development.push({id:'bd-insight-'+lessonId,date,kind:'insight',lessonId,title,notes:'A practical insight to revisit.'});const interval=i%2?3:7,reviewDate=ago(n-interval);r.development.push({id:'bd-review-'+lessonId+'-'+reviewDate,date:reviewDate,kind:'insight-review',lessonId,title,interval,recall:i%3?'known':'again'})}
+ add('cognition','training-plan',ago(21),{kind:'plan',title:'Balanced cognitive practice',days:4,minutes:15,domains:['reasoning','memory','attention','speed','endurance']});
+ add('cognition','flashcard-due',ago(8),{kind:'flashcard',title:'Association vs cause',front:'What does correlation establish?',back:'An association, not necessarily causation.',nextDate:ago(1),lastReview:ago(4),interval:3,reviews:2});
+ add('cognition','flashcard-new',ago(2),{kind:'flashcard',title:'Virtue recall',front:'Name the four Stoic virtues.',back:'Wisdom, courage, justice and temperance.',nextDate:day,interval:1,reviews:0});
+ add('cognition','flashcard-future',ago(12),{kind:'flashcard',title:'Italian greeting',front:'How do you greet someone in the evening in Italian?',back:'Buonasera.',nextDate:ago(-4),lastReview:ago(3),interval:7,reviews:3});
+ add('relationships','purpose-open',ago(35),{kind:'purpose',title:'Show up for the people I love',reason:'Relationships deserve intentional time.',next:'Make an unhurried call each weekend.',done:false,notes:'Sample purpose.'});
+ add('relationships','purpose-done',ago(70),{kind:'purpose',title:'Make a contribution to the community',reason:'Do something useful beyond my own needs.',next:'Volunteer for a local cleanup.',done:true,notes:'Sample purpose action completed.'});
+ const objective=(id,title,source,metric,target,period='total',done=false,link='')=>({id:'bdemo-o-'+id,title,source,metric,target,period,done,link});
+ d.journeys.push(
+  {id:'bdemo-journey90',title:'Build a balanced routine',why:'Sustainable growth across body, mind and relationships.',start:ago(38),end:ago(-51),archived:false,objectives:[objective('medtime','Meditation · 60 min weekly','meditation','minutes',60,'weekly'),objective('workouts','Move on 3 days each week','fitness','days',3,'weekly'),objective('reading','Read on 5 days each week','development','days',5,'weekly'),objective('mind','A focused-learning milestone','manual','count',1,'total',true),objective('habit','Reading habit · 5 days','habit','days',5,'weekly',false,'praxis-sample-habit-0'),objective('task','Complete a personal task','task','count',1,'total',false,'praxis-sample-todo-1')]},
+  {id:'bdemo-journey-ended',title:'First month of mindfulness',why:'Make daily practice approachable.',start:ago(90),end:ago(61),archived:false,objectives:[objective('ended-med','Meditation on 8 days','meditation','days',8),objective('ended-manual','Create a practice space','manual','count',1,'total',true)]},
+  {id:'bdemo-journey-archived',title:'Earlier reading challenge',why:'Try a regular reading routine.',start:ago(160),end:ago(130),archived:true,objectives:[objective('archived','Complete reading challenge','manual','count',1,'total',true)]},
+  {id:'bdemo-journey-next',title:'A month of intentional connection',why:'Make more time for people and meaningful experiences.',start:ago(-7),end:ago(-36),archived:false,objectives:[objective('connections','Meaningful activities','relationships','count',12)]}
+ );
+ d.habitLinks={meditation:'praxis-sample-habit-3',development:'praxis-sample-habit-0'};
+ // Reviews at the actual calendar boundaries, plus historical weeks.
+ for(let i=0;i<12;i++){const date=pd(day);date.setDate(1);date.setMonth(date.getMonth()-i);d.journal.monthly[dk(date)]={worked:'Kept a varied routine of movement, learning and reflection.',blocked:'A few busy days interrupted the plan.',lesson:'Small deliberate actions matter more than perfect streaks.',change:'Make time for one important thing each morning.',action:'Review the next month’s priorities.'}}
+ const currentYear=pd(day).getFullYear();for(let y=currentYear-1;y<=currentYear;y++)d.journal.yearly[dk(new Date(y,0,1,12))]={worked:'Built a more consistent routine across several areas of life.',blocked:'Balancing commitments took practice.',lesson:'Look for sustainable progress rather than perfection.',change:'Continue reading, regular movement and meaningful connection.',action:'Create a realistic next-year journey.'};
+ return d
+}
+function bDemoReviewHistory(candidate,day){
+ candidate.reviews=candidate.reviews||{};
+ for(let i=0;i<13;i++){const date=dk(addD(mw(pd(day)),-i*7));candidate.reviews[date]={worked:'Made time for movement, reading and quiet practice.',blocked:'A busy schedule disrupted a few planned sessions.',change:'Make one small improvement to the next week.',focus:['Mind','Body','Growth'][i%3],action:['Read one chapter','Plan two workouts','Take an unhurried walk'][i%3]}}
+ for(const h of candidate.habits.filter(x=>x.id.startsWith('praxis-sample-habit-'))){
+  h.start=dk(addD(pd(day),-90));candidate.log[h.id]=candidate.log[h.id]||{};
+  for(let n=1;n<25;n++)if((n+Number(h.id.slice(-1)))%4!==0)candidate.log[h.id][dk(addD(pd(day),-n))]=['done'];
+ }
+ return candidate
 }
 ;
 /* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
@@ -3161,6 +3296,7 @@ function addSampleItems(){
     });
   });
   if(!candidate.becoming&&typeof bDemoData==='function')candidate.becoming=demoMode?bDemoPresentationData(day):bDemoData(day);
+  if(demoMode)bDemoReviewHistory(candidate,day);
   if(added&&writeState(candidate,false)){today=mid(new Date());sel=today}
   render();
 }
