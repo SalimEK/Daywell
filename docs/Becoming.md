@@ -35,3 +35,5 @@ The Today shortcut opens one dated journal. Day/Week/Month/Year tabs and calenda
 
 ## Daily dashboard (Build 102)
 Today in Becoming shows actual recorded practice time, movement completed and scheduled workout names, known logged calories and macros with user-set targets, water, sleep and check-in values, learning, classic reading, insight and recall counts, cognitive practice, meaningful moments, gratitude and active journey target progress. Blank measurements remain unreported. Nutrition partial totals are flagged; the meditation ring represents distribution of logged minutes rather than a made-up target. Fitness plans optionally have fixed weekdays; older plans without weekdays remain flexible. Every card opens its existing detailed section. Journal and full period charts are one tap away.
+
+Build 103: the daily landing page uses a one-screen chart grid on ordinary mobile viewports, with rings for real distributions, measured progress and practice accuracy, and bars for wellbeing and macro targets. Empty values stay empty; no assumed goals. Each chart opens the corresponding original section.
