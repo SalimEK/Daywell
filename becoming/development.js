@@ -121,11 +121,11 @@
   function wisdom(B, rs) {
     const month = span(B, rs.filter(r=>r.kind==='reflection'),30);
     if(B.state.insight)return insightDetail(B,rs);
-    return insightPicker(B,rs) + B.card('The four Stoic virtues','<p class="b-muted">Reflection is a practice, not a score. Choose a virtue and consider how to apply it.</p>'+
+    return insightPicker(B,rs) + '<details class="b-card"><summary>Stoic guide & personal wisdom notes</summary>'+B.card('The four Stoic virtues','<p class="b-muted">Reflection is a practice, not a score. Choose a virtue and consider how to apply it.</p>'+
       virtues.map(v=>'<div class="b-row"><div><strong>'+v+'</strong><p class="b-muted">'+B.escape(prompts[v])+'</p></div>'+B.button('Reflect','virtue',' data-bvirtue="'+v+'"')+'</div>').join('')+
       '<p class="b-muted">'+month.length+' reflections in the last 30 days.</p>') +
       B.card('Wisdom library','<div class="b-actions">'+btn(B,'Add idea or quotation','new-wisdom',null,'b-primary')+btn(B,'Personal reflection','new-reflection')+'</div>'+
-      list(B,rs.filter(r=>r.kind==='wisdom'||r.kind==='reflection'),'Keep the ideas you want to live by.',r=>formatEntry(B,r,rs)));
+      list(B,rs.filter(r=>r.kind==='wisdom'||r.kind==='reflection'),'Keep the ideas you want to live by.',r=>formatEntry(B,r,rs)))+'</details>';
   }
   function formatEntry(B,r,rs){
     const linked = rs.find(x=>x.id===r.parentId);
@@ -268,7 +268,7 @@
       B.card('Daily Stoic practice','<p class="b-muted">An original reflection, not the commercial Daily Stoic book.</p><h3>'+B.escape(stoic.title)+'</h3><p>'+B.escape(stoic.prompt)+'</p>'+btn(B,'Reflect & practise','insight-open',stoic.id))+
       B.card('Keep what you learn','<div class="b-grid"><div><strong>'+learned+' / '+insights.length+'</strong><br><small>Insights completed</small></div><div><strong>'+due.length+'</strong><br><small>Reviews due</small></div></div><p class="b-muted">Recall an idea before revealing it. Reviews are scheduled after 1, 3, 7, 14 and 30 days based on your own recall.</p>'+ (due.length?btn(B,'Review next','insight-review',due[0].id,'b-primary'):'<p class="b-muted">No reviews due today.</p>')+
       '<details><summary>Completed insights & review history</summary>'+list(B,rs.filter(r=>['insight','insight-review'].includes(r.kind)),'Nothing completed yet.',r=>formatEntry(B,r,rs))+'</details>')+
-      B.card('Explore the library','<div class="b-actions">'+topics.map(t=>B.button(t,'insight-topic',' data-topic="'+B.escape(t)+'" aria-pressed="'+(topic===t)+'"')).join('')+'</div>'+insights.filter(x=>topic==='All'||x.topic===topic).map(x=>row(B,x.title,x.topic+' · '+(lessonRecord(rs,x.id)?'Completed':'Not yet completed'),btn(B,'Open','insight-open',x.id))).join(''));
+      B.card('Explore the library','<details'+(B.state.topic?' open':'')+'><summary>Browse all '+insights.length+' insights</summary><div class="b-actions">'+topics.map(t=>B.button(t,'insight-topic',' data-topic="'+B.escape(t)+'" aria-pressed="'+(topic===t)+'"')).join('')+'</div>'+insights.filter(x=>topic==='All'||x.topic===topic).map(x=>row(B,x.title,x.topic+' · '+(lessonRecord(rs,x.id)?'Completed':'Not yet completed'),btn(B,'Open','insight-open',x.id))).join('')+'</details>');
   }
   function insightDetail(B,rs) {
     const x=insightById(B.state.insight);if(!x){B.state.insight=null;return insightPicker(B,rs)}
@@ -320,6 +320,7 @@
   }
   BECOMING_MODULES.development={
     validateRecord,
+    openDaily(B,day,stoic){const list=stoic?insights.filter(x=>x.topic==='Stoicism'):insights;const i=Math.floor(Date.parse(day+'T00:00:00Z')/86400000)%list.length;B.state.tab='wisdom';B.state.form=null;B.state.insight=list[i].id;B.state.review=false;B.state.reveal=false;B.top();},
     title:'Self-Development',icon:'✦',description:'Learn continuously and practise what you learn.',
     render(B){
       const rs=B.records();

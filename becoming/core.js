@@ -18,9 +18,9 @@ function bField(label,id,type,value,attrs=''){return '<label for="'+esc(id)+'">'
 function bValue(id){return document.getElementById(id)?.value||''}
 function bNotice(text){bMessage=String(text);var el=document.querySelector('.b-status');if(el)el.textContent=bMessage}
 function bRefresh(){render()}
-function bLeave(){if(bPage==='reflection'&&typeof leaveReview==='function'&&!leaveReview())return false;var m=BECOMING_MODULES[bPage];if(m?.leave)m.leave(bAPI(bPage));return true}
+function bLeave(){if(bPage==='journal'&&!bjPersistCurrent())return false;if(bPage==='reflection'&&typeof leaveReview==='function'&&!leaveReview())return false;var m=BECOMING_MODULES[bPage];if(m?.leave)m.leave(bAPI(bPage));return true}
 function bGo(page){if(!bLeave())return;bPage=page;bMessage='';renderAtTop()}
-function bReset(){updateLiveDate();bPage='dashboard';bMessage='';bJourneyId='';bInsightReturn=false}
+function bReset(){updateLiveDate();bPage='dashboard';bMessage='';bJourneyId='';bInsightReturn=false;bjReturn='';bjFrom='';bjInsightRange=null;bjMode='day';bjDay=bNow();bjExpanded={}}
 function bWrite(data,log){var next=Object.assign({},HS,{becoming:data});if(log)next.log=log;if(!writeState(next,false)){bNotice(storageIssue||'Could not save.');return false}return true}
 function bEligible(h,day){if(!h||h.status!=='active'||day>bNow()||!validDay(day)||!['daily','weekly','weekdays'].includes(h.type)||h.slots?.length>1)return false;return due(h,pd(day))}
 function bReconcileCredit(data,logs,k,old,record){
@@ -111,9 +111,9 @@ function bDashboard(){
   var prompts='<div class="b-intro"><span class="b-eyebrow">LIVE DELIBERATELY</span><h2>Become who you choose to be.</h2><p>Small actions. Meaningful progress.</p></div>';
   var brief={meditation:'Calm & awareness',fitness:'Strength & movement',nutrition:'Food & hydration',wellbeing:'Sleep, energy & health',development:'Learning & wisdom',relationships:'Connection & purpose',cognition:'Reasoning, memory & focus'};
   var tiles=B_KEYS.filter(k=>!cfg.disabled.includes(k)&&BECOMING_MODULES[k]).map(k=>{var m=BECOMING_MODULES[k],n=bSessions(k).filter(x=>x.date>=bRange(7)&&x.date<=bNow()).length;return '<button type="button" class="b-tile b-tone-'+k+'" data-baction="open-'+k+'"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(m.title)+'</strong><span>'+brief[k]+'</span><small>'+n+' '+(n===1?'activity':'activities')+' · 7 days</small></button>'}).join('')+'<button type="button" class="b-tile b-tone-goals" data-baction="journeys"><span class="b-icon">'+bIcon('goals')+'</span><strong>Goals & Journeys</strong><span>Direction & progress</span><small>'+active.length+' active</small></button>';
-  return prompts+'<section class="b-card b-today"><div class="b-today-title"><h2>Today</h2><span>'+todayCount+' '+(todayCount===1?'activity':'activities')+' logged</span></div><div class="b-actions">'+(!cfg.disabled.includes('wellbeing')?bButton(check?'Review daily check-in':'Daily check-in','open-wellbeing'):'')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div></section>'+
+  return prompts+'<section class="b-card b-today"><div class="b-today-title"><h2>Today</h2><span>'+todayCount+' '+(todayCount===1?'activity':'activities')+' logged</span></div><div class="b-actions">'+bButton('Today’s journal','journal','class="b-primary"')+(!cfg.disabled.includes('meditation')?bButton('Take a quiet moment','open-meditation'):'')+'</div></section>'+
     '<h2 class="b-section-title">My Growth</h2><div class="b-grid b-growth-grid">'+tiles+'</div>'+
-    '<nav class="b-dashboard-tools" aria-label="Becoming tools">'+bButton('Dashboard','insights')+bButton('Reflection','reflection')+bButton('Personalise','personalise')+'</nav>';
+    '<nav class="b-dashboard-tools" aria-label="Becoming tools">'+bButton('Progress Dashboard','insights')+bButton('Personalise','personalise')+'</nav>';
 }
 function bJourneyForm(j){
   var duration=j?Math.round((pd(j.end)-pd(j.start))/86400000)+1:30;
@@ -226,16 +226,16 @@ function biRingTile(title,ratio,caption,key,theme='green',extra=''){
 function biDetails(k,title,content){return '<details class="b-card bi-detail" id="bi-detail-'+esc(k)+'"><summary>'+esc(title)+'</summary><div class="bi-detail-content">'+content+'</div></details>'}
 function biCard(k,content){return biDetails(k,bModuleName(k),content+biDrill(k))}
 function bInsights(){
-  var period=[7,30,90,365].includes(bInsightPeriod)?bInsightPeriod:7,start=bRange(period),end=bNow(),bins=biBucketDays(start,period),cfg=bData();
+  var rolling=[7,30,90,365].includes(bInsightPeriod)?bInsightPeriod:7,start=bjInsightRange?.start||bRange(rolling),end=bjInsightRange?.end||bNow(),period=bjSerial(end)-bjSerial(start)+1,bins=biBucketDays(start,period),cfg=bData();
   var all=Object.fromEntries(B_KEYS.map(k=>[k,bRecords(k)]));
   var logs=Object.fromEntries(B_KEYS.map(k=>[k,all[k].filter(r=>biSelect(k,r)&&r.date>=start&&r.date<=end)]));
   var combined=B_KEYS.flatMap(k=>logs[k]),timed=B_KEYS.flatMap(k=>logs[k].filter(r=>k==='meditation'||['session','recovery'].includes(r.kind)));
   var modules=B_KEYS.map(k=>({k,n:logs[k].length,days:biDays(logs[k])}));
-  var active=cfg.journeys.filter(j=>!j.archived&&j.start<=end&&j.end>=end),upcoming=cfg.journeys.filter(j=>!j.archived&&j.start>end),ended=cfg.journeys.filter(j=>!j.archived&&j.end<end),targets=active.flatMap(j=>(j.objectives||[]).map(o=>({j,o,p:bObjective(j,o)})));
+  var now=bNow(),active=cfg.journeys.filter(j=>!j.archived&&j.start<=now&&j.end>=now),upcoming=cfg.journeys.filter(j=>!j.archived&&j.start>now),ended=cfg.journeys.filter(j=>!j.archived&&j.end<now),targets=active.flatMap(j=>(j.objectives||[]).map(o=>({j,o,p:bObjective(j,o)})));
   var goal=biGoalSummary(targets),days=biDays(combined),reviews=Object.keys(HS.reviews||{}).filter(d=>d>=start&&d<=end),weeks=0;
   for(var i=0;i<period;i++)if(pd(dk(addD(pd(start),i))).getDay()===1)weeks++;
   var output='<div class="b-intro"><span class="b-eyebrow">B E C O M I N G</span><h2>Your progress, in perspective.</h2><p>Small actions become lasting change.</p></div>';
-  output+=bCard('Overall progress','<div class="b-actions bi-period" role="group" aria-label="Dashboard period">'+[7,30,90,365].map(n=>bButton(n===365?'1 year':n+' days','insight-period','data-n="'+n+'" aria-pressed="'+(n===period)+'"')).join('')+'</div><p class="b-muted bi-date">'+esc(start)+' – '+esc(end)+'</p>'+
+  output+=bCard('Overall progress',(bjInsightRange?'<p class="b-muted">Journal period: '+esc(bjInsightRange.title)+'</p>':'')+'<div class="b-actions bi-period" role="group" aria-label="Dashboard period">'+[7,30,90,365].map(n=>bButton(n===365?'1 year':n+' days','insight-period','data-n="'+n+'" aria-pressed="'+(!bjInsightRange&&n===period)+'"')).join('')+'</div><p class="b-muted bi-date">'+esc(start)+' – '+esc(end)+'</p>'+
     '<div class="bi-overall-grid"><div class="bi-total"><strong>Active days</strong>'+biRing(days/period,days+' of '+period+' days with activity')+'<span>'+days+' of '+period+' days logged</span></div><div class="bi-total"><strong>Goal progress</strong>'+biRing(goal.ratio,'Average active target completion','gold')+'<span>'+ (goal.measured?goal.reached+' of '+goal.measured+' targets reached':'No measurable targets')+'</span></div></div>'+
     '<div class="bi-summary-strip"><span><strong>'+modules.filter(m=>m.n).length+'/7</strong> pillars active</span><span><strong>'+combined.length+'</strong> entries</span><span><strong>'+esc(biFmt(biTime(timed),' min'))+'</strong> session time</span></div>'+
     '<p class="b-muted bi-note">Active days count a date once if any pillar has an entry. Goal progress averages your active targets equally, capped at 100% each. Goals follow their own dates, not the selected chart period.</p>'+
@@ -276,14 +276,14 @@ function bInsights(){
     '<p class="b-muted">'+cfg.journeys.filter(j=>j.archived).length+' archived · '+goal.unlinked+' unlinked (excluded from progress) · Target windows follow each journey or calendar week, rather than the chart filter.</p>'+
     (active.length?active.map(j=>'<article class="b-journey"><h3>'+esc(j.title)+'</h3><small>'+esc(j.start)+' – '+esc(j.end)+'</small>'+targets.filter(t=>t.j.id===j.id).map(t=>'<div class="b-objective"><div class="b-row"><strong>'+esc(t.o.title)+'</strong><span>'+esc(t.p.disconnected?'Not linked':t.p.value+' / '+t.o.target)+'</span></div><div class="b-track"><i style="width:'+Math.max(0,Math.min(100,100*t.p.value/t.o.target))+'%"></i></div><small>'+esc(t.o.period==='weekly'?'This week':'Whole journey')+'</small></div>').join('')+bButton('Open journey','goal-open','data-j="'+esc(j.id)+'"')+'</article>').join(''):'<p class="b-muted">No current journeys. Set a target to track what matters to you.</p>')+
     '<div class="b-actions">'+bButton('Open Goals & Journeys','journeys')+'</div>');
-  output+=biDetails('reflection','Weekly reflection',biMetrics([[reviews.length,'Saved weekly reviews']])+'<p class="b-muted">Reviews are counted by their week start date.</p><div class="b-actions">'+bButton('Open Reflection','reflection')+'</div>');
+  output+=biDetails('reflection','Becoming Journal',bjDashboardJournal(start,end,bins)+'<p class="b-muted">Period reviews are counted by their start date.</p><div class="b-actions">'+bButton('Open Journal','journal','data-from="dashboard"')+'</div>');
   return output
 }
 function becomingScreen(){
   if(privacyHidden)return '<div class="sv becoming">'+sectionHeader('Becoming','Reveal personal details on Home to continue.')+'</div>';
   if(bPage==='reflection')return reviewScreen();
-  var m=BECOMING_MODULES[bPage],title=m?m.title:bPage==='insights'?'Progress Dashboard':'Becoming',subtitle=m?m.description:bPage==='insights'?'Your Becoming data at a glance.':'Your life, intentionally lived.';
-  var inner=m?m.render(bAPI(bPage)):bPage==='dashboard'?bDashboard():bPage==='personalise'?bPersonalise():bPage==='insights'?bInsights():bJourneyView();
+  var m=BECOMING_MODULES[bPage],title=m?m.title:bPage==='insights'?'Progress Dashboard':bPage==='journal'?'Becoming Journal':'Becoming',subtitle=m?m.description:bPage==='insights'?'Your Becoming data at a glance.':bPage==='journal'?'One record of your days, one place to reflect.':'Your life, intentionally lived.';
+  var inner=m?m.render(bAPI(bPage)):bPage==='dashboard'?bDashboard():bPage==='journal'?bjJournal():bPage==='personalise'?bPersonalise():bPage==='insights'?bInsights():bJourneyView();
   return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:bPage==='dashboard'?' b-dashboard':'')+'">'+sectionHeader(title,subtitle||'')+
     (bPage==='dashboard'?'':'<button class="bk b-back" type="button" data-baction="b-back">‹ Back</button>')+
     '<div class="b-content">'+inner+'</div><p class="b-status" role="status">'+esc(bMessage)+'</p><p class="b-footer">Private on this device · included in your Praxis backup</p></div>';
@@ -292,14 +292,18 @@ function bAction(a,button){
   if(privacyHidden||view!=='Becoming')return;
   var data=bCopy(),j=data.journeys.find(x=>x.id===button.dataset.j),m=BECOMING_MODULES[bPage];
   if(a==='b-back'&&bInsightReturn&&((bInsightReturn==='module'&&m)||bInsightReturn===bPage||(bInsightReturn==='journey'&&bPage==='journeys'))){bGo('insights');if(bPage==='insights')bInsightReturn=false;return}
+  if(a==='b-back'&&bjReturn===bPage){bjReturn='';bjInsightRange=null;bGo('journal');return}
+  if(a==='b-back'&&bPage==='journal'){var parent=bjFrom||'dashboard';bjReturn='';bjFrom='';bjInsightRange=null;bGo(parent);return}
+  if(bPage==='journal'&&a.startsWith('journal-')){bjAction(a,button);return}
   if(a==='b-back'){bGo(['editjourney','objective'].includes(bPage)?'journey':['journey','newjourney'].includes(bPage)?'journeys':'dashboard');return}
   if(m&&m.action){m.action(bAPI(bPage),a,button);return}
   if(a==='insight-open'&&bPage==='insights'&&BECOMING_MODULES[button.dataset.k]){bInsightReturn='module';bGo(button.dataset.k);return}
+  if(a==='journal'||a==='reflection'){bjFrom=bPage==='insights'?'insights':'';bjReturn='';bjInsightRange=null;bInsightReturn=false;bjMode=a==='reflection'?'week':'day';bjDay=bNow();bjExpanded={};bGo('journal');return}
   if(a.startsWith('open-')&&BECOMING_MODULES[a.slice(5)]){bGo(a.slice(5));return}
-  if(['dashboard','reflection','personalise','insights','journeys'].includes(a)){if(bPage==='insights'&&['reflection','journeys'].includes(a))bInsightReturn=a;else if(a==='dashboard'||a==='insights'||a==='personalise')bInsightReturn=false;bGo(a);return}
+  if(['dashboard','reflection','personalise','insights','journeys'].includes(a)){if(bPage==='insights'&&['reflection','journeys'].includes(a))bInsightReturn=a;else if(a==='dashboard'||a==='insights'||a==='personalise'){bInsightReturn=false;bjInsightRange=null;bjReturn='';}bGo(a);return}
   if(a==='pillar-toggle'){var k=button.dataset.k;if(!B_KEYS.includes(k))return;data.disabled=data.disabled.includes(k)?data.disabled.filter(x=>x!==k):data.disabled.concat(k);if(bWrite(data))render();return}
   if(a==='insight-detail'&&bPage==='insights'){var key=button.dataset.k;if(![...B_KEYS,'goals','reflection'].includes(key))return;var detail=document.getElementById('bi-detail-'+key);if(detail){detail.open=true;detail.scrollIntoView({block:'start',behavior:'instant'});detail.querySelector('summary')?.focus({preventScroll:true})}return}
-  if(a==='insight-period'){if([7,30,90,365].includes(+button.dataset.n))bInsightPeriod=+button.dataset.n;render();return}
+  if(a==='insight-period'){bjInsightRange=null;if([7,30,90,365].includes(+button.dataset.n))bInsightPeriod=+button.dataset.n;render();return}
   if(a==='journey-new'){bJourneyId='';bGo('newjourney');return}
   if(a==='duration'){document.getElementById('b-j-duration').value=button.dataset.n;return}
   if(a==='journey-save'){

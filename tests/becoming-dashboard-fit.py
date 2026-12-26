@@ -28,20 +28,20 @@ with sync_playwright() as p:
     hero:get('.b-intro').backgroundImage,
     borders:[...document.querySelectorAll('.b-growth-grid .b-tile')].map(e=>getComputedStyle(e).borderTopColor)
   }}''')
- curator=palette();assert curator['accent']=='#912040' and curator['dark']=='#581128',curator
- assert 'rgb(78, 7, 28)' in curator['hero'] and 'rgb(126, 20, 52)' in curator['hero'],curator
- assert len(curator['borders'])==8 and all(c=='rgb(201, 163, 95)' for c in curator['borders']),curator
+ curator=palette();assert curator['accent']=='#821735' and curator['dark']=='#390613',curator
+ assert 'rgb(57, 6, 19)' in curator['hero'] and 'rgb(130, 23, 53)' in curator['hero'],curator
+ assert len(curator['borders'])==8 and all(c=='rgb(130, 23, 53)' for c in curator['borders']),curator
  page.screenshot(path='/tmp/becoming-fit.png',animations='disabled')
- page.locator('button[data-baction="reflection"]').evaluate('(e)=>e.click()');page.wait_for_selector('.rv-card')
+ page.locator('button[data-baction="journal"]').evaluate('(e)=>e.click()');page.locator('[data-baction="journal-period"][data-mode="week"]').evaluate('(e)=>e.click()');page.wait_for_selector('.rv-card')
  review=page.evaluate('''()=>{const get=s=>getComputedStyle(document.querySelector(s));return {
    accent:get('.becoming').getPropertyValue('--bc').trim(),
    card:get('.rv-card').borderTopColor, title:get('.rv-card h2').color,
-   textarea:get('#rv-worked').borderLeftColor, save:get('[data-a="rv-save"]').backgroundImage,
+   textarea:get('#rv-worked').borderLeftColor, save:get('[data-baction="journal-save"]').backgroundImage,
    header:document.querySelector('.section-header').getBoundingClientRect().top,
    width:innerWidth,scrollWidth:document.documentElement.scrollWidth
  }}''')
- assert review['accent']=='#912040' and review['card']=='rgb(201, 163, 95)' and review['title']=='rgb(76, 16, 36)' and review['textarea']=='rgb(216, 195, 160)',review
- assert 'rgb(127, 23, 54)' in review['save'] and 'rgb(84, 11, 36)' in review['save'],review
+ assert review['accent']=='#821735' and review['card']=='rgb(130, 23, 53)' and review['title']=='rgb(57, 6, 19)' and review['textarea']=='rgb(201, 155, 81)',review
+ assert 'rgb(130, 23, 53)' in review['save'] and 'rgb(80, 5, 24)' in review['save'],review
  assert 85<=review['header']<=100 and review['scrollWidth']<=review['width'],review
  page.screenshot(path='/tmp/becoming-reflection-fit.png',animations='disabled')
  page.locator('button[data-baction="b-back"]').evaluate('(e)=>e.click()');page.wait_for_selector('.b-dashboard')
