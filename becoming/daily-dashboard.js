@@ -46,7 +46,7 @@ function bdTitle(k,short,html){
  return '<button type="button" class="b-tile bd-daily-tile b-tone-'+k+'" data-baction="'+action+'"><span class="bd-tile-head"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(short)+'</strong><span class="bd-chevron" aria-hidden="true">›</span></span><span class="bd-tile-data">'+html+'</span></button>'
 }
 function bdPair(chart,body){return '<span class="bd-ring-row">'+chart+'<span class="bd-chart-details">'+body+'</span></span>'}
-function bdSmall(s){return '<small>'+esc(s)+'</small>'}
+function bdSmall(s){return '<small title="'+esc(s)+'">'+esc(s)+'</small>'}
 function bdTodayTile(k,s){
  if(k==='meditation'){
   const total=biTime(s.med);return bdTitle(k,'Meditation',bdPair(bdDonut(biFmt(total??0,'',0),'min',s.medGroups.map(x=>x.minutes),'Meditation minutes by practice type: '+s.medGroups.map(g=>g.name+' '+g.minutes+' min').join(', ')), '<strong>'+s.med.length+' '+(s.med.length===1?'session':'sessions')+'</strong>'+bdSmall(s.med.length?(s.med[0].title||s.med[0].kind):'No practice yet')))
@@ -69,7 +69,7 @@ function bdTodayTile(k,s){
  }
  if(k==='development'){
   const classic=s.learning.filter(r=>r.kind==='classic-day').length,insights=s.learning.filter(r=>r.kind==='insight').length,review=s.learning.filter(r=>r.kind==='insight-review').length,notes=s.learning.length-s.study.length-classic-insights-review;
-  return bdTitle(k,'Self-Development',bdPair(bdDonut(s.learning.length,'entries',[s.study.length,classic,insights,review,notes],'Learning entries by type: study '+s.study.length+', classics '+classic+', insights '+insights+', reviews '+review+', notes '+notes),'<strong>'+esc(biFmt(biTime(s.study),' min',0))+'</strong>'+bdSmall(biFmt(biSum(s.study,r=>r.pages),' pages',0))+bdSmall(classic+' '+(classic===1?'classic':'classics')+' · '+insights+' ideas')+bdSmall(review+' reviews · '+notes+' notes')))
+  return bdTitle(k,'Self-Development',bdPair(bdDonut(s.learning.length,'entries',[s.study.length,classic,insights,review,notes],'Learning entries by type: study '+s.study.length+', classics '+classic+', insights '+insights+', reviews '+review+', notes '+notes),'<strong>'+esc(biFmt(biTime(s.study),' min',0))+'</strong>'+bdSmall(biFmt(biSum(s.study,r=>r.pages),' pages',0))+bdSmall(classic+' '+(classic===1?'classic':'classics')+' · '+insights+' '+(insights===1?'idea':'ideas'))+bdSmall(review+' '+(review===1?'review':'reviews')+' · '+notes+' '+(notes===1?'note':'notes'))))
  }
  if(k==='cognition'){
   const accuracy=biAccuracy(s.cog);
@@ -77,10 +77,10 @@ function bdTodayTile(k,s){
  }
  if(k==='relationships'){
   const a=s.rel.filter(r=>r.kind==='session'),g=s.rel.filter(r=>r.kind==='gratitude'),r=s.rel.filter(r=>r.kind==='reflection');
-  return bdTitle(k,'Relationships',bdPair(bdDonut(s.rel.length,'entries',[a.length,g.length,r.length,s.rel.length-a.length-g.length-r.length],'Moments '+a.length+', gratitude '+g.length+', reflections '+r.length),'<strong>'+a.length+' moments</strong>'+bdSmall(biFmt(biTime(a),' min',0))+bdSmall(g.length+' gratitude')+bdSmall(r.length+' '+(r.length===1?'reflection':'reflections'))))
+  return bdTitle(k,'Relationships',bdPair(bdDonut(s.rel.length,'entries',[a.length,g.length,r.length,s.rel.length-a.length-g.length-r.length],'Moments '+a.length+', gratitude '+g.length+', reflections '+r.length),'<strong>'+a.length+' '+(a.length===1?'moment':'moments')+'</strong>'+bdSmall(biFmt(biTime(a),' min',0))+bdSmall(g.length+' gratitude')+bdSmall(r.length+' '+(r.length===1?'reflection':'reflections'))))
  }
  if(k==='goals'){
-  return bdTitle(k,'Goals & Journeys',bdPair(biRing(s.goal.ratio,'Current target progress','gold'),'<strong>'+s.goals.length+' active</strong>'+bdSmall(s.goal.reached+'/'+s.goal.measured+' targets reached')))
+  return bdTitle(k,'Goals & Journeys',bdPair(biRing(s.goal.ratio,'Current target progress','gold'),'<strong>'+s.goals.length+' active</strong>'+bdSmall(s.goal.reached+'/'+s.goal.measured+' reached')))
  }
  return ''
 }

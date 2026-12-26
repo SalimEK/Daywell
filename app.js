@@ -278,7 +278,7 @@ function becomingScreen(){
   var inner=m?m.render(bAPI(bPage)):bPage==='dashboard'?bDashboard():bPage==='journal'?bjJournal():bPage==='personalise'?bPersonalise():bPage==='insights'?bInsights():bJourneyView();
   return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:bPage==='dashboard'?' b-dashboard':'')+'">'+sectionHeader(title,subtitle||'')+
     (bPage==='dashboard'?'':'<button class="bk b-back" type="button" data-baction="b-back">‹ Back</button>')+
-    '<div class="b-content">'+inner+'</div><p class="b-status" role="status">'+esc(bMessage)+'</p><p class="b-footer">Private on this device · included in your Praxis backup</p></div>';
+    '<div class="b-content">'+inner+'</div><p class="b-status" role="status">'+esc(bMessage)+'</p><p class="b-footer">'+(demoMode?'Demo · sample data only · changes aren’t saved':'Private on this device · included in your Praxis backup')+'</p></div>';
 }
 function bAction(a,button){
   if(privacyHidden||view!=='Becoming')return;
@@ -352,6 +352,37 @@ function bDemoData(day){
     {id:'bdemo-target2',title:'Practise reasoning 3 days',source:'cognition',link:'',metric:'days',target:3,period:'total',done:false}
   ]}];
   return validBecoming(d)?d:bEmpty()
+}
+
+// Enrich the isolated presentation mode only. Never seed samples into personal storage.
+function bDemoPresentationData(day){
+ const d=bDemoData(day),r=d.records,y=dk(addD(pd(day),-1)),stamp=new Date().toISOString(),weekday=pd(day).getDay();
+ if(!r.fitness)return d;
+ r.fitness.push(
+  {id:'bdemo-plan',date:day,title:'Full body',kind:'plan',defaultMinutes:35,weekdays:[weekday],notes:'Sample plan',rows:[{exercise:'Goblet Squat',sets:2,reps:12,weight:12},{exercise:'Dumbbell Bench Press',sets:2,reps:10,weight:10},{exercise:'Dumbbell Row',sets:2,reps:12,weight:10}]},
+  {id:'bdemo-strength-today',date:day,title:'Full body',kind:'session',activity:'strength',minutes:35,distance:'',planId:'bdemo-plan',sets:[{exercise:'Goblet Squat',reps:12,weight:12},{exercise:'Goblet Squat',reps:12,weight:12},{exercise:'Dumbbell Bench Press',reps:10,weight:10},{exercise:'Dumbbell Bench Press',reps:10,weight:10},{exercise:'Dumbbell Row',reps:12,weight:10},{exercise:'Dumbbell Row',reps:12,weight:10}],notes:'Sample workout completed',created:stamp});
+ r.nutrition.push(
+  {id:'bdemo-nutri-target',date:day,kind:'target',title:'Sample daily targets',nutrients:{kcal:2000,protein:120,carbs:225,fat:65},water:2000},
+  {id:'bdemo-breakfast',date:day,kind:'intake',title:'Oats, yogurt and berries',quantity:1,unit:'servings',meal:'Breakfast',nutrients:{kcal:420,protein:25,carbs:55,fat:11}},
+  {id:'bdemo-lunch',date:day,kind:'intake',title:'Chicken, rice and vegetables',quantity:1,unit:'servings',meal:'Lunch',nutrients:{kcal:620,protein:44,carbs:69,fat:19}},
+  {id:'bdemo-snack',date:day,kind:'intake',title:'Apple and almonds',quantity:1,unit:'servings',meal:'Snack',nutrients:{kcal:200,protein:5,carbs:26,fat:10}},
+  {id:'bdemo-water-more',date:day,kind:'water',title:'Water',ml:1000},
+  {id:'bdemo-yesterday-food',date:y,kind:'intake',title:'Lentil soup and bread',quantity:1,unit:'servings',meal:'Lunch',nutrients:{kcal:480,protein:21,carbs:72,fat:12}});
+ r.development.push(
+  {id:'bdemo-book',date:y,kind:'book',title:'Meditations',author:'Marcus Aurelius',status:'Reading',totalPages:180,startPage:24,notes:'Sample paperback'},
+  {id:'bdemo-reading-today',date:day,kind:'session',title:'Morning reading',activity:'Reading',minutes:18,pages:8,parentId:'bdemo-book',parentTitle:'Meditations',notes:'Sample reading session'},
+  {id:'bd-classic-marcus-1',date:day,kind:'classic-day',bookId:'marcus',day:1,title:'Meditations · Day 1',notes:'Practice gratitude.',next:'Read the next passage tomorrow.'},
+  {id:'bd-insight-control',date:y,kind:'insight',lessonId:'control',title:'What is yours to choose?',notes:'Focus on my choices.'},
+  {id:'bd-insight-time',date:day,kind:'insight',lessonId:'time',title:'Spend time intentionally',notes:'Protect time for reading.'},
+  {id:'bd-review-control-'+day,date:day,kind:'insight-review',lessonId:'control',title:'What is yours to choose?',interval:1,recall:'known'},
+  {id:'bdemo-wisdom',date:day,kind:'wisdom',title:'Act deliberately',virtue:'Wisdom',idea:'Make time for one meaningful action.',notes:'Sample wisdom note'});
+ r.relationships.push(
+  {id:'bdemo-connection',date:day,kind:'session',title:'Walk with a friend',activity:'Quality time',minutes:30,notes:'An unhurried conversation.'},
+  {id:'bdemo-reflection',date:day,kind:'reflection',title:'Being present',notes:'Listened without distractions.',next:'Make time again this week.'});
+ r.meditation.push({id:'bdemo-breathing-yesterday',date:y,title:'Quiet meditation',practice:'quiet',kind:'Meditation',minutes:10,notes:'Sample practice.',loggedAt:stamp});
+ d.journal={daily:{[day]:{morning:'Choose what matters over what is urgent.',intention:'Take an unhurried walk.',wentWell:'Completed a workout and made time to read.',gratitude:'A conversation with a friend.',wisdom:4,courage:3,justice:4,temperance:4},[y]:{observation:'A few minutes of quiet helped me reset.',wisdom:3,temperance:4}},monthly:{},yearly:{}};
+ // A reached target plus a developing target demonstrate the goal ring.
+ return validBecoming(d)?d:bDemoData(day)
 }
 ;
 /* Copyright (c) 2026 Salim El Khoury. All Rights Reserved for proprietary material. Third-party rights and the applicable terms in LICENSE and legal/THIRD-PARTY.md prevail. */
@@ -2729,7 +2760,7 @@ function bdTitle(k,short,html){
  return '<button type="button" class="b-tile bd-daily-tile b-tone-'+k+'" data-baction="'+action+'"><span class="bd-tile-head"><span class="b-icon">'+bIcon(k)+'</span><strong>'+esc(short)+'</strong><span class="bd-chevron" aria-hidden="true">›</span></span><span class="bd-tile-data">'+html+'</span></button>'
 }
 function bdPair(chart,body){return '<span class="bd-ring-row">'+chart+'<span class="bd-chart-details">'+body+'</span></span>'}
-function bdSmall(s){return '<small>'+esc(s)+'</small>'}
+function bdSmall(s){return '<small title="'+esc(s)+'">'+esc(s)+'</small>'}
 function bdTodayTile(k,s){
  if(k==='meditation'){
   const total=biTime(s.med);return bdTitle(k,'Meditation',bdPair(bdDonut(biFmt(total??0,'',0),'min',s.medGroups.map(x=>x.minutes),'Meditation minutes by practice type: '+s.medGroups.map(g=>g.name+' '+g.minutes+' min').join(', ')), '<strong>'+s.med.length+' '+(s.med.length===1?'session':'sessions')+'</strong>'+bdSmall(s.med.length?(s.med[0].title||s.med[0].kind):'No practice yet')))
@@ -2752,7 +2783,7 @@ function bdTodayTile(k,s){
  }
  if(k==='development'){
   const classic=s.learning.filter(r=>r.kind==='classic-day').length,insights=s.learning.filter(r=>r.kind==='insight').length,review=s.learning.filter(r=>r.kind==='insight-review').length,notes=s.learning.length-s.study.length-classic-insights-review;
-  return bdTitle(k,'Self-Development',bdPair(bdDonut(s.learning.length,'entries',[s.study.length,classic,insights,review,notes],'Learning entries by type: study '+s.study.length+', classics '+classic+', insights '+insights+', reviews '+review+', notes '+notes),'<strong>'+esc(biFmt(biTime(s.study),' min',0))+'</strong>'+bdSmall(biFmt(biSum(s.study,r=>r.pages),' pages',0))+bdSmall(classic+' '+(classic===1?'classic':'classics')+' · '+insights+' ideas')+bdSmall(review+' reviews · '+notes+' notes')))
+  return bdTitle(k,'Self-Development',bdPair(bdDonut(s.learning.length,'entries',[s.study.length,classic,insights,review,notes],'Learning entries by type: study '+s.study.length+', classics '+classic+', insights '+insights+', reviews '+review+', notes '+notes),'<strong>'+esc(biFmt(biTime(s.study),' min',0))+'</strong>'+bdSmall(biFmt(biSum(s.study,r=>r.pages),' pages',0))+bdSmall(classic+' '+(classic===1?'classic':'classics')+' · '+insights+' '+(insights===1?'idea':'ideas'))+bdSmall(review+' '+(review===1?'review':'reviews')+' · '+notes+' '+(notes===1?'note':'notes'))))
  }
  if(k==='cognition'){
   const accuracy=biAccuracy(s.cog);
@@ -2760,10 +2791,10 @@ function bdTodayTile(k,s){
  }
  if(k==='relationships'){
   const a=s.rel.filter(r=>r.kind==='session'),g=s.rel.filter(r=>r.kind==='gratitude'),r=s.rel.filter(r=>r.kind==='reflection');
-  return bdTitle(k,'Relationships',bdPair(bdDonut(s.rel.length,'entries',[a.length,g.length,r.length,s.rel.length-a.length-g.length-r.length],'Moments '+a.length+', gratitude '+g.length+', reflections '+r.length),'<strong>'+a.length+' moments</strong>'+bdSmall(biFmt(biTime(a),' min',0))+bdSmall(g.length+' gratitude')+bdSmall(r.length+' '+(r.length===1?'reflection':'reflections'))))
+  return bdTitle(k,'Relationships',bdPair(bdDonut(s.rel.length,'entries',[a.length,g.length,r.length,s.rel.length-a.length-g.length-r.length],'Moments '+a.length+', gratitude '+g.length+', reflections '+r.length),'<strong>'+a.length+' '+(a.length===1?'moment':'moments')+'</strong>'+bdSmall(biFmt(biTime(a),' min',0))+bdSmall(g.length+' gratitude')+bdSmall(r.length+' '+(r.length===1?'reflection':'reflections'))))
  }
  if(k==='goals'){
-  return bdTitle(k,'Goals & Journeys',bdPair(biRing(s.goal.ratio,'Current target progress','gold'),'<strong>'+s.goals.length+' active</strong>'+bdSmall(s.goal.reached+'/'+s.goal.measured+' targets reached')))
+  return bdTitle(k,'Goals & Journeys',bdPair(biRing(s.goal.ratio,'Current target progress','gold'),'<strong>'+s.goals.length+' active</strong>'+bdSmall(s.goal.reached+'/'+s.goal.measured+' reached')))
  }
  return ''
 }
@@ -3129,7 +3160,7 @@ function addSampleItems(){
       add(candidate.lists[k],item);
     });
   });
-  if(!candidate.becoming&&typeof bDemoData==='function')candidate.becoming=bDemoData(day);
+  if(!candidate.becoming&&typeof bDemoData==='function')candidate.becoming=demoMode?bDemoPresentationData(day):bDemoData(day);
   if(added&&writeState(candidate,false)){today=mid(new Date());sel=today}
   render();
 }
@@ -3264,7 +3295,7 @@ function settingsAct(a){
   if(a==='privacy-demo'){switchDemo(true);return}
   if(a==='privacy-standard'||a==='privacy-private'){
     var next=a==='privacy-private';
-    try{localStorage.setItem(privacyKey,next?'private':'standard');privateLaunch=next;privacyHidden=next;medHidden=true;privacyMessage='';if(next)settingsReturnBecoming=false}
+    try{localStorage.setItem(privacyKey,next?'private':'standard');privateLaunch=next;privacyHidden=next;medHidden=true;privacyMessage=''}
     catch(ignore){privacyMessage='Couldn’t save the launch view on this device.'}
     render();document.querySelector('[data-a="'+a+'"]')?.focus({preventScroll:true});return
   }
@@ -3403,7 +3434,7 @@ function praxisUpdateBlockReason(){
 function render(){
   undoWideLayout=null;
   if(!privacyHidden&&(view==='Events'||view==='home')&&!listEditorOpen)eventViewStamp=eventClockStamp();
-  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?becomingScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):view==='Medicine'&&medScreen==='history'?medHistoryScreen():view==='Medicine'&&medScreen==='log'&&medLogDraft?medLogScreen():gv(view)):placeholder(view);
+  var a=document.getElementById('app'),stepOneScroll=a.querySelector?.('.w1-content')?.scrollTop||0;a.className=view==='home'?'fit':settingsReturnBecoming&&['Settings','Custom lists'].includes(view)?'becoming-settings-context':'';a.innerHTML=view==='home'?home():view==='Habits'?hv():view==='Becoming'?becomingScreen():view==='wiz'?wz():LK.indexOf(view)>-1?(listEditorOpen?listEditor(view):view==='Medicine'&&medScreen==='history'?medHistoryScreen():view==='Medicine'&&medScreen==='log'&&medLogDraft?medLogScreen():gv(view)):placeholder(view);
   if(stepOneScroll){var stepOne=a.querySelector?.('.w1-content');if(stepOne)stepOne.scrollTop=stepOneScroll}
   var notice=backupNotice();if(notice)a.insertAdjacentHTML('afterbegin',notice);
   installTimeClearControls(a);
@@ -3411,7 +3442,7 @@ function render(){
   fitWideScreen();
   if(view==='home')refreshHomeOverflow();
   else document.querySelectorAll('.list, .home-tail').forEach(upd);
-  document.querySelector?.('meta[name=theme-color]')?.setAttribute?.('content',view==='Becoming'?'#fbf6ed':'#dceaff');
+  document.querySelector?.('meta[name=theme-color]')?.setAttribute?.('content',view==='Becoming'||settingsReturnBecoming&&['Settings','Custom lists'].includes(view)?'#fbf6ed':'#dceaff');
   document.title=view==='home'?'Praxis':'Praxis · '+(listEditorOpen?listEditorTitle(view):sectionTitle(view))}
 function renderAtTop(){
   var currentView=view,currentStep=wst,active=document.activeElement;

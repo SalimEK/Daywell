@@ -1895,3 +1895,48 @@ h1{background:linear-gradient(90deg,#2F6FE4,#7C5CE0);-webkit-background-clip:tex
 @media(max-width:699px) and (min-height:800px){
  .b-dashboard .bd-chart-details small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 }
+
+/* Build 105: leave breathing room above iPhone's bottom safe area; never force the
+   dashboard to stretch into browser chrome or a Home Screen status-bar overlay. */
+@media(max-width:699px){
+ .b-dashboard{min-height:calc(100dvh - var(--praxis-top-clearance,env(safe-area-inset-top,0px)) - env(safe-area-inset-bottom,0px) - 64px)}
+ .b-dashboard .b-content,.b-dashboard .b-growth-grid{gap:clamp(6px,.75dvh,8px)}
+ .b-dashboard .bd-daily-tile{padding:7px 9px;gap:5px}
+ .b-dashboard .bd-chart,.b-dashboard .bd-ring-row .bi-ring{width:clamp(47px,6.6dvh,60px);height:clamp(47px,6.6dvh,60px)}
+ .b-dashboard .bd-well-lines .bd-line{grid-template-columns:46px minmax(0,1fr) 42px}
+ .b-dashboard .bd-well-lines .bd-line small{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+ .b-dashboard .bd-chart-details small{font-size:clamp(10px,2.65vw,11px);line-height:1.15;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+ .b-dashboard .bd-bottom .b-btn{min-height:39px}
+}
+@media(max-width:360px){
+ .b-dashboard .bd-daily-tile{padding:6px}
+ .b-dashboard .bd-chart,.b-dashboard .bd-ring-row .bi-ring{width:43px;height:43px}
+ .b-dashboard .bd-well-lines .bd-line{grid-template-columns:40px minmax(0,1fr) 34px}
+}
+/* One shared Settings implementation, with the colour palette of its entry point. */
+:root:has(#app.becoming-settings-context){--ink:#390613;--mut:#725342;--ln:#c99b51;--tx:#390613;--section-accent:#a67c35;--section-dark:#741029;background:#fbf6ed linear-gradient(180deg,#fbf6ed,#f0e5d0) no-repeat}
+:root:has(#app.becoming-settings-context) body{background:transparent;color:#390613}
+#app.becoming-settings-context .section-header{border-bottom:3px double #c99b51;padding-bottom:7px}
+#app.becoming-settings-context .section-header h1{font:500 24px Georgia,serif;color:#390613;-webkit-text-fill-color:#390613}
+#app.becoming-settings-context .section-header .tag,#app.becoming-settings-context .hp{color:#725342}
+#app.becoming-settings-context .section-home{color:#821735}
+#app.becoming-settings-context .settings-page .wc{--c:#c99b51;--soft:#fff5dc;background:linear-gradient(145deg,#fffaf3,#fff5dc);border:1px solid #c99b51;border-top:2px solid #821735;border-radius:14px;box-shadow:0 4px 9px #3906130d;color:#390613}
+#app.becoming-settings-context .wc h3,#app.becoming-settings-context .wc h4{color:#390613}
+#app.becoming-settings-context .wc h3{font-family:Georgia,serif;font-weight:600}
+#app.becoming-settings-context .settings-action,#app.becoming-settings-context .bk{background:#fff5dc;color:#741029;border:1px solid #c99b51;border-radius:10px;box-shadow:0 2px 5px #3906130f}
+#app.becoming-settings-context .settings-action-primary,#app.becoming-settings-context .privacy-choices .settings-action[aria-pressed="true"]{background:linear-gradient(135deg,#821735,#500518);color:#fff5dc;border-color:#c99b51}
+#app.becoming-settings-context .settings-action:focus-visible,#app.becoming-settings-context .settings-restore:focus-within{outline-color:#821735}
+#app.becoming-settings-context .settings-backup-status{color:#741029}
+#app.becoming-settings-context .privacy-demo{border-color:#e6d6bd}
+#app.becoming-settings-context .lookup-manager,#app.becoming-settings-context .lookup-manager button,#app.becoming-settings-context .lookup-manager input,#app.becoming-settings-context .lookup-manager select{background:#fffaf3;border-color:#c99b51;color:#741029}
+:root:has(#app.becoming-settings-context) .praxis-legal{background:#fbf6ed;color:#390613;border-color:#c99b51}
+:root:has(#app.becoming-settings-context) .praxis-legal :is(h1,h2,h3){color:#390613}
+:root:has(#app.becoming-settings-context) .praxis-legal :is(button,.praxis-legal-brand){background:linear-gradient(135deg,#821735,#500518);color:#fff5dc}
+:root:has(#app.becoming-settings-context) .praxis-legal :is(.praxis-legal-heading,header,.praxis-pdf-scroll){background:#f0e5d0;border-color:#c99b51}
+:root:has(#app.becoming-settings-context) .praxis-legal :is(.praxis-legal-card,.praxis-acceptance-entry,details){background:#fffaf3;border-color:#c99b51}
+:root:has(#app.becoming-settings-context) .praxis-legal a{color:#741029}
+#app.becoming-settings-context .settings-page .becoming-return{margin:7px 0 12px}
+#app.becoming-settings-context .praxis-update-settings p{color:#725342}
+#app.becoming-settings-context .praxis-update-notice{background:#fff5dc;border-color:#c99b51;border-left-color:#821735}
+#app.becoming-settings-context .praxis-update-copy,#app.becoming-settings-context .praxis-update-copy span{color:#725342}
+#app.becoming-settings-context .praxis-update-notice button{color:#741029;background:#fff5dc;border-color:#c99b51}

@@ -277,7 +277,7 @@ function becomingScreen(){
   var inner=m?m.render(bAPI(bPage)):bPage==='dashboard'?bDashboard():bPage==='journal'?bjJournal():bPage==='personalise'?bPersonalise():bPage==='insights'?bInsights():bJourneyView();
   return '<div class="sv becoming b-page'+(m?' b-tone-'+bPage:bPage==='dashboard'?' b-dashboard':'')+'">'+sectionHeader(title,subtitle||'')+
     (bPage==='dashboard'?'':'<button class="bk b-back" type="button" data-baction="b-back">‹ Back</button>')+
-    '<div class="b-content">'+inner+'</div><p class="b-status" role="status">'+esc(bMessage)+'</p><p class="b-footer">Private on this device · included in your Praxis backup</p></div>';
+    '<div class="b-content">'+inner+'</div><p class="b-status" role="status">'+esc(bMessage)+'</p><p class="b-footer">'+(demoMode?'Demo · sample data only · changes aren’t saved':'Private on this device · included in your Praxis backup')+'</p></div>';
 }
 function bAction(a,button){
   if(privacyHidden||view!=='Becoming')return;
@@ -351,4 +351,35 @@ function bDemoData(day){
     {id:'bdemo-target2',title:'Practise reasoning 3 days',source:'cognition',link:'',metric:'days',target:3,period:'total',done:false}
   ]}];
   return validBecoming(d)?d:bEmpty()
+}
+
+// Enrich the isolated presentation mode only. Never seed samples into personal storage.
+function bDemoPresentationData(day){
+ const d=bDemoData(day),r=d.records,y=dk(addD(pd(day),-1)),stamp=new Date().toISOString(),weekday=pd(day).getDay();
+ if(!r.fitness)return d;
+ r.fitness.push(
+  {id:'bdemo-plan',date:day,title:'Full body',kind:'plan',defaultMinutes:35,weekdays:[weekday],notes:'Sample plan',rows:[{exercise:'Goblet Squat',sets:2,reps:12,weight:12},{exercise:'Dumbbell Bench Press',sets:2,reps:10,weight:10},{exercise:'Dumbbell Row',sets:2,reps:12,weight:10}]},
+  {id:'bdemo-strength-today',date:day,title:'Full body',kind:'session',activity:'strength',minutes:35,distance:'',planId:'bdemo-plan',sets:[{exercise:'Goblet Squat',reps:12,weight:12},{exercise:'Goblet Squat',reps:12,weight:12},{exercise:'Dumbbell Bench Press',reps:10,weight:10},{exercise:'Dumbbell Bench Press',reps:10,weight:10},{exercise:'Dumbbell Row',reps:12,weight:10},{exercise:'Dumbbell Row',reps:12,weight:10}],notes:'Sample workout completed',created:stamp});
+ r.nutrition.push(
+  {id:'bdemo-nutri-target',date:day,kind:'target',title:'Sample daily targets',nutrients:{kcal:2000,protein:120,carbs:225,fat:65},water:2000},
+  {id:'bdemo-breakfast',date:day,kind:'intake',title:'Oats, yogurt and berries',quantity:1,unit:'servings',meal:'Breakfast',nutrients:{kcal:420,protein:25,carbs:55,fat:11}},
+  {id:'bdemo-lunch',date:day,kind:'intake',title:'Chicken, rice and vegetables',quantity:1,unit:'servings',meal:'Lunch',nutrients:{kcal:620,protein:44,carbs:69,fat:19}},
+  {id:'bdemo-snack',date:day,kind:'intake',title:'Apple and almonds',quantity:1,unit:'servings',meal:'Snack',nutrients:{kcal:200,protein:5,carbs:26,fat:10}},
+  {id:'bdemo-water-more',date:day,kind:'water',title:'Water',ml:1000},
+  {id:'bdemo-yesterday-food',date:y,kind:'intake',title:'Lentil soup and bread',quantity:1,unit:'servings',meal:'Lunch',nutrients:{kcal:480,protein:21,carbs:72,fat:12}});
+ r.development.push(
+  {id:'bdemo-book',date:y,kind:'book',title:'Meditations',author:'Marcus Aurelius',status:'Reading',totalPages:180,startPage:24,notes:'Sample paperback'},
+  {id:'bdemo-reading-today',date:day,kind:'session',title:'Morning reading',activity:'Reading',minutes:18,pages:8,parentId:'bdemo-book',parentTitle:'Meditations',notes:'Sample reading session'},
+  {id:'bd-classic-marcus-1',date:day,kind:'classic-day',bookId:'marcus',day:1,title:'Meditations · Day 1',notes:'Practice gratitude.',next:'Read the next passage tomorrow.'},
+  {id:'bd-insight-control',date:y,kind:'insight',lessonId:'control',title:'What is yours to choose?',notes:'Focus on my choices.'},
+  {id:'bd-insight-time',date:day,kind:'insight',lessonId:'time',title:'Spend time intentionally',notes:'Protect time for reading.'},
+  {id:'bd-review-control-'+day,date:day,kind:'insight-review',lessonId:'control',title:'What is yours to choose?',interval:1,recall:'known'},
+  {id:'bdemo-wisdom',date:day,kind:'wisdom',title:'Act deliberately',virtue:'Wisdom',idea:'Make time for one meaningful action.',notes:'Sample wisdom note'});
+ r.relationships.push(
+  {id:'bdemo-connection',date:day,kind:'session',title:'Walk with a friend',activity:'Quality time',minutes:30,notes:'An unhurried conversation.'},
+  {id:'bdemo-reflection',date:day,kind:'reflection',title:'Being present',notes:'Listened without distractions.',next:'Make time again this week.'});
+ r.meditation.push({id:'bdemo-breathing-yesterday',date:y,title:'Quiet meditation',practice:'quiet',kind:'Meditation',minutes:10,notes:'Sample practice.',loggedAt:stamp});
+ d.journal={daily:{[day]:{morning:'Choose what matters over what is urgent.',intention:'Take an unhurried walk.',wentWell:'Completed a workout and made time to read.',gratitude:'A conversation with a friend.',wisdom:4,courage:3,justice:4,temperance:4},[y]:{observation:'A few minutes of quiet helped me reset.',wisdom:3,temperance:4}},monthly:{},yearly:{}};
+ // A reached target plus a developing target demonstrate the goal ring.
+ return validBecoming(d)?d:bDemoData(day)
 }

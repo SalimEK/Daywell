@@ -39,3 +39,5 @@ Today in Becoming shows actual recorded practice time, movement completed and sc
 Build 103: the daily landing page uses a one-screen chart grid on ordinary mobile viewports, with rings for real distributions, measured progress and practice accuracy, and bars for wellbeing and macro targets. Empty values stay empty; no assumed goals. Each chart opens the corresponding original section.
 
 Build 104: the daily dashboard expands to fit the available mobile viewport, respecting standalone safe areas and allowing natural scrolling on smaller screens. The Settings gear is available directly in Becoming; Back to Becoming returns to the prior section when personal details are visible.
+
+Build 105: reduced the mobile landing page height to leave room for iPhone safe areas, fixed metric label wrapping, carried the burgundy/gold theme into shared Settings and custom lists when opened from Becoming, and enriched isolated presentation/demo mode with complete sample daily and historical records, goals and journal. Personal records remain unchanged.
